@@ -335,8 +335,8 @@ const AddServiceRequest = () => {
         {/* ================================================== */}
 
         <CardBox>
-          <div className="flex flex-col gap-2">
-            <h2 className="text-xl font-semibold text-foreground">
+          <div className="rounded-xl border border-primary/20 bg-gradient-to-l from-primary/10 to-transparent p-5">
+            <h2 className="text-2xl font-bold text-foreground">
               New Service Request
             </h2>
 
@@ -358,7 +358,7 @@ const AddServiceRequest = () => {
             </div>
 
             <div>
-              <h3 className="font-semibold">Customer Information</h3>
+            <h3 className="font-bold">Customer Information</h3>
 
               <p className="text-sm text-muted-foreground">
                 Select the customer branch requesting the services.
@@ -370,7 +370,7 @@ const AddServiceRequest = () => {
             {/* Customer */}
 
             <div className="space-y-2">
-              <Label>
+              <Label className="font-bold">
                 Customer <span className="text-destructive">*</span>
               </Label>
 
@@ -404,7 +404,7 @@ const AddServiceRequest = () => {
             {/* Branch */}
 
             <div className="space-y-2">
-              <Label>
+              <Label className="font-bold">
                 Branch <span className="text-destructive">*</span>
               </Label>
 
@@ -440,14 +440,14 @@ const AddServiceRequest = () => {
           {/* Selected customer summary */}
 
           {selectedCustomer && selectedBranch && (
-            <div className="mt-6 rounded-lg border bg-muted/30 p-4">
+            <div className="mt-6 rounded-xl border border-primary/20 bg-primary/5 p-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div>
                   <p className="text-xs text-muted-foreground">
                     Customer
                   </p>
 
-                  <p className="mt-1 font-medium">
+                  <p className="mt-1 font-bold">
                     {selectedCustomer.name}
                   </p>
                 </div>
@@ -457,7 +457,7 @@ const AddServiceRequest = () => {
                     Customer Code
                   </p>
 
-                  <p className="mt-1 font-medium">
+                  <p className="mt-1 font-bold">
                     {selectedCustomer.code}
                   </p>
                 </div>
@@ -467,7 +467,7 @@ const AddServiceRequest = () => {
                     Branch
                   </p>
 
-                  <p className="mt-1 font-medium">
+                  <p className="mt-1 font-bold">
                     {selectedBranch.name}
                   </p>
                 </div>
@@ -488,7 +488,7 @@ const AddServiceRequest = () => {
               </div>
 
               <div>
-                <h3 className="font-semibold">
+                <h3 className="font-bold">
                   Requested Services
                 </h3>
 
@@ -500,6 +500,7 @@ const AddServiceRequest = () => {
 
             <Button
               type="button"
+              className="bg-violet-600 font-bold text-white hover:bg-violet-700"
               onClick={() => setServiceDialogOpen(true)}
             >
               <Plus className="mr-2 h-4 w-4" />
@@ -523,7 +524,7 @@ const AddServiceRequest = () => {
 
               <Button
                 variant="outline"
-                className="mt-4"
+                className="mt-4 border-violet-300 font-bold text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-500/10"
                 onClick={() => setServiceDialogOpen(true)}
               >
                 <Plus className="mr-2 h-4 w-4" />
@@ -537,20 +538,20 @@ const AddServiceRequest = () => {
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full">
                   <thead>
-                    <tr className="border-b text-left text-sm text-muted-foreground">
-                      <th className="px-4 py-3 font-medium">
+                    <tr className="border-b bg-muted/50 text-left text-sm text-muted-foreground">
+                      <th className="px-4 py-3 font-bold">
                         Service
                       </th>
 
-                      <th className="px-4 py-3 text-center font-medium">
+                      <th className="px-4 py-3 text-center font-bold">
                         Quantity
                       </th>
 
-                      <th className="px-4 py-3 text-right font-medium">
+                      <th className="px-4 py-3 text-right font-bold">
                         Unit Price
                       </th>
 
-                      <th className="px-4 py-3 text-right font-medium">
+                      <th className="px-4 py-3 text-right font-bold">
                         Total
                       </th>
 
@@ -586,7 +587,7 @@ const AddServiceRequest = () => {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="text-destructive hover:text-destructive"
+                            className="bg-red-100 text-red-700 hover:bg-red-200 hover:text-red-800 dark:bg-red-500/20 dark:text-red-300 dark:hover:bg-red-500/30"
                             onClick={() =>
                               handleRemoveItem(item.id)
                             }
@@ -624,7 +625,7 @@ const AddServiceRequest = () => {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="text-destructive"
+                        className="bg-red-100 text-red-700 hover:bg-red-200 hover:text-red-800 dark:bg-red-500/20 dark:text-red-300 dark:hover:bg-red-500/30"
                         onClick={() =>
                           handleRemoveItem(item.id)
                         }
@@ -649,17 +650,17 @@ const AddServiceRequest = () => {
               {/* Total */}
 
               <div className="mt-6 flex justify-end">
-                <div className="w-full rounded-lg bg-muted/40 p-4 sm:w-80">
+                <div className="w-full rounded-xl border border-emerald-200 bg-emerald-50 p-4 sm:w-80 dark:border-emerald-500/30 dark:bg-emerald-500/10">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Calculator className="h-4 w-4 text-muted-foreground" />
 
-                      <span className="text-sm text-muted-foreground">
+                      <span className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
                         Request Total
                       </span>
                     </div>
 
-                    <span className="text-lg font-bold">
+                    <span className="text-lg font-bold text-emerald-800 dark:text-emerald-300">
                       {requestTotal.toLocaleString()} EGP
                     </span>
                   </div>
@@ -680,7 +681,7 @@ const AddServiceRequest = () => {
             </div>
 
             <div>
-              <h3 className="font-semibold">Notes</h3>
+              <h3 className="font-bold">Notes</h3>
 
               <p className="text-sm text-muted-foreground">
                 Add any additional information about this request.
@@ -707,7 +708,7 @@ const AddServiceRequest = () => {
 
         <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
           <Button
-            variant="outline"
+            className="bg-slate-600 font-bold text-white hover:bg-slate-700"
             type="button"
             onClick={() => window.history.back()}
           >
@@ -716,6 +717,7 @@ const AddServiceRequest = () => {
 
           <Button
             type="button"
+            className="bg-emerald-600 font-bold text-white hover:bg-emerald-700"
             onClick={handleSubmit}
             disabled={!customerId || !branchId || items.length === 0}
           >
@@ -838,7 +840,7 @@ const AddServiceRequest = () => {
 
           <DialogFooter>
             <Button
-              variant="outline"
+              className="bg-slate-600 font-bold text-white hover:bg-slate-700"
               onClick={() => setServiceDialogOpen(false)}
             >
               Cancel
@@ -846,6 +848,7 @@ const AddServiceRequest = () => {
 
             <Button
               disabled={!selectedService}
+              className="bg-violet-600 font-bold text-white hover:bg-violet-700"
               onClick={handleAddService}
             >
               <Plus className="mr-2 h-4 w-4" />

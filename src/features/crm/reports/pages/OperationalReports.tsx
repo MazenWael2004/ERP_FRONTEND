@@ -87,6 +87,8 @@ type ReportTableData = {
   rows: Array<Array<string | number>>;
 
   exportRows: Array<Array<string | number>>;
+
+  requestStatusColumn?: number;
 };
 
 type MetricData = {
@@ -224,8 +226,8 @@ export default function OperationalReports() {
 
     if (active === 'units' || active === 'replication') {
       const isReplicationReport = active === 'replication';
-      const rows = (data?.rows || []).map((unit: any) =>
-        [
+      const rows = (data?.rows || []).map((unit: any) => {
+        const values = [
           date(unit.requested_at),
           workflowStatusLabel(unit.request_workflow_status),
           unit.requested_by_name_ar || unit.requested_by_name || '—',
@@ -240,11 +242,12 @@ export default function OperationalReports() {
           money(unit.unit_price),
 
           money(unit.line_total),
-        ].reverse(),
-      );
+        ];
+        return [values[8], values[1], values[7], values[6], values[5], values[4], values[3], values[2], values[0]];
+      });
 
-      const exportRows = (data?.rows || []).map((unit: any) =>
-        [
+      const exportRows = (data?.rows || []).map((unit: any) => {
+        const values = [
           excelDate(unit.requested_at),
           workflowStatusLabel(unit.request_workflow_status),
           unit.requested_by_name_ar || unit.requested_by_name || '',
@@ -254,8 +257,9 @@ export default function OperationalReports() {
           toNumber(unit.quantity),
           toNumber(unit.unit_price),
           toNumber(unit.line_total),
-        ].reverse(),
-      );
+        ];
+        return [values[8], values[1], values[7], values[6], values[5], values[4], values[3], values[2], values[0]];
+      });
 
       return {
         title: isReplicationReport ? 'تقرير خدمة النسخ' : 'تقرير الوحدات الإضافية',
@@ -263,20 +267,22 @@ export default function OperationalReports() {
         sheetName: isReplicationReport ? 'خدمة النسخ' : 'الوحدات الإضافية',
 
         headers: [
-          'تاريخ الطلب',
-          'حالة الطلب',
-          'مقدم الطلب',
-          'كود العميل',
-          'اسم العميل',
-          'الخدمة',
-          'الكمية',
-          'سعر الوحدة',
           'إجمالي البند',
-        ].reverse(),
+          'حالة الطلب',
+          'سعر الوحدة',
+          'الكمية',
+          'الخدمة',
+          'اسم العميل',
+          'كود العميل',
+          'مقدم الطلب',
+          'تاريخ الطلب',
+        ],
 
         rows,
 
         exportRows,
+
+        requestStatusColumn: 1,
       };
     }
 
@@ -511,7 +517,7 @@ export default function OperationalReports() {
       <Card>
         <CardContent className="flex flex-wrap items-end gap-3 p-4">
           <label className="grid gap-1 text-sm">
-            <span>من تاريخ</span>
+            <span className="font-bold">من تاريخ</span>
 
             <Input
               dir="ltr"
@@ -522,7 +528,7 @@ export default function OperationalReports() {
           </label>
 
           <label className="grid gap-1 text-sm">
-            <span>إلى تاريخ</span>
+            <span className="font-bold">إلى تاريخ</span>
 
             <Input
               dir="ltr"
@@ -576,6 +582,7 @@ export default function OperationalReports() {
             variant="outline"
             onClick={exportToExcel}
             disabled={loading || table.exportRows.length === 0}
+            className="bg-emerald-600 font-bold text-white hover:bg-emerald-700"
           >
             <Download className="ml-2 h-4 w-4" />
             تصدير Excel
@@ -585,22 +592,22 @@ export default function OperationalReports() {
 
       <Tabs value={active} onValueChange={(value) => setActive(value as ActiveReport)}>
         <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="collections">
-            <ReceiptText className="ml-2 h-4 w-4" />
+          <TabsTrigger value="collections" className="font-bold data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-white dark:data-[state=active]:text-black">
+            <ReceiptText className="ml-2 h-4 w-4 bg" />
             التحصيلات
           </TabsTrigger>
 
-          <TabsTrigger value="units">
+          <TabsTrigger value="units" className="font-bold data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-white dark:data-[state=active]:text-black">
             <Boxes className="ml-2 h-4 w-4" />
             الوحدات الإضافية
           </TabsTrigger>
 
-          <TabsTrigger value="replication">
+          <TabsTrigger value="replication" className="font-bold data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-white dark:data-[state=active]:text-black">
             <Repeat2 className="ml-2 h-4 w-4" />
            replication خدمة ال
           </TabsTrigger>
 
-          <TabsTrigger value="sales">
+          <TabsTrigger value="sales" className="font-bold data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-white dark:data-[state=active]:text-black">
             <ShoppingCart className="ml-2 h-4 w-4" />
             مبيعات العقود
           </TabsTrigger>
@@ -620,7 +627,7 @@ export default function OperationalReports() {
                 </div>
               )}
 
-              <ReportTable {...table} />
+              <ReportTable {...table} denseColumns={['collections', 'units', 'replication'].includes(active)} />
             </>
           )}
         </TabsContent>
@@ -705,15 +712,27 @@ function Metric({ label, value, icon, featured = false, helper, breakdown, compa
   );
 }
 
-function ReportTable({ headers, rows }: ReportTableData) {
+function requestStatusClass(value: string | number) {
+  return ({
+    'تمت الموافقة': 'bg-emerald-100 text-emerald-800',
+    'قيد الانتظار': 'bg-amber-100 text-amber-800',
+    'قيد المراجعة': 'bg-sky-100 text-sky-800',
+    'قيد التركيب': 'bg-indigo-100 text-indigo-800',
+    'تم التركيب': 'bg-blue-100 text-blue-800',
+    'مفعل': 'bg-teal-100 text-teal-800',
+    'مرفوض': 'bg-red-100 text-red-800',
+  } as Record<string, string>)[String(value)] || 'bg-violet-100 text-violet-800';
+}
+
+function ReportTable({ headers, rows, denseColumns = false, requestStatusColumn }: ReportTableData & { denseColumns?: boolean }) {
   return (
     <Card className="overflow-hidden">
       <CardContent className="overflow-x-auto p-0">
-        <table className="w-full min-w-[3250px] text-right text-sm">
+        <table className={`w-full text-right text-sm ${denseColumns ? 'min-w-[2100px]' : 'min-w-[3250px]'}`}>
           <thead className="bg-muted">
             <tr>
               {headers.map((header) => (
-                <th key={header} className="whitespace-nowrap px-4 py-3 font-semibold">
+                <th key={header} className={`whitespace-nowrap py-3 font-bold ${denseColumns ? 'px-1.5' : 'px-4'}`}>
                   {header}
                 </th>
               ))}
@@ -725,8 +744,12 @@ function ReportTable({ headers, rows }: ReportTableData) {
               rows.map((row, index) => (
                 <tr key={index} className="border-t">
                   {row.map((value, cellIndex) => (
-                    <td key={cellIndex} className="whitespace-nowrap px-4 py-3">
-                      {value || '—'}
+                    <td key={cellIndex} className={`whitespace-nowrap py-3 ${denseColumns ? 'px-1.5' : 'px-4'}`}>
+                      {cellIndex === requestStatusColumn ? (
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${requestStatusClass(value)}`}>
+                          {value || '—'}
+                        </span>
+                      ) : value || '—'}
                     </td>
                   ))}
                 </tr>

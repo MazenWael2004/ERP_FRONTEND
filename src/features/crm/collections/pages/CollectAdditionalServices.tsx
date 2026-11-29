@@ -246,13 +246,15 @@ function PaymentFields({
       <Input
         className="mt-1"
         type={type}
-        inputMode={name === 'receiptNumber' ? 'numeric' : undefined}
+        inputMode={['receiptNumber', 'referenceNumber'].includes(name) ? 'numeric' : undefined}
         disabled={disabled}
         value={details[name] || ''}
         onChange={(event) =>
           onChange(
             name,
-            name === 'receiptNumber' ? event.target.value.replace(/\D/g, '') : event.target.value,
+            ['receiptNumber', 'referenceNumber'].includes(name)
+              ? event.target.value.replace(/\D/g, '')
+              : event.target.value,
           )
         }
       />
@@ -430,7 +432,7 @@ export default function CollectAdditionalServices() {
         serviceRequestId: selected.requestId,
         contractId: selected.contractId,
         representativeId: selected.representativeId || null,
-        collectedAt,
+        collectedAt: today(),
         collectionReason: `تحصيل خدمات إضافية معتمدة — طلب #${selected.requestId}`,
         notes: notes.trim() || null,
         payments: payments.map(({ paymentMethodId, amount, paymentDetails }) => ({
@@ -492,7 +494,7 @@ export default function CollectAdditionalServices() {
               }}
               placeholder="كود العميل"
             />
-            <Button type="button" onClick={loadRequests} disabled={loading}>
+            <Button type="button" onClick={loadRequests} disabled={loading} className="bg-black font-bold text-white hover:bg-gray-800">
               <Search className="ml-1 h-4 w-4" />
               بحث
             </Button>
@@ -551,10 +553,13 @@ export default function CollectAdditionalServices() {
                       </Badge>
                     </div>
                   </div>
-                  <Button onClick={() => openReview(request)}>
-                    <Wallet className="ml-2 h-4 w-4" />
-                    تحصيل
-                  </Button>
+                  <Button
+  onClick={() => openReview(request)}
+  className="rounded-xl border border-emerald-600 bg-emerald-600 font-bold text-white shadow-sm transition-all duration-200 hover:bg-emerald-700 hover:shadow-md"
+>
+  <Wallet className="ml-2 h-4 w-4" />
+  تحصيل
+</Button>
                 </div>
               ))}
             </div>
@@ -601,7 +606,8 @@ export default function CollectAdditionalServices() {
                     className="mt-1"
                     type="date"
                     value={collectedAt}
-                    onChange={(event) => setCollectedAt(event.target.value)}
+                    disabled
+                    readOnly
                   />
                 </div>
                 <div>

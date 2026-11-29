@@ -80,7 +80,7 @@ const Messages = () => {
         <DropdownMenuTrigger asChild>
           <button type="button" className="relative" aria-label="الإشعارات">
             <span className="relative after:absolute after:-top-1/2 after:h-10 after:w-10 after:rounded-full hover:text-primary hover:after:bg-lightprimary text-foreground dark:text-muted-foreground rounded-full flex items-center justify-center cursor-pointer group-hover/menu:after:bg-lightprimary group-hover/menu:!text-primary"><Icon icon="tabler:bell-ringing" height={20} /></span>
-            {unreadCount > 0 && <span className="absolute -end-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{unreadCount > 99 ? '99+' : unreadCount}</span>}
+            {unreadCount > 0 && <span className="absolute -end-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white shadow-sm">{unreadCount > 99 ? '99+' : unreadCount}</span>}
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-screen rounded-sm border border-ld py-5 sm:w-[360px]" dir="rtl">

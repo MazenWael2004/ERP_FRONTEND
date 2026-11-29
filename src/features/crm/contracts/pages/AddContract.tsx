@@ -399,56 +399,18 @@ export default function AddCustomerContract() {
      USERS
   ========================================================= */
 
-  const users = [
-    {
-      id: 1,
-      name: 'Ahmed Mohamed',
-      nameAr: 'أحمد محمد',
-      role: 'TECHNICAL_SUPPORT_MANAGER',
-    },
-    {
-      id: 2,
-      name: 'Mohamed Hassan',
-      nameAr: 'محمد حسن',
-      role: 'TECHNICAL_SUPPORT_SUPERVISOR',
-    },
-    {
-      id: 3,
-      name: 'Omar Khaled',
-      nameAr: 'عمر خالد',
-      role: 'TECHNICAL_SUPPORT_SUPERVISOR',
-    },
-    {
-      id: 4,
-      name: 'Ali Mahmoud',
-      nameAr: 'علي محمود',
-      role: 'TECHNICAL_SUPPORT_ENGINEER',
-    },
-    {
-      id: 5,
-      name: 'Hassan Ahmed',
-      nameAr: 'حسن أحمد',
-      role: 'TECHNICAL_SUPPORT_ENGINEER',
-    },
-    {
-      id: 6,
-      name: 'Youssef Mohamed',
-      nameAr: 'يوسف محمد',
-      role: 'SALES_REPRESENTATIVE',
-    },
-    {
-      id: 7,
-      name: 'Mostafa Ibrahim',
-      nameAr: 'مصطفى إبراهيم',
-      role: 'SALES_REPRESENTATIVE',
-    },
-    {
-      id: 8,
-      name: 'Mahmoud Adel',
-      nameAr: 'محمود عادل',
-      role: 'SALES_REPRESENTATIVE',
-    },
-  ];
+  const [users, setUsers] = useState<{ id: number; name: string; nameAr: string }[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/users/userslist').then((response) => {
+      if (cancelled) return;
+      const entries = Array.isArray(response.data?.data) ? response.data.data : [];
+      setUsers(entries.filter((entry: any) => entry.is_enabled && String(entry.id) !== String(user?.id))
+        .map((entry: any) => ({ id: entry.id, name: entry.name_en || entry.username, nameAr: entry.name_ar || entry.name_en || entry.username })));
+    }).catch((error) => console.error('Failed to load participants', error));
+    return () => { cancelled = true; };
+  }, [user?.id]);
 
   /* =========================================================
      PROGRAMS
@@ -2204,7 +2166,7 @@ export default function AddCustomerContract() {
       }),
     }));
 
-    const payload = {
+    const payload: Record<string, any> = {
       customerNameAr: data.customerNameAr,
       customerTypeId: data.customerTypeId,
       commercialActivityId:
@@ -2309,6 +2271,32 @@ export default function AddCustomerContract() {
     if (!confirmation.isConfirmed) {
       return;
     }
+
+    let creatorLocation: { latitude: number; longitude: number };
+    try {
+      creatorLocation = await new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error('المتصفح لا يدعم تحديد الموقع.'));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (position) => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
+          () => reject(new Error('يرجى السماح بالوصول إلى موقعك الحالي لإنشاء العقد.')),
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+        );
+      });
+    } catch (error: any) {
+      await Swal.fire({
+        icon: 'error',
+        title: 'تعذر تحديد موقعك الحالي',
+        text: error?.message || 'يرجى تفعيل صلاحية الموقع ثم إعادة المحاولة.',
+        confirmButtonText: 'حسناً',
+      });
+      return;
+    }
+
+    payload.userLat = creatorLocation.latitude;
+    payload.userLong = creatorLocation.longitude;
 
     void Swal.fire({
       title: 'جاري إنشاء العقد...',
@@ -3829,33 +3817,27 @@ export default function AddCustomerContract() {
                       {text('بيانات المتعاقد', 'Contracting party details')}
                     </CardTitle>
 
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="rounded-xl"
-                      onClick={() =>
-                        appendContact({
-                          type: 'MANAGER',
-                          nameEn: '',
-                          nameAr: '',
-                          nationalId: '',
-                          email: '',
-                          phones: [
-                            {
-                              number: '',
-                              type: 'محمول',
-                            },
-                            {
-                              number: '',
-                              type: 'هاتف أرضي',
-                            },
-                          ],
-                        })
-                      }
-                    >
-                      <Plus className="ml-2 h-4 w-4" />
-                      إضافة جهة اتصال
-                    </Button>
+                   <Button
+  type="button"
+  variant="outline"
+  className="rounded-xl border-teal-300 bg-teal-100 font-bold text-teal-800 transition-all duration-200 hover:border-teal-400 hover:bg-teal-200 hover:text-teal-900"
+  onClick={() =>
+    appendContact({
+      type: 'MANAGER',
+      nameEn: '',
+      nameAr: '',
+      nationalId: '',
+      email: '',
+      phones: [
+        { number: '', type: 'محمول' },
+        { number: '', type: 'هاتف أرضي' },
+      ],
+    })
+  }
+>
+  <Plus className="ml-2 h-4 w-4" />
+  إضافة جهة اتصال
+</Button>
                   </div>
                 </CardHeader>
 
@@ -4024,6 +4006,10 @@ export default function AddCustomerContract() {
                                 value: /^\d{14}$/,
                                 message: 'الرقم القومي يجب أن يكون 14 رقمًا',
                               },
+                              validate: (value) =>
+                                (getValues('contacts') || []).filter(
+                                  (contact: any) => contact.nationalId === value,
+                                ).length <= 1 || 'الرقم القومي مكرر في جهات الاتصال',
                             })}
                             placeholder="29501023201952"
                             maxLength={14}

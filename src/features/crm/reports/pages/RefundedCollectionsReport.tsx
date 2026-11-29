@@ -93,28 +93,28 @@ export default function RefundedCollectionsReport() {
       </div>
       <Card>
         <CardContent className="flex flex-wrap items-end gap-3 p-4">
-          <label className="grid gap-1 text-sm"><span>من تاريخ الرد</span><Input dir="ltr" type="date" value={filters.startDate} onChange={(event) => setFilters({ ...filters, startDate: event.target.value })} /></label>
-          <label className="grid gap-1 text-sm"><span>إلى تاريخ الرد</span><Input dir="ltr" type="date" value={filters.endDate} onChange={(event) => setFilters({ ...filters, endDate: event.target.value })} /></label>
-          <Button onClick={() => void load()} disabled={loading}><RefreshCw className={`ml-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />تطبيق الفلاتر</Button>
-          <Button variant="outline" onClick={reset} disabled={loading}>إعادة تعيين</Button>
-          <Button className="mr-auto" variant="outline" onClick={exportToExcel} disabled={loading || !rows.length}><Download className="ml-2 h-4 w-4" />تصدير Excel</Button>
+          <label className="grid gap-1 text-sm"><span className="font-semibold">من تاريخ الرد</span><Input dir="ltr" type="date" value={filters.startDate} onChange={(event) => setFilters({ ...filters, startDate: event.target.value })} /></label>
+          <label className="grid gap-1 text-sm"><span className="font-semibold">إلى تاريخ الرد</span><Input dir="ltr" type="date" value={filters.endDate} onChange={(event) => setFilters({ ...filters, endDate: event.target.value })} /></label>
+          <Button className="bg-black font-bold text-white shadow-sm hover:bg-black/85 focus-visible:ring-black dark:bg-white dark:text-black dark:hover:bg-white/85" onClick={() => void load()} disabled={loading}><RefreshCw className={`ml-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />تطبيق الفلاتر</Button>
+          <Button variant="outline" className="font-bold" onClick={reset} disabled={loading}>إعادة تعيين</Button>
+          <Button className="mr-auto font-bold shadow-sm" variant="success" onClick={exportToExcel} disabled={loading || !rows.length}><Download className="ml-2 h-4 w-4" />تصدير Excel</Button>
         </CardContent>
       </Card>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Metric label="الإيصالات المرتجعة" value={Number(summary.refund_count || 0).toLocaleString('en-US')} icon={<ReceiptText />} />
-        <Metric label="إجمالي المبالغ المرتجعة" value={money(summary.total_refunded)} icon={<WalletCards />} />
-        <Metric label="الردود البنكية" value={money(summary.bank_transfer_total)} helper={`${Number(summary.bank_transfer_count || 0).toLocaleString('en-US')} إيصال`} icon={<RotateCcw />} />
+        <Metric label="الإيصالات المرتجعة" value={Number(summary.refund_count || 0).toLocaleString('en-US')} icon={<ReceiptText />} iconClassName="bg-lighterror text-error" />
+        <Metric label="إجمالي المبالغ المرتجعة" value={money(summary.total_refunded)} icon={<WalletCards />} iconClassName="bg-lightwarning text-warning" />
+        <Metric label="الردود البنكية" value={money(summary.bank_transfer_total)} helper={`${Number(summary.bank_transfer_count || 0).toLocaleString('en-US')} إيصال`} icon={<RotateCcw />} iconClassName="bg-lightinfo text-info" />
       </div>
       <Card className="overflow-hidden">
-        <CardHeader><CardTitle>تفاصيل التحصيلات المرتجعة ({rows.length})</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="font-bold">تفاصيل التحصيلات المرتجعة ({rows.length})</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto p-0">
-          {error ? <p className="p-6 text-destructive">{error}</p> : loading ? <p className="p-6 text-muted-foreground">جارٍ تحميل التقرير...</p> : <table className="w-full min-w-[1900px] text-sm"><thead className="bg-muted"><tr>{columns.map((column) => <th key={column.header} className="whitespace-nowrap px-4 py-3 text-right font-semibold">{column.header}</th>)}</tr></thead><tbody>{rows.length ? rows.map((row: any) => <tr key={row.refund_id} className="border-t align-top">{columns.map((column) => <td key={column.header} className="max-w-[300px] whitespace-nowrap px-4 py-3">{column.value(row)}</td>)}</tr>) : <tr><td colSpan={columns.length} className="p-8 text-center text-muted-foreground">لا توجد تحصيلات مرتجعة ضمن الفترة المحددة.</td></tr>}</tbody></table>}
+          {error ? <p className="p-6 text-destructive">{error}</p> : loading ? <p className="p-6 text-muted-foreground">جارٍ تحميل التقرير...</p> : <table className="w-full min-w-[1900px] text-sm"><thead className="bg-muted"><tr>{columns.map((column) => <th key={column.header} className="whitespace-nowrap px-4 py-3 text-right font-bold">{column.header}</th>)}</tr></thead><tbody>{rows.length ? rows.map((row: any) => <tr key={row.refund_id} className="border-t align-top">{columns.map((column) => <td key={column.header} className="max-w-[300px] whitespace-nowrap px-4 py-3">{column.value(row)}</td>)}</tr>) : <tr><td colSpan={columns.length} className="p-8 text-center text-muted-foreground">لا توجد تحصيلات مرتجعة ضمن الفترة المحددة.</td></tr>}</tbody></table>}
         </CardContent>
       </Card>
     </div>
   );
 }
 
-function Metric({ label, value, helper, icon }: { label: string; value: string | number; helper?: string; icon: ReactNode }) {
-  return <Card><CardContent className="flex items-start justify-between gap-3 p-5"><div><p className="text-sm text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-bold">{value}</p>{helper ? <p className="mt-1 text-xs text-muted-foreground">{helper}</p> : null}</div><div className="rounded-xl bg-muted p-2 text-primary">{icon}</div></CardContent></Card>;
+function Metric({ label, value, helper, icon, iconClassName }: { label: string; value: string | number; helper?: string; icon: ReactNode; iconClassName: string }) {
+  return <Card><CardContent className="flex items-start justify-between gap-3 p-5"><div><p className="text-sm font-semibold text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-bold">{value}</p>{helper ? <p className="mt-1 text-xs text-muted-foreground">{helper}</p> : null}</div><div className={`rounded-xl p-2 ${iconClassName}`}>{icon}</div></CardContent></Card>;
 }

@@ -298,10 +298,10 @@ export default function AdditionalServiceRequestPage() {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>الصنف</TableHead>
-            <TableHead className="text-center">الكمية</TableHead>
-            <TableHead className="text-left">إجمالي السعر</TableHead>
-            <TableHead className="text-left">زيادة الاشتراك الشهري</TableHead>
+            <TableHead className="font-bold text-foreground">الصنف</TableHead>
+            <TableHead className="text-center font-bold text-foreground">الكمية</TableHead>
+            <TableHead className="text-left font-bold text-foreground">إجمالي السعر</TableHead>
+            <TableHead className="text-left font-bold text-foreground">زيادة الاشتراك الشهري</TableHead>
             <TableHead className="w-12" />
           </TableRow>
         </TableHeader>
@@ -340,13 +340,14 @@ export default function AdditionalServiceRequestPage() {
                   <TableCell>
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="lighterror"
                       size="icon"
+                      aria-label={`حذف ${item.nameAr || item.nameEn}`}
                       onClick={() =>
                         setItems((current) => current.filter((selected) => selected.id !== item.id))
                       }
                     >
-                      <Trash2 className="h-4 w-4 text-destructive" />
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -372,7 +373,7 @@ export default function AdditionalServiceRequestPage() {
       />
       <CardBox>
         <div className="mb-8 border-b pb-5">
-          <h2 className="text-xl font-semibold">طلب خدمات أو أجهزة</h2>
+          <h2 className="text-xl font-bold text-foreground">طلب خدمات أو أجهزة</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             ابحث برقم العقد، راجع بيانات العميل، ثم أضف الخدمات أو الأجهزة المطلوبة. يُرسل الطلب
             للاعتماد ولا ينشئ تحصيلًا الآن.
@@ -384,7 +385,9 @@ export default function AdditionalServiceRequestPage() {
           <div className="space-y-7">
             <div className="rounded-2xl border bg-muted/20 p-5">
               <div className="max-w-2xl space-y-2">
-                <Label htmlFor="request-contract-id">كود العميل*</Label>
+                <Label htmlFor="request-contract-id" className="font-bold text-foreground">
+                  كود العميل <span className="text-destructive">*</span>
+                </Label>
                 <div className="flex gap-3">
                   <Input
                     id="request-contract-id"
@@ -406,7 +409,7 @@ export default function AdditionalServiceRequestPage() {
                   />
                   <Button
                     type="button"
-                    className="h-11 shrink-0 rounded-xl px-5"
+                    className="h-11 shrink-0 rounded-xl bg-black px-5 font-bold text-white shadow-sm hover:bg-black/85 focus-visible:ring-black dark:bg-white dark:text-black dark:hover:bg-white/85"
                     onClick={() => void searchContract()}
                     disabled={loadingContract || loadingCatalog}
                   >
@@ -425,7 +428,7 @@ export default function AdditionalServiceRequestPage() {
               {selectedContract && (
                 <div className="mt-5 overflow-hidden rounded-xl border bg-card shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-primary/5 px-4 py-3">
-                    <div className="flex items-center gap-2 font-semibold">
+                    <div className="flex items-center gap-2 font-bold text-foreground">
                       <UserRound className="h-4 w-4 text-primary" />
                       ملخص العميل والعقد
                     </div>
@@ -433,7 +436,7 @@ export default function AdditionalServiceRequestPage() {
                   </div>
                   <div className="grid gap-px bg-border sm:grid-cols-2 xl:grid-cols-4">
                     <div className="bg-card p-4">
-                      <p className="text-xs text-muted-foreground">اسم العميل</p>
+                      <p className="text-xs font-semibold text-muted-foreground">اسم العميل</p>
                       <p className="mt-1 font-semibold">
                         {selectedContract.customerNameAr || selectedContract.customerNameEn || '—'}
                       </p>
@@ -442,7 +445,7 @@ export default function AdditionalServiceRequestPage() {
                       </p>
                     </div>
                     <div className="bg-card p-4">
-                      <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <p className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
                         <MapPin className="h-3.5 w-3.5" />
                         الفرع
                       </p>
@@ -454,7 +457,7 @@ export default function AdditionalServiceRequestPage() {
                       </p>
                     </div>
                     <div className="bg-card p-4">
-                      <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <p className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
                         <CalendarDays className="h-3.5 w-3.5" />
                         تاريخ العقد
                       </p>
@@ -467,7 +470,7 @@ export default function AdditionalServiceRequestPage() {
                       </p>
                     </div>
                     <div className="bg-card p-4">
-                      <p className="text-xs text-muted-foreground">الاشتراك الشهري الحالي</p>
+                      <p className="text-xs font-semibold text-muted-foreground">الاشتراك الشهري الحالي</p>
                       <p className="mt-1 font-semibold">
                         {currentMonthlySubscription.toLocaleString('ar-EG')} ج.م/شهر
                       </p>
@@ -478,7 +481,7 @@ export default function AdditionalServiceRequestPage() {
             </div>
             <div className="rounded-2xl border bg-card p-5 shadow-sm">
               <div className="mb-5">
-                <h3 className="font-semibold">إضافة بنود الطلب</h3>
+                <h3 className="font-bold text-foreground">إضافة بنود الطلب</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
                   اختر نوع البند أولًا ثم ابحث عنه بالاسم أو السعر.
                   {!selectedContract && ' ابحث عن العقد أولًا للمتابعة.'}
@@ -504,7 +507,7 @@ export default function AdditionalServiceRequestPage() {
                 <TabsContent value="services" className="mt-5">
                   <div className="grid gap-3 rounded-xl border bg-muted/20 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                     <div className="space-y-2">
-                      <Label>الخدمة الإضافية</Label>
+                      <Label className="font-bold text-foreground">الخدمة الإضافية</Label>
                       <SearchableSelect
                         value={selectedServiceId}
                         onValueChange={setSelectedServiceId}
@@ -520,7 +523,8 @@ export default function AdditionalServiceRequestPage() {
                     </div>
                     <Button
                       type="button"
-                      className="h-11 rounded-xl"
+                      variant="info"
+                      className="h-11 rounded-xl font-bold shadow-sm"
                       onClick={addItem}
                       disabled={!selectedContract || !selectedServiceId}
                     >
@@ -532,7 +536,7 @@ export default function AdditionalServiceRequestPage() {
                 <TabsContent value="hardware" className="mt-5">
                   <div className="grid gap-3 rounded-xl border bg-muted/20 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                     <div className="space-y-2">
-                      <Label>الجهاز</Label>
+                      <Label className="font-bold text-foreground">الجهاز</Label>
                       <SearchableSelect
                         value={selectedServiceId}
                         onValueChange={setSelectedServiceId}
@@ -544,7 +548,8 @@ export default function AdditionalServiceRequestPage() {
                     </div>
                     <Button
                       type="button"
-                      className="h-11 rounded-xl"
+                      variant="info"
+                      className="h-11 rounded-xl font-bold shadow-sm"
                       onClick={addItem}
                       disabled={!selectedContract || !selectedServiceId}
                     >
@@ -559,36 +564,36 @@ export default function AdditionalServiceRequestPage() {
               <div>
                 <div className="mb-3 flex items-center gap-2">
                   <Package className="h-4 w-4 text-primary" />
-                  <h3 className="font-semibold">الخدمات الإضافية المختارة</h3>
+                  <h3 className="font-bold text-foreground">الخدمات الإضافية المختارة</h3>
                 </div>
                 {renderItems(serviceItems, 'لم تتم إضافة خدمات إضافية.')}
               </div>
               <div>
                 <div className="mb-3 flex items-center gap-2">
                   <Wrench className="h-4 w-4 text-primary" />
-                  <h3 className="font-semibold">الأجهزة المختارة</h3>
+                  <h3 className="font-bold text-foreground">الأجهزة المختارة</h3>
                 </div>
                 {renderItems(hardwareItems, 'لم تتم إضافة أجهزة.')}
               </div>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="rounded-2xl border bg-muted/40 p-4">
-                  <p className="text-sm text-muted-foreground">إجمالي السعر المبدئي</p>
+                  <p className="text-sm font-semibold text-muted-foreground">إجمالي السعر المبدئي</p>
                   <p className="mt-1 text-2xl font-bold">{total.toLocaleString('ar-EG')} ج.م</p>
                 </div>
                 <div className="rounded-2xl border bg-muted/40 p-4">
-                  <p className="text-sm text-muted-foreground">الاشتراك الشهري الحالي</p>
+                  <p className="text-sm font-semibold text-muted-foreground">الاشتراك الشهري الحالي</p>
                   <p className="mt-1 text-2xl font-bold">
                     {currentMonthlySubscription.toLocaleString('ar-EG')} ج.م/شهر
                   </p>
                 </div>
                 <div className="rounded-2xl border bg-muted/40 p-4">
-                  <p className="text-sm text-muted-foreground">زيادة الاشتراك الشهري</p>
+                  <p className="text-sm font-semibold text-muted-foreground">زيادة الاشتراك الشهري</p>
                   <p className="mt-1 text-2xl font-bold">
                     +{addedMonthlySubscription.toLocaleString('ar-EG')} ج.م/شهر
                   </p>
                 </div>
                 <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
-                  <p className="text-sm text-muted-foreground">إجمالي الاشتراك الشهري الجديد</p>
+                  <p className="text-sm font-bold text-foreground">إجمالي الاشتراك الشهري الجديد</p>
                   <p className="mt-1 text-2xl font-bold">
                     {totalMonthlySubscription.toLocaleString('ar-EG')} ج.م/شهر
                   </p>
@@ -596,7 +601,7 @@ export default function AdditionalServiceRequestPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>ملاحظات إضافية</Label>
+              <Label className="font-bold text-foreground">ملاحظات إضافية</Label>
               <Textarea
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
@@ -606,7 +611,13 @@ export default function AdditionalServiceRequestPage() {
               <p className="text-left text-xs text-muted-foreground">{notes.length}/1000</p>
             </div>
             <div className="flex justify-end border-t pt-5">
-              <Button type="button" className="min-w-40" onClick={submit} disabled={saving}>
+              <Button
+                type="button"
+                variant="success"
+                className="min-w-40 font-bold shadow-sm"
+                onClick={submit}
+                disabled={saving}
+              >
                 {saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}إرسال للمراجعة
               </Button>
             </div>

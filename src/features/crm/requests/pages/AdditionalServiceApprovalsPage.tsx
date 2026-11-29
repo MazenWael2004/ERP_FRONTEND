@@ -201,7 +201,7 @@ export default function AdditionalServiceApprovalsPage() {
         title: mode === 'approve' ? 'تمت الموافقة وإصدار الفاتورة' : 'تم رفض الطلب',
         text:
           mode === 'approve'
-            ? 'لم يتم إنشاء تحصيل؛ ستكون الفاتورة جاهزة للتحصيل لاحقًا.'
+            ? 'لم يتم إنشاء تحصيل؛ ستكون الفاتورة جاهزة للتحصيل لاحقًا. وإذا كانت الخدمات المعتمدة تؤثر في الاشتراك الشهري، فسيتم تحديث اشتراك العقد تلقائيًا.'
             : undefined,
       });
       setSelected(null);
@@ -427,7 +427,7 @@ export default function AdditionalServiceApprovalsPage() {
             </DialogTitle>
             <DialogDescription>
               {mode === 'approve'
-                ? 'سيتم إنشاء فاتورة بالخدمات المعتمدة. لا يتم إنشاء تحصيل.'
+                ? 'سيتم إنشاء فاتورة بالخدمات المعتمدة. لا يتم إنشاء تحصيل. وإذا تغيّر الاشتراك الشهري بسبب الخدمات المعتمدة، فسيتم تحديث اشتراك العقد تلقائيًا.'
                 : 'سيظهر سبب الرفض ضمن سجل الطلب.'}
             </DialogDescription>
           </DialogHeader>

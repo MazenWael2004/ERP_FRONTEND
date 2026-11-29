@@ -45,8 +45,8 @@ function LoginPage() {
       await Swal.fire({
         icon: 'success',
         title: t('LOGIN_SUCCESSFUL'),
-        showConfirmButton:false,
-        timer:1500,
+        showConfirmButton: false,
+        timer: 1500,
       });
       nav('/desk');
     } catch (error) {
@@ -80,11 +80,17 @@ function LoginPage() {
         <div className="company-logo">
           <img src={companyLogoIcon} alt="B-Connect" style={{ width: 260, height: 80 }} />
         </div>
-        <h2>{t('WELCOME_MESSAGE')}</h2>
+        <h2 style={{ fontWeight: 'bold' }}>{t('WELCOME_MESSAGE')}</h2>
         <form className="login-form-container" onSubmit={handleSubmit(onSubmit)}>
           <p className="login-subtitle">{t('SIGN_IN_MESSAGE')}</p>
           <div className={`form-group ${isArabic ? 'rtl-header' : 'ltr-header'}`}>
-            <label htmlFor="username" style={{ textAlign: isArabic ? 'right' : 'left' }}>
+            <label
+              htmlFor="username"
+              style={{
+                textAlign: isArabic ? 'right' : 'left',
+                fontWeight: 'bold',
+              }}
+            >
               {t('USERNAME')}
             </label>
             <input
@@ -105,7 +111,7 @@ function LoginPage() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="password" style={{ textAlign: isArabic ? 'right' : 'left' }}>
+            <label htmlFor="password" style={{ textAlign: isArabic ? 'right' : 'left',fontWeight: 'bold', }}>
               {t('PASSWORD')}
             </label>
 
@@ -150,7 +156,7 @@ function LoginPage() {
             </label>
           </div> */}
 
-          <button type="submit" className="login-button" disabled={isLoading}>
+          <button type="submit" className="login-button" disabled={isLoading} >
             {t('LOGIN')}
           </button>
         </form>

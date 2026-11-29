@@ -31,20 +31,23 @@ import NewProgram from 'src/features/programs/pages/NewProgram';
 import EditProgram from 'src/features/programs/pages/EditProgram';
 import ViewPricings from 'src/features/pricings/pages/ViewPricings';
 import NewPricing from 'src/features/pricings/pages/NewPricing';
-import Announcements from 'src/features/crm/management/pages/Announcements';
+import Announcements from 'src/features/crm/management/pages/InternalCommunications';
 import ViewUncollectedTargets from 'src/features/crm/collections/pages/ViewUncollectedTargets';
 import OutstandingReport from 'src/features/crm/collections/pages/OutstandingRecivablesReport';
 
 import OperationalReports from 'src/features/crm/reports/pages/OperationalReports';
 import SubscriptionDuesReport from 'src/features/crm/reports/pages/SubscriptionDuesReport';
 import RefundedCollectionsReport from 'src/features/crm/reports/pages/RefundedCollectionsReport';
+import AdditionalServiceRequestsReport from 'src/features/crm/reports/pages/AdditionalServiceRequestsReport';
 import ActionHistoryReport from 'src/features/crm/reports/pages/ActionHistoryReport';
+import TicketHistoryAuditReport from 'src/features/crm/reports/pages/TicketHistoryAuditReport';
 import RejectedContractsReport from 'src/features/crm/reports/pages/RejectedContractsReport';
 import MasterfileReport from 'src/features/crm/reports/pages/MasterfileReport';
 import CustomerAccountStatement from 'src/features/crm/reports/pages/CustomerAccountStatement';
 import SubscriptionStatement from 'src/features/crm/reports/pages/SubscriptionStatement';
 import ContractContactsReport from 'src/features/crm/reports/pages/ContractContactsReport';
-import TicketingPage from 'src/features/crm/tickets/pages/TicketingPage';
+import TicketWorkflowSearchablePage from 'src/features/crm/tickets/pages/TicketWorkflowSearchablePage';
+import CreateTicketWithAttachmentsPage from 'src/features/crm/tickets/pages/CreateTicketWithAttachmentsPage';
 import AddTargetPlan from 'src/features/crm/targets/pages/AddTargetPlan';
 import OutstandingMonthlySubscriptions from 'src/features/crm/collections/pages/OutstandingMonthlySubscriptions';
 import ToDoList from 'src/features/crm/tasks/pages/ToDoList';
@@ -59,6 +62,8 @@ import BankManagementPage from 'src/features/administration/banks/pages/BankMana
 import ContractFollowUp from 'src/features/crm/contracts/pages/ContractFollowUp';
 import ContractTypesManagementPage from 'src/features/contract-types/pages/ContractTypesManagementPage';
 import TopManagementDashboard from 'src/features/crm/dashboard/pages/TopManagementDashboard';
+import FieldVisitsReport from 'src/features/crm/reports/pages/FieldVisitsReport';
+import SubscriptionSettingsPage from 'src/features/administration/subscription-settings/pages/SubscriptionSettingsPage';
 /* ***Layouts**** */
 const FullLayout = Loadable(lazy(() => import('../layouts/full/FullLayout')));
 const BlankLayout = Loadable(lazy(() => import('../layouts/blank/BlankLayout')));
@@ -158,6 +163,14 @@ const Router = [
         ),
       },
       {
+        path: 'subscription-settings',
+        element: (
+          <ProtectedRoute route="/subscription-settings" action_code="READ">
+            <SubscriptionSettingsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
         path: 'zones',
         element: (
           <ProtectedRoute route="/zones" action_code="READ">
@@ -222,6 +235,7 @@ const Router = [
         ),
       },
       { path: 'financial-history', element: <FinancialHistoryPage /> },
+      { path: 'additional-service-requests-report', element: <ProtectedRoute route="/additional-service-requests-report" action_code="READ"><AdditionalServiceRequestsReport /></ProtectedRoute> },
       {
         path: 'refunded-collections-report',
         element: (
@@ -339,6 +353,14 @@ const Router = [
         )
       },
       {
+        path: '/field-visits-report',
+        element: (
+          <ProtectedRoute route="/field-visits-report" action_code="READ">
+            <FieldVisitsReport />
+          </ProtectedRoute>
+        ),
+      },
+      {
         path: '/operational-reports',
         element: <OperationalReports />,
       },
@@ -363,6 +385,9 @@ const Router = [
         path: '/action-history-report',
         element: <ActionHistoryReport />,
       },      {
+        path: '/ticket-history-audit-report',
+        element: <ProtectedRoute route="/ticket-history-audit-report" action_code="READ"><TicketHistoryAuditReport /></ProtectedRoute>,
+      },      {
         path: '/rejected-contracts-report',
         element: <RejectedContractsReport />,
       },      {
@@ -377,9 +402,14 @@ const Router = [
           </ProtectedRoute>
         ),
       },
+      { path: '/customer-tickets', element: <Navigate to="/tickets" replace /> },
       {
-        path: '/customer-tickets',
-        element: <TicketingPage />,
+        path: '/tickets',
+        element: <ProtectedRoute route="/tickets" action_code="READ"><TicketWorkflowSearchablePage /></ProtectedRoute>,
+      },
+      {
+        path: '/create-ticket',
+        element: <ProtectedRoute route="/create-ticket" action_code="CREATE"><CreateTicketWithAttachmentsPage /></ProtectedRoute>,
       },
       {
         path:'/targets',

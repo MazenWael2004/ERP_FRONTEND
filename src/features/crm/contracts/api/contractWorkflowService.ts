@@ -11,6 +11,9 @@ export type WorkflowContract = {
   customer_name_ar?: string | null;
   customer_name_en?: string | null;
   customer_code?: string | null;
+  /** GPS location of the user who created the contract. */
+  user_latitude?: number | null;
+  user_longitude?: number | null;
   contact_name_ar?: string | null;
   contact_name_en?: string | null;
   contact_type?: string | null;
@@ -68,7 +71,16 @@ export const checkContract = (contractId: number, note?: string) => api.post(`/c
 export const approveContract = (contractId: number, note?: string) => api.post(`/contract-workflow/${contractId}/approve`, { note });
 export const assignContractTechnician = (contractId: number, supervisorId: number, technicianId: number, note?: string) => api.post(`/contract-workflow/${contractId}/assign-technician`, { supervisorId, technicianId, note });
 export const rejectContract = (contractId: number, reason: string) => api.post(`/contract-workflow/${contractId}/reject`, { reason });
-export const installContract = (contractId: number, note?: string) => api.post(`/contract-workflow/${contractId}/install`, { note });
+export type InstallationLocation = {
+  userLat: number;
+  userLong: number;
+};
+
+export const installContract = (
+  contractId: number,
+  note: string | undefined,
+  location: InstallationLocation,
+) => api.post(`/contract-workflow/${contractId}/install`, { note, ...location });
 export const activateContract = (contractId: number, note?: string) => api.post(`/contract-workflow/${contractId}/activate`, { note });
 export const returnContractToManager = (contractId: number, reason: string) => api.post(`/contract-workflow/${contractId}/return-to-manager`, { reason });
 export const addContractNote = (contractId: number, note: string) => api.post(`/contract-workflow/${contractId}/notes`, { note });

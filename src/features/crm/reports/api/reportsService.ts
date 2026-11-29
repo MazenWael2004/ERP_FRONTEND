@@ -79,6 +79,9 @@ export const fetchActionHistoryReport = async (filters: {
   return response.data.data;
 };
 
+export const fetchTicketHistoryAuditReport = async (filters: Record<string, string | number | undefined>) =>
+  (await api.get('/reports/ticket-history-audit', { params: Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined && value !== '')) })).data.data;
+
 export const fetchRejectedContractsReport = async (filters: {
   search?: string;
   zoneId?: string;
@@ -93,3 +96,6 @@ export const fetchRejectedContractsReport = async (filters: {
   });
   return response.data.data;
 };
+
+export const fetchFieldVisitsReport = async (filters: Record<string, string>) =>
+  (await api.get('/reports/field-visits', { params: Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) })).data.data;

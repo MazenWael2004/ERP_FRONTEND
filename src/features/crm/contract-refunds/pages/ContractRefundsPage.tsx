@@ -14,6 +14,8 @@ import { Input } from 'src/components/ui/input';
 import { Textarea } from 'src/components/ui/textarea';
 const money = (v: any) =>
   `${Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 })} ج.م`;
+const date = (value: string | null | undefined) =>
+  value ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo' }).format(new Date(value)) : '—';
 export default function ContractRefundsPage() {
   const [rows, setRows] = useState<any[]>([]),
     [loading, setLoading] = useState(true),
@@ -104,13 +106,17 @@ export default function ContractRefundsPage() {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-right text-sm">
-              <thead className="border-b text-muted-foreground">
+            <table className="w-full min-w-[1300px] text-right text-sm">
+              <thead className="border-b text-black dark:text-white">
                 <tr>
-                  <th className="p-3">العقد</th>
-                  <th>العميل</th>
-                  <th>الإيصال</th>
-                  <th>المبلغ</th>
+                  <th className="p-3">كود العميل</th>
+                  <th>اسم العميل</th>
+                  <th>رقم الإيصال</th>
+                  <th>تاريخ التحصيل</th>
+                  <th>تم التحصيل بواسطة</th>
+                  <th>الرقم المرجعي</th>
+                  <th>تاريخ الحوالة</th>
+                  <th>المبلغ المحصّل</th>
                   <th>سبب رفض العقد</th>
                   <th>إجراء</th>
                 </tr>
@@ -121,11 +127,16 @@ export default function ContractRefundsPage() {
                     <td className="p-3">#{row.contract_id}</td>
                     <td>{row.customer_name_ar || row.customer_name_en || '—'}</td>
                     <td>{row.receipt_number}</td>
+                    <td>{date(row.collected_at)}</td>
+                    <td>{row.collector_name_ar || row.collector_name_en || row.collector_username || '—'}</td>
+                    <td>{row.reference_number || '—'}</td>
+                    <td>{date(row.transfer_date)}</td>
                     <td className="font-semibold">{money(row.amount)}</td>
                     <td>{row.rejection_reason || '—'}</td>
                     <td>
                       <Button
                         size="sm"
+                        className="bg-rose-600 font-semibold text-white hover:bg-rose-700"
                         onClick={() => {
                           setError('');
                           setSelected(row);
@@ -139,7 +150,7 @@ export default function ContractRefundsPage() {
                 ))}
                 {!loading && !rows.length && (
                   <tr>
-                    <td colSpan={6} className="p-10 text-center text-muted-foreground">
+                    <td colSpan={10} className="p-10 text-center text-muted-foreground">
                       لا توجد مبالغ بانتظار الرد.
                     </td>
                   </tr>

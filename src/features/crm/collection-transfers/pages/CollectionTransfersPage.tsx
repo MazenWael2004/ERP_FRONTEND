@@ -332,8 +332,10 @@ export default function CollectionTransfersPage() {
                 <Input
                   id="collection-transfer-cash-voucher"
                   value={cashVoucherNumber}
-                  onChange={(e) => setCashVoucherNumber(e.target.value)}
+                  onChange={(e) => setCashVoucherNumber(e.target.value.replace(/\D/g, ''))}
                   placeholder="أدخل رقم إذن التوريد النقدي"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   maxLength={100}
                 />
               </div>

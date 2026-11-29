@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import * as XLSX from 'xlsx';
 import { api } from 'src/shared/api/axios';
 import { Card, CardContent, CardHeader, CardTitle } from 'src/components/ui/card';
 import { Input } from 'src/components/ui/input';
@@ -15,7 +16,7 @@ const date = (value: unknown) =>
     : '—';
 const labels: Record<string, string> = {
   CREATED: 'إنشاء تحصيل',
-  AMOUNT_EDITED: 'تعديل مبلغ',
+  AMOUNT_EDITED: 'تغيير مبلغ التحصيل',
   PAYMENT_METHOD_CHANGED: 'تعديل طريقة دفع',
   ALLOCATION_CHANGED: 'تعديل توزيع',
   CANCELLED: 'إلغاء',
@@ -33,6 +34,36 @@ const statuses: Record<string, string> = {
 };
 const methodLabel = (method?: string | null) =>
   method === 'BANK_TRANSFER' ? 'تحويل بنكي' : method === 'CASH' ? 'نقدي' : method || '—';
+// Only combine events when the correction identifies exactly one old and one
+// replacement receipt with the same number and both events are in the result.
+const combineAmountCorrections = (rows: any[]) => {
+  const suppressed = new Set<any>();
+  const replacements = new Map<any, any>();
+  for (const created of rows) {
+    if (created.audit_source !== 'COLLECTION' || created.transaction_type !== 'CREATED') continue;
+    try {
+      const correction = JSON.parse(created.after_snapshot || '{}').correction;
+      if (!Array.isArray(correction?.originalReceipts) || !Array.isArray(correction?.replacementReceipts)) continue;
+      const original = correction.originalReceipts.filter((r: any) => r.receiptNumber && r.receiptNumber === created.receipt_number);
+      const replacement = correction.replacementReceipts.filter((r: any) => r.receiptNumber && r.receiptNumber === created.receipt_number);
+      if (original.length !== 1 || replacement.length !== 1 || !Number.isFinite(Number(original[0].amount)) || !Number.isFinite(Number(replacement[0].amount))) continue;
+      const before = Number(original[0].amount);
+      const after = Number(replacement[0].amount);
+      if (before === after) continue;
+      const matches = rows.filter((row) => {
+        if (row.audit_source !== 'COLLECTION' || row.transaction_type !== 'CANCELLED' || row.receipt_number !== created.receipt_number) return false;
+        try {
+          const snapshot = JSON.parse(row.after_snapshot || '{}');
+          return JSON.stringify(snapshot) === JSON.stringify(correction) && Number(row.old_amount) === before;
+        } catch { return false; }
+      });
+      if (matches.length !== 1) continue;
+      suppressed.add(matches[0]);
+      replacements.set(created, { ...created, transaction_type: 'AMOUNT_EDITED', old_amount: before, new_amount: after, difference: Math.round((after - before) * 100) / 100 });
+    } catch { /* Older records have no correction link. */ }
+  }
+  return rows.filter(row => !suppressed.has(row)).map(row => replacements.get(row) || row);
+};
 
 export default function FinancialHistoryPage() {
   const [summary, setSummary] = useState<any>({});
@@ -42,6 +73,11 @@ export default function FinancialHistoryPage() {
   const [toDate, setToDate] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const displayRows = useMemo(() => combineAmountCorrections(rows), [rows]);
+  const totalPages = Math.max(1, Math.ceil(displayRows.length / 5));
+  const currentPage = Math.min(page, totalPages);
+  const pageRows = displayRows.slice((currentPage - 1) * 5, currentPage * 5);
   const load = async () => {
     setLoading(true);
     setError('');
@@ -57,6 +93,7 @@ export default function FinancialHistoryPage() {
       ]);
       setSummary(s.data?.data || {});
       setRows(h.data?.data || []);
+      setPage(1);
     } catch (e: any) {
       setError(e?.response?.data?.message || 'تعذر تحميل سجل المراجعة المالي.');
     } finally {
@@ -75,6 +112,9 @@ export default function FinancialHistoryPage() {
     'اسم العميل',
     'كود العميل',
     'المبلغ',
+    'المبلغ قبل',
+    'المبلغ بعد',
+    'الفرق',
     'عدد الإيصالات',
     'طريقة التحويل',
     'البنك',
@@ -83,6 +123,20 @@ export default function FinancialHistoryPage() {
     'أُجري بواسطة',
     'سبب/ملاحظات',
   ];
+  const exportExcel = () => {
+    const sheet = XLSX.utils.aoa_to_sheet([headers, ...displayRows.map(row => [
+      date(row.event_at), labels[row.transaction_type] || row.transaction_type,
+      `${row.old_status ? `${statuses[row.old_status] || row.old_status} ← ` : ''}${statuses[row.new_status] || row.new_status || '—'}`,
+      row.transfer_number || '—', row.receipt_number || '—', row.customer_name || '—', row.contract_id ?? '—',
+      row.amount ?? null, row.old_amount ?? null, row.new_amount ?? null, row.difference ?? null,
+      row.collection_count ?? '—', methodLabel(row.transfer_method), row.bank_name || '—', row.reference_number || '—',
+      date(row.transfer_date), row.performed_by_name || '—', row.reason || '—',
+    ])]);
+    sheet['!cols'] = headers.map(() => ({ wch: 20 }));
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, sheet, 'السجل المالي');
+    XLSX.writeFile(workbook, 'financial-history.xlsx');
+  };
   return (
     <div dir="rtl" className="space-y-6 p-4 md:p-6">
       <div>
@@ -146,23 +200,24 @@ export default function FinancialHistoryPage() {
             >
               بحث
             </button>
+            <button onClick={exportExcel} disabled={loading || !!error || !rows.length} className="rounded-md bg-emerald-600 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50">تصدير Excel</button>
           </div>
         </CardHeader>
         <CardContent>
           {error && <p className="mb-4 text-sm text-destructive">{error}</p>}
           <div className="overflow-x-auto">
             <table className="w-full min-w-[2050px] text-right text-sm">
-              <thead className="border-b bg-muted/40 text-muted-foreground">
+              <thead className="border-b bg-muted/40 text-black dark:text-white">
                 <tr>
                   {headers.map((header) => (
-                    <th key={header} className="whitespace-nowrap p-3 font-medium">
+                    <th key={header} className="whitespace-nowrap p-3 font-bold">
                       {header}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {pageRows.map((row) => (
                   <tr key={`${row.audit_source}-${row.id}-${row.receipt_number || ''}`} className="border-b align-top">
                     <td className="whitespace-nowrap p-3" dir="ltr">
                       {date(row.event_at)}
@@ -187,6 +242,9 @@ export default function FinancialHistoryPage() {
                     <td className="whitespace-nowrap p-3 font-semibold" dir="ltr">
                       {row.amount == null ? '—' : money(row.amount)}
                     </td>
+                    <td className="whitespace-nowrap p-3" dir="ltr">{row.old_amount == null ? '—' : money(row.old_amount)}</td>
+                    <td className="whitespace-nowrap p-3" dir="ltr">{row.new_amount == null ? '—' : money(row.new_amount)}</td>
+                    <td className="whitespace-nowrap p-3" dir="ltr">{row.difference == null ? '—' : money(row.difference)}</td>
                     <td className="whitespace-nowrap p-3" dir="ltr">
                       {row.collection_count ?? '—'}
                     </td>
@@ -205,7 +263,7 @@ export default function FinancialHistoryPage() {
                 ))}
                 {!loading && !rows.length && (
                   <tr>
-                    <td colSpan={16} className="p-10 text-center text-muted-foreground">
+                    <td colSpan={headers.length} className="p-10 text-center text-muted-foreground">
                       لا توجد حركات مالية مطابقة.
                     </td>
                   </tr>
@@ -213,6 +271,16 @@ export default function FinancialHistoryPage() {
               </tbody>
             </table>
           </div>
+          {displayRows.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm">
+              <span>عرض {(currentPage - 1) * 5 + 1}–{Math.min(currentPage * 5, displayRows.length)} من {displayRows.length} حركة</span>
+              <div className="flex items-center gap-2">
+                <button type="button" className="rounded-md border px-3 py-2 disabled:opacity-50" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>السابق</button>
+                <span>صفحة {currentPage} من {totalPages}</span>
+                <button type="button" className="rounded-md border px-3 py-2 disabled:opacity-50" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>التالي</button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

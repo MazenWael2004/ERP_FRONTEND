@@ -1,27 +1,67 @@
 import { useCallback, useEffect, useState } from 'react';
-import Chart from 'react-apexcharts';
-import type { ApexOptions } from 'apexcharts';
+import { CartesianGrid, Cell, Label, Legend, Line, LineChart, Pie, PieChart, XAxis, YAxis } from 'recharts';
 import {
   BadgeDollarSign,
+  BellRing,
   Building2,
   CircleDollarSign,
+  CircleCheck,
+  Clock3,
+  ClipboardCheck,
+  Landmark,
   Loader2,
   Percent,
   RefreshCw,
+  TicketCheck,
+  TrendingDown,
+  TrendingUp,
+  UserRound,
+  Wrench,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from 'src/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from 'src/components/ui/card';
+import { Progress } from 'src/components/ui/progress';
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from 'src/components/ui/chart';
 import { fetchDashboardSummary, type DashboardSummary } from '../api/dashboardService';
 
 const money = (value: number) =>
-  new Intl.NumberFormat('ar-EG', {
+  new Intl.NumberFormat('ar-EG-u-nu-latn', {
     style: 'currency',
     currency: 'EGP',
     minimumFractionDigits: 2,
   }).format(Number(value || 0));
 
-const number = (value: number) => new Intl.NumberFormat('ar-EG').format(Number(value || 0));
+const number = (value: number) => new Intl.NumberFormat('en-US').format(Number(value || 0));
+
+const monthOverMonth = (current: number, previous: number) => {
+  if (previous <= 0) {
+    return current > 0
+      ? { direction: 'up' as const, label: 'بيانات جديدة هذا الشهر' }
+      : { direction: 'neutral' as const, label: 'لا توجد بيانات مقارنة' };
+  }
+  const percentage = ((current - previous) / previous) * 100;
+  if (Math.abs(percentage) < 0.05) return { direction: 'neutral' as const, label: 'دون تغيير عن الشهر السابق' };
+  return {
+    direction: percentage > 0 ? ('up' as const) : ('down' as const),
+    label: `${percentage > 0 ? '↑' : '↓'} ${Math.abs(percentage).toLocaleString('en-US', { maximumFractionDigits: 1 })}% عن الشهر السابق`,
+  };
+};
+
+const duration = (minutes: number) => {
+  const totalMinutes = Math.max(0, Math.round(Number(minutes || 0)));
+  if (!totalMinutes) return '—';
+  const hours = Math.floor(totalMinutes / 60);
+  const remainingMinutes = totalMinutes % 60;
+  if (!hours) return `${number(remainingMinutes)} دقيقة`;
+  if (!remainingMinutes) return `${number(hours)} ساعة`;
+  return `${number(hours)} ساعة و${number(remainingMinutes)} دقيقة`;
+};
 
 const message = (error: any) =>
   error?.response?.data?.message || 'تعذر تحميل مؤشرات الإدارة العليا.';
@@ -31,7 +71,7 @@ const monthLabel = (value: string) => {
   const date = new Date(`${monthKey}-01T00:00:00`);
   return Number.isNaN(date.getTime())
     ? '—'
-    : new Intl.DateTimeFormat('ar-EG', { month: 'short', year: 'numeric' }).format(date);
+    : new Intl.DateTimeFormat('ar-EG-u-nu-latn', { month: 'short', year: 'numeric' }).format(date);
 };
 
 const collectionStatusLabel: Record<string, string> = {
@@ -42,6 +82,15 @@ const collectionStatusLabel: Record<string, string> = {
   REFUNDED: 'تم رد المبلغ',
 };
 const donutColors = ['#2563eb', '#059669', '#7c3aed', '#d97706', '#dc2626', '#0891b2'];
+
+const monthlyChartConfig = {
+  invoiced: { label: 'الفواتير', color: '#2563eb' },
+  collected: { label: 'التحصيلات', color: '#059669' },
+} satisfies ChartConfig;
+
+const donutChartConfig = {
+  amount: { label: 'قيمة التحصيلات' },
+} satisfies ChartConfig;
 
 function CollectionsDonut({
   title,
@@ -54,33 +103,10 @@ function CollectionsDonut({
 }) {
   const safeRows = rows.filter((row) => Number(row.amount) > 0);
   const total = safeRows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
-  const options: ApexOptions = {
-    chart: { type: 'donut', fontFamily: 'inherit', toolbar: { show: false } },
-    labels: safeRows.map((row) => row.label),
-    colors: donutColors,
-    legend: { position: 'bottom', horizontalAlign: 'center', fontFamily: 'inherit' },
-    dataLabels: { enabled: false },
-    stroke: { width: 3, colors: ['transparent'] },
-    tooltip: {
-      y: {
-        formatter: (value: number, context) =>
-          `${money(value)} — ${number(safeRows[context.seriesIndex]?.collection_count || 0)} إيصال`,
-      },
-    },
-    plotOptions: {
-      pie: {
-        donut: {
-          size: '68%',
-          labels: {
-            show: true,
-            name: { show: true, offsetY: -8 },
-            value: { show: true, offsetY: 8, formatter: (value) => money(Number(value)) },
-            total: { show: true, label: 'إجمالي التحصيلات', formatter: () => money(total) },
-          },
-        },
-      },
-    },
-  };
+  const chartData = safeRows.map((row, index) => ({
+    ...row,
+    fill: donutColors[index % donutColors.length],
+  }));
   return (
     <Card className="gap-4 p-5">
       <CardHeader className="p-0">
@@ -89,10 +115,110 @@ function CollectionsDonut({
       </CardHeader>
       <CardContent className="p-0">
         {safeRows.length ? (
-          <Chart options={options} series={safeRows.map((row) => Number(row.amount))} type="donut" height={310} />
+          <ChartContainer config={donutChartConfig} className="h-[310px] w-full">
+            <PieChart>
+              <ChartTooltip
+                cursor={false}
+                content={
+                  <ChartTooltipContent
+                    hideLabel
+                    formatter={(value, _name, item) =>
+                      `${money(Number(value))} — ${number(Number(item.payload?.collection_count || 0))} إيصال`
+                    }
+                  />
+                }
+              />
+              <Pie
+                data={chartData}
+                dataKey="amount"
+                nameKey="label"
+                innerRadius={78}
+                outerRadius={112}
+                paddingAngle={3}
+                stroke="transparent"
+              >
+                {chartData.map((row) => (
+                  <Cell key={row.label} fill={row.fill} />
+                ))}
+                <Label
+                  value={money(total)}
+                  position="center"
+                  className="fill-foreground text-sm font-bold"
+                />
+              </Pie>
+              <Legend
+                verticalAlign="bottom"
+                iconType="circle"
+                formatter={(value) => <span className="text-muted-foreground">{value}</span>}
+              />
+            </PieChart>
+          </ChartContainer>
         ) : (
           <div className="flex h-[310px] items-center justify-center text-sm text-muted-foreground">
             لا توجد تحصيلات لعرضها.
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function TechnicianPerformance({
+  rows,
+}: {
+  rows: DashboardSummary['technician_ticket_performance'];
+}) {
+  return (
+    <Card className="gap-4 p-5">
+      <CardHeader className="p-0">
+        <CardTitle className="flex items-center gap-2">
+          <UserRound className="h-5 w-5 text-primary" />
+          أداء ممثلي الدعم الفني
+        </CardTitle>
+        <CardDescription>
+          التذاكر المحلولة ومتوسط وقت الحل من إجمالي التذاكر المُسندة لكل ممثل.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4 p-0">
+        {rows.length ? (
+          rows.map((row) => {
+            const assigned = Number(row.assigned_ticket_count || 0);
+            const resolved = Number(row.resolved_ticket_count || 0);
+            const completionRate = assigned ? Math.round((resolved / assigned) * 100) : 0;
+            const progressVariant = completionRate >= 80 ? 'success' : completionRate >= 50 ? 'warning' : 'error';
+            return (
+              <div key={row.user_id} className="rounded-xl border bg-muted/20 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                      {String(row.user_name || '—').trim().charAt(0).toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-foreground">{row.user_name}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        متوسط وقت الحل: {duration(Number(row.average_resolution_minutes || 0))}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-left">
+                    <p className="text-lg font-bold tabular-nums text-foreground">
+                      {number(resolved)} / {number(assigned)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">تذكرة محلولة</p>
+                  </div>
+                </div>
+                <div className="mt-3 flex items-center gap-3" dir="ltr">
+                  <Progress value={completionRate} variant={progressVariant} className="h-2" />
+                  <span className="w-10 text-right text-xs font-bold tabular-nums text-muted-foreground">
+                    {number(completionRate)}%
+                  </span>
+                </div>
+              </div>
+            );
+          })
+        ) : (
+          <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+            لا توجد تذاكر مسندة إلى ممثلي الدعم الفني حتى الآن.
           </div>
         )}
       </CardContent>
@@ -121,25 +247,33 @@ export default function TopManagementDashboard() {
     void load();
   }, [load]);
 
+  const activeContractsTrend = summary
+    ? monthOverMonth(Number(summary.activated_contracts), Number(summary.activated_contracts_last_month))
+    : null;
+  const collectionsTrend = summary
+    ? monthOverMonth(Number(summary.total_collected_this_month), Number(summary.total_collected_last_month))
+    : null;
   const cards = summary
     ? [
         {
           title: 'العقود المفعّلة',
           value: number(summary.activated_contracts),
           detail: 'إجمالي العقود التي وصلت إلى حالة التفعيل.',
+          trend: activeContractsTrend,
           icon: Building2,
           accent: 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300',
         },
         {
-          title: 'محصلات الشهر الحالي',
+          title: 'إجمالي التحصيلات',
           value: money(summary.total_collected_this_month),
           detail: 'كل التحصيلات المسجلة من بداية الشهر حتى الآن.',
+          trend: collectionsTrend,
           icon: BadgeDollarSign,
           accent: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
         },
         {
           title: 'نسبة التحصيل',
-          value: `${Number(summary.collection_rate || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 })}%`,
+          value: `${Number(summary.collection_rate || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`,
           detail: 'إجمالي المحصل ÷ إجمالي الفواتير المالية الصادرة.',
           icon: Percent,
           accent: 'bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300',
@@ -151,6 +285,13 @@ export default function TopManagementDashboard() {
           icon: CircleDollarSign,
           accent: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
         },
+        {
+          title: 'متوسط وقت حل التذاكر',
+          value: duration(summary.average_ticket_resolution_minutes),
+          detail: `${number(Number(summary.resolved_tickets_this_month || 0))} تذكرة تم حلها خلال الشهر الحالي.`,
+          icon: Clock3,
+          accent: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300',
+        },
       ]
     : [];
   const monthlyPerformance = summary?.monthly_billed_vs_collected || [];
@@ -159,31 +300,72 @@ export default function TopManagementDashboard() {
     ...row,
     label: collectionStatusLabel[row.status] || row.status,
   }));
-  const monthlyMaximum = Math.max(
-    1,
-    ...monthlyPerformance.flatMap((row) => [
-      Number(row.invoiced_amount || 0),
-      Number(row.collected_amount || 0),
-    ]),
-  );
-  const chart = { width: 760, height: 260, left: 54, right: 18, top: 18, bottom: 48 };
-  const plotWidth = chart.width - chart.left - chart.right;
-  const plotHeight = chart.height - chart.top - chart.bottom;
-  const pointX = (index: number) =>
-    chart.left +
-    (monthlyPerformance.length < 2
-      ? plotWidth / 2
-      : (index * plotWidth) / (monthlyPerformance.length - 1));
-  const pointY = (value: number) =>
-    chart.top + plotHeight - (Math.max(0, value) / monthlyMaximum) * plotHeight;
-  const invoicedLine = monthlyPerformance
-    .map((row, index) => `${pointX(index)},${pointY(Number(row.invoiced_amount || 0))}`)
-    .join(' ');
-  const collectedLine = monthlyPerformance
-    .map((row, index) => `${pointX(index)},${pointY(Number(row.collected_amount || 0))}`)
-    .join(' ');
+  const technicianTicketPerformance = summary?.technician_ticket_performance || [];
+  const monthlyChartData = monthlyPerformance.map((row) => ({
+    month: monthLabel(row.month_key || row.month_start),
+    invoiced: Number(row.invoiced_amount || 0),
+    collected: Number(row.collected_amount || 0),
+  }));
   const compactMoney = (value: number) =>
-    new Intl.NumberFormat('ar-EG', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+    new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+  const overdueThresholdMinutes = Number(summary?.alerts.overdue_threshold_minutes || 0);
+  const overdueThresholdLabel =
+    overdueThresholdMinutes === 2
+      ? 'دقيقتين (وضع اختبار)'
+      : overdueThresholdMinutes === 60
+        ? 'ساعة واحدة'
+        : overdueThresholdMinutes % 60 === 0
+          ? `${number(overdueThresholdMinutes / 60)} ساعة`
+          : `${number(overdueThresholdMinutes)} دقيقة`;
+  const alerts = summary
+    ? [
+        {
+          id: 'unremitted-collections',
+          title: 'تحصيلات متأخرة في التوريد',
+          description: `${money(Number(summary.alerts.unremitted_collections_amount || 0))} لم يتم توريدها للحسابات، منها ${number(Number(summary.alerts.overdue_remittance_count || 0))} تحصيلات تجاوزت ${overdueThresholdLabel}.`,
+          icon: Landmark,
+          accent: 'bg-lighterror text-error',
+          border: 'border-error/20',
+          active: Number(summary.alerts.overdue_remittance_count || 0) > 0,
+        },
+        {
+          id: 'overdue-installations',
+          title: 'تعاقدات متأخرة في التركيب',
+          description: `${number(Number(summary.alerts.overdue_installation_count || 0))} عميلاً تجاوزوا المدة المحددة للتركيب.`,
+          icon: Wrench,
+          accent: 'bg-lightwarning text-warning',
+          border: 'border-warning/25',
+          active: Number(summary.alerts.overdue_installation_count || 0) > 0,
+        },
+        {
+          id: 'collection-rate',
+          title: 'انخفاض نسبة التحصيل',
+          description: `نسبة التحصيل بمنطقة ${summary.alerts.underperforming_zone_name || '—'} هي ${Number(summary.alerts.underperforming_zone_collection_rate || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}%، أقل من المستهدف ${Number(summary.alerts.collection_rate_target || 0).toLocaleString('en-US')}%.`,
+          icon: Percent,
+          accent: 'bg-lightinfo text-info',
+          border: 'border-info/20',
+          active: Boolean(summary.alerts.underperforming_zone_id),
+        },
+        {
+          id: 'overdue-tickets',
+          title: 'تذاكر دعم فني متأخرة',
+          description: `${number(Number(summary.alerts.overdue_ticket_count || 0))} تذاكر تجاوزت ${overdueThresholdLabel} دون حل.`,
+          icon: TicketCheck,
+          accent: 'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300',
+          border: 'border-violet-200 dark:border-violet-900',
+          active: Number(summary.alerts.overdue_ticket_count || 0) > 0,
+        },
+        {
+          id: 'financial-review',
+          title: 'نشاط مالي يحتاج إلى مراجعة',
+          description: `تم تعديل ${number(Number(summary.alerts.financial_changes_count || 0))} تحصيلات مالية خلال آخر ${number(Number(summary.alerts.financial_review_window_days || 0))} أيام.`,
+          icon: ClipboardCheck,
+          accent: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
+          border: 'border-amber-200 dark:border-amber-900',
+          active: Number(summary.alerts.financial_changes_count || 0) > 0,
+        },
+      ].filter((alert) => alert.active)
+    : [];
 
   return (
     <div dir="rtl" className="space-y-6 text-right">
@@ -209,7 +391,50 @@ export default function TopManagementDashboard() {
         </Card>
       ) : summary ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Card className="gap-0 overflow-hidden border-amber-200/80 p-0 shadow-sm dark:border-amber-900/70">
+            <CardHeader className="flex-row items-center gap-3 space-y-0 border-b bg-amber-50/60 px-5 py-4 dark:bg-amber-950/20">
+              <span className="rounded-xl bg-amber-100 p-2 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                <BellRing className="h-5 w-5" />
+              </span>
+              <div>
+                <CardTitle className="text-base font-bold">تنبيهات الإدارة</CardTitle>
+                <CardDescription className="mt-1">المؤشرات التي تحتاج متابعة مباشرة.</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              {alerts.length ? (
+                <div className="divide-y">
+                  {alerts.map((alert) => {
+                    const Icon = alert.icon;
+                    return (
+                      <div key={alert.id} className={`px-5 py-4 ${alert.border}`}>
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span className={`mt-0.5 rounded-xl p-2.5 ${alert.accent}`}>
+                            <Icon className="h-5 w-5" />
+                          </span>
+                          <div className="min-w-0">
+                            <h2 className="font-bold text-foreground">{alert.title}</h2>
+                            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                              {alert.description}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex items-center gap-3 px-5 py-6 text-sm text-muted-foreground">
+                  <span className="rounded-xl bg-emerald-100 p-2 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                    <CircleCheck className="h-5 w-5" />
+                  </span>
+                  لا توجد تنبيهات تتطلب متابعة حاليًا.
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             {cards.map((card) => {
               const Icon = card.icon;
               return (
@@ -228,6 +453,24 @@ export default function TopManagementDashboard() {
                   <CardContent className="p-0 text-2xl font-bold tracking-tight">
                     {card.value}
                   </CardContent>
+                  {card.trend && (
+                    <p
+                      className={`flex items-center gap-1 text-xs font-semibold ${
+                        card.trend.direction === 'up'
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : card.trend.direction === 'down'
+                            ? 'text-destructive'
+                            : 'text-muted-foreground'
+                      }`}
+                    >
+                      {card.trend.direction === 'up' ? (
+                        <TrendingUp className="h-3.5 w-3.5" />
+                      ) : card.trend.direction === 'down' ? (
+                        <TrendingDown className="h-3.5 w-3.5" />
+                      ) : null}
+                      {card.trend.label}
+                    </p>
+                  )}
                 </Card>
               );
             })}
@@ -245,6 +488,8 @@ export default function TopManagementDashboard() {
               rows={statusCollections}
             />
           </div>
+
+          <TechnicianPerformance rows={technicianTicketPerformance} />
 
           {/* <Card className="gap-3 p-5">
             <CardHeader className="p-0">
@@ -272,96 +517,69 @@ export default function TopManagementDashboard() {
                 آخر 12 شهرًا — تُنسب الفواتير لتاريخ إصدارها والتحصيلات لتاريخ تسجيلها.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4 p-0">
-              <div className="flex flex-wrap gap-4 text-sm">
-                <span className="inline-flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-full bg-blue-600" />
-                  الفواتير
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-full bg-emerald-600" />
-                  التحصيلات
-                </span>
-              </div>
-              <div className="overflow-x-auto">
-                <svg
-                  className="min-w-[640px] w-full"
-                  viewBox={`0 0 ${chart.width} ${chart.height}`}
-                  role="img"
-                  aria-label="رسم بياني للفواتير مقابل التحصيلات شهريًا"
+            <CardContent className="p-0">
+              <ChartContainer config={monthlyChartConfig} className="h-[360px] w-full">
+                <LineChart
+                  accessibilityLayer
+                  data={monthlyChartData}
+                  margin={{ top: 16, right: 18, bottom: 8, left: 6 }}
                 >
-                  <title>الفواتير مقابل التحصيلات شهريًا</title>
-                  {[0, 0.5, 1].map((ratio) => {
-                    const y = chart.top + plotHeight - ratio * plotHeight;
-                    return (
-                      <g key={ratio}>
-                        <line
-                          x1={chart.left}
-                          x2={chart.width - chart.right}
-                          y1={y}
-                          y2={y}
-                          stroke="currentColor"
-                          strokeOpacity="0.12"
-                          strokeDasharray="4 4"
-                        />
-                        <text
-                          x={chart.left - 8}
-                          y={y + 4}
-                          textAnchor="end"
-                          className="fill-muted-foreground text-[10px]"
-                        >
-                          {compactMoney(monthlyMaximum * ratio)}
-                        </text>
-                      </g>
-                    );
-                  })}
-                  <polyline
-                    fill="none"
-                    stroke="#2563eb"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    points={invoicedLine}
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                  <XAxis
+                    dataKey="month"
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={10}
+                    minTickGap={24}
                   />
-                  <polyline
-                    fill="none"
-                    stroke="#059669"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    points={collectedLine}
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={8}
+                    width={68}
+                    tickFormatter={compactMoney}
                   />
-                  {monthlyPerformance.map((row, index) => {
-                    const invoiced = Number(row.invoiced_amount || 0);
-                    const collected = Number(row.collected_amount || 0);
-                    const label = monthLabel(row.month_key || row.month_start);
-                    return (
-                      <g key={row.month_key}>
-                        <circle cx={pointX(index)} cy={pointY(invoiced)} r="4" fill="#2563eb">
-                          <title>{`${label}: فواتير ${money(invoiced)}`}</title>
-                        </circle>
-                        <circle cx={pointX(index)} cy={pointY(collected)} r="4" fill="#059669">
-                          <title>{`${label}: تحصيلات ${money(collected)}`}</title>
-                        </circle>
-                        <text
-                          x={pointX(index)}
-                          y={chart.height - 18}
-                          textAnchor="middle"
-                          className="fill-muted-foreground text-[10px]"
-                        >
-                          {label}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
-              </div>
+                  <ChartTooltip
+                    content={
+                      <ChartTooltipContent
+                        formatter={(value) => money(Number(value))}
+                      />
+                    }
+                  />
+                  <Legend
+                    verticalAlign="top"
+                    align="right"
+                    iconType="circle"
+                    formatter={(value) => (
+                      <span className="text-muted-foreground">
+                        {monthlyChartConfig[String(value) as keyof typeof monthlyChartConfig]?.label || value}
+                      </span>
+                    )}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="invoiced"
+                    stroke="var(--color-invoiced)"
+                    strokeWidth={3}
+                    dot={{ r: 3, fill: 'var(--color-invoiced)' }}
+                    activeDot={{ r: 5 }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="collected"
+                    stroke="var(--color-collected)"
+                    strokeWidth={3}
+                    dot={{ r: 3, fill: 'var(--color-collected)' }}
+                    activeDot={{ r: 5 }}
+                  />
+                </LineChart>
+              </ChartContainer>
             </CardContent>
           </Card>
           {updatedAt && (
             <p className="text-xs text-muted-foreground">
               آخر تحديث:{' '}
-              {new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }).format(
+              {new Intl.DateTimeFormat('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }).format(
                 updatedAt,
               )}
             </p>

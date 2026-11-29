@@ -30,11 +30,11 @@ const date = (value: string | null | undefined) =>
 const transactionDate = (value: string | null | undefined) =>
   value
     ? new Intl.DateTimeFormat('en-GB', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      timeZone: 'Africa/Cairo',
-    }).format(new Date(value))
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        timeZone: 'Africa/Cairo',
+      }).format(new Date(value))
     : '—';
 
 const transactionTime = (value: string | null | undefined) => {
@@ -59,7 +59,23 @@ type Filters = {
   transactionType: '' | 'INVOICE' | 'COLLECTION';
 };
 
-const emptyFilters: Filters = { startDate: '', endDate: '', transactionType: '' };
+const cairoDateInput = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const value = Object.fromEntries(
+    parts.filter(({ type }) => type !== 'literal').map(({ type, value }) => [type, value]),
+  );
+  return `${value.year}-${value.month}-${value.day}`;
+};
+
+const defaultFilters = (): Filters => {
+  const today = cairoDateInput();
+  return { startDate: `${today.slice(0, 7)}-01`, endDate: today, transactionType: '' };
+};
 const reportGeneratedAt = () =>
   new Intl.DateTimeFormat('en-GB', {
     dateStyle: 'long',
@@ -73,7 +89,7 @@ export default function CustomerAccountStatement() {
   const [hasSearched, setHasSearched] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerStatementCustomer | null>(null);
   const [statement, setStatement] = useState<CustomerStatement | null>(null);
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
+  const [filters, setFilters] = useState<Filters>(defaultFilters);
   const [searchLoading, setSearchLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
@@ -134,9 +150,10 @@ export default function CustomerAccountStatement() {
   };
 
   const resetFilters = () => {
-    setFilters(emptyFilters);
+    const nextFilters = defaultFilters();
+    setFilters(nextFilters);
     if (selectedCustomer) {
-      void loadStatement(selectedCustomer.contract_id, emptyFilters, 1);
+      void loadStatement(selectedCustomer.contract_id, nextFilters, 1);
     }
   };
 
@@ -286,11 +303,15 @@ export default function CustomerAccountStatement() {
         </div>
         {statement && (
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={exportExcel} disabled={loading}>
+            <Button
+              className="bg-emerald-600 font-bold text-white hover:bg-emerald-700"
+              onClick={exportExcel}
+              disabled={loading}
+            >
               <Download className="ml-2 h-4 w-4" /> تصدير Excel
             </Button>
             <Button
-              variant="outline"
+              className="bg-red-600 font-bold text-white hover:bg-red-700"
               onClick={() => void downloadPdf()}
               disabled={loading || pdfExporting}
             >
@@ -324,7 +345,11 @@ export default function CustomerAccountStatement() {
                 aria-label="البحث عن عميل أو عقد"
               />
             </div>
-            <Button type="submit" disabled={searchLoading}>
+            <Button
+              type="submit"
+              className="bg-black font-bold text-white hover:bg-gray-800"
+              disabled={searchLoading}
+            >
               <Search className="ml-2 h-4 w-4" />
               {searchLoading ? 'جارٍ البحث...' : 'بحث'}
             </Button>
@@ -401,6 +426,7 @@ export default function CustomerAccountStatement() {
               </label>
               <div className="flex items-end gap-2 md:col-span-2 xl:col-span-5">
                 <Button
+                  className="bg-black font-bold text-white hover:bg-gray-800"
                   onClick={() => void loadStatement(selectedCustomer.contract_id, filters, 1)}
                   disabled={loading}
                 >
@@ -486,7 +512,7 @@ export default function CustomerAccountStatement() {
                       ].map((label) => (
                         <th
                           key={label}
-                          className="whitespace-nowrap px-4 py-3 text-right font-semibold"
+                          className="whitespace-nowrap px-4 py-3 text-right font-bold"
                         >
                           {label}
                         </th>
@@ -701,7 +727,7 @@ export default function CustomerAccountStatement() {
                     ].map((label) => (
                       <th
                         key={label}
-                        className="border border-[#263a90] px-1.5 py-2 text-right font-semibold"
+                        className="border border-[#263a90] px-1.5 py-2 text-right font-bold"
                       >
                         {label}
                       </th>

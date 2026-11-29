@@ -8,6 +8,7 @@ import {
   ClipboardList,
   History,
   MessageSquarePlus,
+  MapPinned,
   RefreshCw,
   Search,
   Wrench,
@@ -45,6 +46,8 @@ import {
 } from 'src/components/ui/select';
 import { Textarea } from 'src/components/ui/textarea';
 import { cn } from 'src/lib/utils';
+import { useAuth } from 'src/features/auth/hooks/useAuth';
+import { api } from 'src/shared/api/axios';
 import {
   activateContract,
   addContractNote,
@@ -68,6 +71,43 @@ const labels: any = {
   REJECTED_PENDING_REFUND: 'مرفوض - بانتظار رد المبالغ',
   REJECTED: 'مرفوض',
 };
+const contractStatusBadgeClass = (status: string) =>
+  ({
+    UNDER_CHECKING:
+      'bg-amber-100 text-amber-900 hover:bg-amber-100 dark:bg-amber-500/20 dark:text-amber-300',
+    PENDING:
+      'bg-indigo-100 text-indigo-900 hover:bg-indigo-100 dark:bg-indigo-500/20 dark:text-indigo-300',
+    UNDER_INSTALLATION:
+      'bg-violet-100 text-violet-900 hover:bg-violet-100 dark:bg-violet-500/20 dark:text-violet-300',
+    INSTALLED: 'bg-sky-100 text-sky-900 hover:bg-sky-100 dark:bg-sky-500/20 dark:text-sky-300',
+    ACTIVATED:
+      'bg-emerald-100 text-emerald-900 hover:bg-emerald-100 dark:bg-emerald-500/20 dark:text-emerald-300',
+    REJECTED_PENDING_REFUND:
+      'bg-orange-100 text-orange-900 hover:bg-orange-100 dark:bg-orange-500/20 dark:text-orange-300',
+    REJECTED: 'bg-red-100 text-red-900 hover:bg-red-100 dark:bg-red-500/20 dark:text-red-300',
+  })[status] ||
+  'bg-slate-100 text-slate-900 hover:bg-slate-100 dark:bg-slate-500/20 dark:text-slate-300';
+const summaryCards = [
+  { state: 'UNDER_CHECKING', icon: Search, color: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' },
+  { state: 'PENDING', icon: History, color: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300' },
+  { state: 'UNDER_INSTALLATION', icon: Wrench, color: 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300' },
+  { state: 'INSTALLED', icon: ClipboardList, color: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300' },
+  { state: 'ACTIVATED', icon: CheckCircle2, color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' },
+];
+const actionButtonClass = (action: string) =>
+  ({
+    HISTORY: 'bg-slate-700 text-white hover:bg-slate-800',
+    EDIT_CUSTOMER: 'bg-cyan-600 text-white hover:bg-cyan-700',
+    EDIT_BILLING: 'bg-blue-600 text-white hover:bg-blue-700',
+    MAP: 'bg-orange-600 text-white hover:bg-orange-700',
+    CHECK: 'bg-amber-600 text-white hover:bg-amber-700',
+    APPROVE: 'bg-emerald-600 text-white hover:bg-emerald-700',
+    ASSIGN_TECHNICIAN: 'bg-violet-600 text-white hover:bg-violet-700',
+    REJECT: 'bg-red-600 text-white hover:bg-red-700',
+    INSTALL: 'bg-sky-600 text-white hover:bg-sky-700',
+    ACTIVATE: 'bg-teal-600 text-white hover:bg-teal-700',
+    RETURN_TO_MANAGER: 'bg-rose-600 text-white hover:bg-rose-700',
+  })[action] || 'bg-primary text-primary-foreground hover:bg-primary/90';
 const pageSizeOptions = [10, 25, 50];
 const money = (value: any) =>
   new Intl.NumberFormat('ar-EG', {
@@ -208,18 +248,24 @@ function SearchableSelect({
 const columns: any[] = [
   { header: 'كود العميل', value: (c: any) => text(c.id) },
   { header: 'تاريخ إنشاء العقد', value: (c: any) => date(c.contract_date) },
-  { header: 'وقت إنشاء العقد', value: (c: any) => time12(c.created_time), cellClassName: 'whitespace-nowrap' },
+  {
+    header: 'وقت إنشاء العقد',
+    value: (c: any) => time12(c.created_time),
+    cellClassName: 'whitespace-nowrap',
+  },
   {
     header: 'مسئول البيع',
     value: (c: any) => text(c.created_by_name_ar || c.created_by_name_en || c.created_by_username),
   },
   {
     header: 'المشرف',
-    value: (c: any) => text(c.sales_supervisor_name_ar || c.sales_supervisor_name_en || c.sales_supervisor_username),
+    value: (c: any) =>
+      text(c.sales_supervisor_name_ar || c.sales_supervisor_name_en || c.sales_supervisor_username),
   },
   {
     header: 'المدير',
-    value: (c: any) => text(c.sales_manager_name_ar || c.sales_manager_name_en || c.sales_manager_username),
+    value: (c: any) =>
+      text(c.sales_manager_name_ar || c.sales_manager_name_en || c.sales_manager_username),
   },
   {
     header: 'مشارك',
@@ -227,7 +273,11 @@ const columns: any[] = [
       text(c.representative_name_ar || c.representative_name_en || c.representative_username),
   },
   { header: 'البرنامج', value: (c: any) => text(c.program_name_ar || c.program_name_en) },
-  { header: 'نوع الاشتراك', value: (c: any) => text(c.main_subscription_service_name_ar || c.main_subscription_service_name_en) },
+  {
+    header: 'نوع الاشتراك',
+    value: (c: any) =>
+      text(c.main_subscription_service_name_ar || c.main_subscription_service_name_en),
+  },
   { header: 'اسم العميل ', value: (c: any) => text(c.customer_name_ar) },
   {
     header: 'نوع العميل',
@@ -257,8 +307,26 @@ const columns: any[] = [
     value: (c: any) => text(c.google_maps_url),
     cellClassName: 'min-w-[280px] max-w-[360px] whitespace-normal break-all leading-5',
   },
-  { header: 'خط العرض', value: (c: any) => text(c.latitude), cellClassName: 'whitespace-nowrap tabular-nums' },
-  { header: 'خط الطول', value: (c: any) => text(c.longitude), cellClassName: 'whitespace-nowrap tabular-nums' },
+  {
+    header:'خط العرض للمنشأة',
+    value: (c: any) => text(c.latitude),
+    cellClassName: 'whitespace-nowrap tabular-nums',
+  },
+  {
+    header: 'خط الطول للمنشأة',
+    value: (c: any) => text(c.longitude),
+    cellClassName: 'whitespace-nowrap tabular-nums',
+  },
+  {
+    header: 'خط عرض منشئ العقد',
+    value: (c: any) => text(c.user_latitude),
+    cellClassName: 'whitespace-nowrap tabular-nums',
+  },
+  {
+    header: 'خط طول منشئ العقد',
+    value: (c: any) => text(c.user_longitude),
+    cellClassName: 'whitespace-nowrap tabular-nums',
+  },
   { header: 'تاريخ التركيب المخطط', value: (c: any) => date(c.installation_date) },
   { header: 'تاريخ تعيين مدير الدعم الفني', value: (c: any) => date(c.technician_assigned_at) },
   { header: 'تاريخ التركيب الفعلي', value: (c: any) => date(c.actual_installation_date) },
@@ -266,12 +334,12 @@ const columns: any[] = [
   { header: 'تاريخ التفعيل', value: (c: any) => date(c.activated_at) },
 
   { header: 'تاريخ الاستحقاق القادم', value: (c: any) => date(c.next_subscription_due_date) },
-   {
+  {
     header: 'مسئول التركيب',
     value: (c: any) =>
       text(c.implemented_by_name_ar || c.implemented_by_name_en || c.implemented_by_username),
   },
-  
+
   { header: 'إجمالي العقد بعد الخصم', value: (c: any) => Number(c.total_after_discount) },
   { header: 'المقدم', value: (c: any) => Number(c.advance_payment) },
   { header: 'ملاحظات العقد', value: (c: any) => text(c.notes) },
@@ -297,8 +365,15 @@ const ContractWorkflowRow = memo(function ContractWorkflowRow({
   onEditCustomer,
   onEditBilling,
   onShowAuditDetails,
+  onShowDocuments,
+  canReadDocuments,
 }: any) {
   const editHistory = useMemo(() => customerEditHistory(historyItems), [historyItems]);
+  // A manager approval moves the contract to the technical workflow. Do not
+  // leave stale Call Center edit actions visible after that transition.
+  const isApprovedOrPastTechnicalStage = ['UNDER_INSTALLATION', 'INSTALLED', 'ACTIVATED'].includes(
+    contract.workflow_status,
+  );
 
   return (
     <tr className="border-t align-top">
@@ -307,62 +382,147 @@ const ContractWorkflowRow = memo(function ContractWorkflowRow({
           key={column.header}
           className={cn('px-4 py-3', column.cellClassName || 'max-w-xs whitespace-nowrap')}
         >
-          {column.value(contract)}
+          {column.header === 'حالة العقد' ? (
+            <Badge className={`font-bold ${contractStatusBadgeClass(contract.workflow_status)}`}>
+              {labels[contract.workflow_status] || contract.workflow_status}
+            </Badge>
+          ) : (
+            column.value(contract)
+          )}
         </td>
       ))}
       <td className="min-w-[250px] px-4 py-3">
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => void onToggleHistory(contract.id)}>
+        <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1">
+          {canReadDocuments && (
+            <Button size="sm" variant="outline" className="shrink-0 font-bold"
+              onClick={() => onShowDocuments(contract)}>
+              عرض المستندات
+            </Button>
+          )}
+          <Button
+            size="sm"
+            className={`shrink-0 font-bold ${actionButtonClass('HISTORY')}`}
+            onClick={() => void onToggleHistory(contract.id)}
+          >
             <History className="ml-2 h-4 w-4" />
             السجل
           </Button>
-          {contract.availableActions.includes('EDIT_CUSTOMER') && (
-            <Button size="sm" variant="outline" disabled={isBusy} onClick={() => onEditCustomer(contract)}>
-              تعديل بيانات العميل
-            </Button>
-          )}
-          {contract.availableActions.includes('EDIT_BILLING') && (
-            <Button size="sm" variant="outline" disabled={isBusy} onClick={() => onEditBilling(contract)}>
-              تعديل العقد والاشتراك والإضافات
+          {contract.availableActions.includes('EDIT_CUSTOMER') &&
+            !isApprovedOrPastTechnicalStage && (
+              <Button
+                size="sm"
+                className={`shrink-0 font-bold ${actionButtonClass('EDIT_CUSTOMER')}`}
+                disabled={isBusy}
+                onClick={() => onEditCustomer(contract)}
+              >
+                تعديل بيانات العميل
+              </Button>
+            )}
+          {contract.availableActions.includes('EDIT_BILLING') &&
+            !isApprovedOrPastTechnicalStage && (
+              <Button
+                size="sm"
+                className={`shrink-0 font-bold ${actionButtonClass('EDIT_BILLING')}`}
+                disabled={isBusy}
+                onClick={() => onEditBilling(contract)}
+              >
+                تعديل العقد والاشتراك والإضافات
+              </Button>
+            )}
+          {contract.availableActions.includes('INSTALL') && (
+            <Button
+              size="sm"
+              className={`shrink-0 font-bold ${actionButtonClass('MAP')}`}
+              onClick={() => {
+                const destination =
+                  contract.latitude != null && contract.longitude != null
+                    ? `https://www.google.com/maps/dir/?api=1&destination=${contract.latitude},${contract.longitude}`
+                    : contract.google_maps_url;
+                if (destination) window.open(destination, '_blank', 'noopener,noreferrer');
+                else
+                  void Swal.fire(
+                    'لا يوجد موقع للصيدلية',
+                    'أضف موقع الصيدلية من بيانات العقد أولًا.',
+                    'info',
+                  );
+              }}
+            >
+              <MapPinned className="ml-2 h-4 w-4" />
+              موقع الصيدلية
             </Button>
           )}
           {contract.availableActions
-            .filter((availableAction: string) => !['EDIT_CUSTOMER', 'EDIT_BILLING'].includes(availableAction))
+            .filter(
+              (availableAction: string) =>
+                !['EDIT_CUSTOMER', 'EDIT_BILLING'].includes(availableAction),
+            )
             .map((availableAction: string) => (
-              <Button key={availableAction} size="sm" disabled={isBusy} onClick={() => void onAction(contract, availableAction)}>
-                {({
-                  CHECK: 'تمت المراجعة', APPROVE: 'موافقة', ASSIGN_TECHNICIAN: 'تعيين الفني', REJECT: 'رفض',
-                  INSTALL: 'تم التدريب', ACTIVATE: 'تأكيد التفعيل', RETURN_TO_MANAGER: 'إعادة لمدير الدعم الفني',
-                } as any)[availableAction]}
+              <Button
+                key={availableAction}
+                size="sm"
+                className={`shrink-0 font-bold ${actionButtonClass(availableAction)}`}
+                disabled={isBusy}
+                onClick={() => void onAction(contract, availableAction)}
+              >
+                {
+                  (
+                    {
+                      CHECK: 'تمت المراجعة',
+                      APPROVE: 'موافقة',
+                      ASSIGN_TECHNICIAN: 'تعيين الفني',
+                      REJECT: 'رفض',
+                      INSTALL: 'تم التدريب',
+                      ACTIVATE: 'تأكيد التفعيل',
+                      RETURN_TO_MANAGER: 'إعادة لمدير الدعم الفني',
+                    } as any
+                  )[availableAction]
+                }
               </Button>
             ))}
         </div>
         {isHistoryOpen && (
           <div className="mt-3 min-w-[420px] rounded-xl border bg-muted/30 p-3">
             <p className="mb-2 font-semibold">سجل التعديلات</p>
-            {editHistory.length ? editHistory.map((item: any) => {
-              const changes = auditChanges(item.metadata);
-              return (
-                <div key={item.id} className="border-t py-2 first:border-0">
-                  <div className="flex flex-wrap gap-x-2 gap-y-1">
-                    <span className="font-medium">{historyActionLabel(item)}</span>
-                    <span className="text-muted-foreground">{dateTime(item.created_at)}</span>
-                    <span>{item.performed_by_name_ar || item.performed_by_name_en || 'النظام'}</span>
+            {editHistory.length ? (
+              editHistory.map((item: any) => {
+                const changes = auditChanges(item.metadata);
+                return (
+                  <div key={item.id} className="border-t py-2 first:border-0">
+                    <div className="flex flex-wrap gap-x-2 gap-y-1">
+                      <span className="font-medium">{historyActionLabel(item)}</span>
+                      <span className="text-muted-foreground">{dateTime(item.created_at)}</span>
+                      <span>
+                        {item.performed_by_name_ar || item.performed_by_name_en || 'النظام'}
+                      </span>
+                    </div>
+                    {(item.from_status || item.to_status) &&
+                      item.from_status !== item.to_status && (
+                        <p className="text-xs text-muted-foreground">
+                          من: {labels[item.from_status || ''] || item.from_status || '—'} · إلى:{' '}
+                          {labels[item.to_status || ''] || item.to_status || '—'}
+                        </p>
+                      )}
+                    {item.description && (
+                      <p className="text-sm text-muted-foreground">{item.description}</p>
+                    )}
+                    {changes.length > 0 && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="mt-2"
+                        onClick={() => onShowAuditDetails(contract, item, changes)}
+                      >
+                        عرض تفاصيل التعديل ({changes.length})
+                      </Button>
+                    )}
                   </div>
-                  {(item.from_status || item.to_status) && item.from_status !== item.to_status && (
-                    <p className="text-xs text-muted-foreground">
-                      من: {labels[item.from_status || ''] || item.from_status || '—'} · إلى: {labels[item.to_status || ''] || item.to_status || '—'}
-                    </p>
-                  )}
-                  {item.description && <p className="text-sm text-muted-foreground">{item.description}</p>}
-                  {changes.length > 0 && (
-                    <Button size="sm" variant="outline" className="mt-2" onClick={() => onShowAuditDetails(contract, item, changes)}>
-                      عرض تفاصيل التعديل ({changes.length})
-                    </Button>
-                  )}
-                </div>
-              );
-            }) : <p className="text-sm text-muted-foreground">لا توجد تعديلات مسجلة على العقد أو بيانات العميل.</p>}
+                );
+              })
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                لا توجد تعديلات مسجلة على العقد أو بيانات العميل.
+              </p>
+            )}
           </div>
         )}
       </td>
@@ -371,6 +531,10 @@ const ContractWorkflowRow = memo(function ContractWorkflowRow({
 });
 
 export default function ContractFollowUp() {
+  const { user } = useAuth();
+  const canReadDocuments = Array.isArray(user?.roles) && user.roles.some(
+    (role: { code?: string }) => ['CALL_CENTER', 'OPERATIONAL_MANAGER', 'SYSTEM_ADMIN'].includes(role.code || ''),
+  );
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -385,6 +549,15 @@ export default function ContractFollowUp() {
   const [openHistory, setOpenHistory] = useState<any>(null);
   const [history, setHistory] = useState<any>({});
   const [auditDetails, setAuditDetails] = useState<any>(null);
+  const [documentsContract, setDocumentsContract] = useState<any>(null);
+  const documentsQuery = useQuery({
+    queryKey: ['contract-documents', documentsContract?.id],
+    queryFn: async () => {
+      const response = await api.get(`/contract-workflow/${documentsContract.id}/documents`);
+      return (response.data?.data || []) as Array<{ id: number; fileName: string; filePath: string }>;
+    },
+    enabled: Boolean(documentsContract?.id),
+  });
   const [assignment, setAssignment] = useState<any>(null);
   const [assignmentSupervisorId, setAssignmentSupervisorId] = useState('');
   const [assignmentTechnicianId, setAssignmentTechnicianId] = useState('');
@@ -396,79 +569,147 @@ export default function ContractFollowUp() {
   });
   const contracts = contractsQuery.data || [];
   const loading = contractsQuery.isPending || contractsQuery.isFetching;
-  const error = contractsQuery.isError ? 'تعذر تحميل متابعة العقود. تحقق من الاتصال ثم أعد المحاولة.' : '';
+  const error = contractsQuery.isError
+    ? 'تعذر تحميل متابعة العقود. تحقق من الاتصال ثم أعد المحاولة.'
+    : '';
   const refreshContracts = useCallback(
     () => queryClient.invalidateQueries({ queryKey: ['contract-workflow'] }),
     [queryClient],
   );
-  const action = useCallback(async (contract: any, type: any) => {
-    if (type === 'ASSIGN_TECHNICIAN') {
-      try {
-        const options = await fetchHierarchyAssignmentOptions(contract.id);
-        if (!options.supervisors.length) {
+  const action = useCallback(
+    async (contract: any, type: any) => {
+      if (type === 'ASSIGN_TECHNICIAN') {
+        try {
+          const options = await fetchHierarchyAssignmentOptions(contract.id);
+          if (!options.supervisors.length) {
+            await Swal.fire(
+              'لا يوجد مشرفون متاحون',
+              'لا يوجد مشرف دعم فني تابع لك لديه فنيون.',
+              'info',
+            );
+            return;
+          }
+          setAssignment({ contract, ...options });
+          setAssignmentSupervisorId('');
+          setAssignmentTechnicianId('');
+          setAssignmentNote('');
+          setAssignmentError('');
+        } catch (e: any) {
           await Swal.fire(
-            'لا يوجد مشرفون متاحون',
-            'لا يوجد مشرف دعم فني تابع لك لديه فنيون.',
-            'info',
+            'تعذر تحميل المشرفين والفنيين',
+            e?.response?.data?.message || '',
+            'error',
+          );
+        }
+        return;
+      }
+      if (type === 'APPROVE') {
+        const result = await Swal.fire({
+          title: 'موافقة العقد',
+          html: '<textarea id="workflow-note" class="swal2-textarea" placeholder="ملاحظة اختيارية"></textarea>',
+          showCancelButton: true,
+          confirmButtonText: 'موافقة',
+          cancelButtonText: 'إلغاء',
+          preConfirm: () => {
+            const note = (document.getElementById('workflow-note') as any)?.value;
+            return { note };
+          },
+        });
+        if (!result.isConfirmed) return;
+        setBusyId(contract.id);
+        try {
+          await approveContract(contract.id, result.value.note);
+          await Swal.fire(
+            'تم الاعتماد',
+            'العقد الآن بانتظار مدير الدعم الفني لتعيين الفني.',
+            'success',
+          );
+          await refreshContracts();
+        } catch (e: any) {
+          await Swal.fire('تعذر الموافقة', e?.response?.data?.message || 'حاول مرة أخرى.', 'error');
+        } finally {
+          setBusyId(null);
+        }
+        return;
+      }
+      const rejecting = type === 'REJECT' || type === 'RETURN_TO_MANAGER';
+      if (type === 'INSTALL') {
+        const installResult = await Swal.fire({
+          title: 'تأكيد التركيب',
+          html: '<textarea id="workflow-note" class="swal2-textarea" placeholder="ملاحظة اختيارية"></textarea>',
+          showCancelButton: true,
+          confirmButtonText: 'تم التدريب',
+          cancelButtonText: 'إلغاء',
+          preConfirm: () => {
+            const note = (document.getElementById('workflow-note') as any)?.value;
+            return { note };
+          },
+        });
+        if (!installResult.isConfirmed) return;
+        let installationLocation: { userLat: number; userLong: number };
+        try {
+          installationLocation = await new Promise<{ userLat: number; userLong: number }>((resolve, reject) => {
+            if (!navigator.geolocation) {
+              reject(new Error('المتصفح لا يدعم تحديد الموقع.'));
+              return;
+            }
+            navigator.geolocation.getCurrentPosition(
+              (position) =>
+                resolve({
+                  userLat: position.coords.latitude,
+                  userLong: position.coords.longitude,
+                }),
+              () => reject(new Error('يرجى السماح بالوصول إلى موقعك الحالي لإتمام التركيب.')),
+              { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+            );
+          });
+        } catch (error: any) {
+          await Swal.fire(
+            'تعذر تحديد موقعك الحالي',
+            error?.message || 'يرجى تفعيل صلاحية الموقع ثم إعادة المحاولة.',
+            'error',
           );
           return;
         }
-        setAssignment({ contract, ...options });
-        setAssignmentSupervisorId('');
-        setAssignmentTechnicianId('');
-        setAssignmentNote('');
-        setAssignmentError('');
-      } catch (e: any) {
-        await Swal.fire('تعذر تحميل المشرفين والفنيين', e?.response?.data?.message || '', 'error');
+        setBusyId(contract.id);
+        try {
+          await installContract(contract.id, installResult.value.note, installationLocation);
+          await Swal.fire('تم حفظ الإجراء', '', 'success');
+          await refreshContracts();
+        } catch (e: any) {
+          await Swal.fire(
+            'تعذر حفظ الإجراء',
+            e?.response?.data?.message || 'حاول مرة أخرى.',
+            'error',
+          );
+        } finally {
+          setBusyId(null);
+        }
+        return;
       }
-      return;
-    }
-    if (type === 'APPROVE') {
       const result = await Swal.fire({
-        title: 'موافقة العقد',
-        html: '<textarea id="workflow-note" class="swal2-textarea" placeholder="ملاحظة اختيارية"></textarea>',
+        title:
+          type === 'REJECT'
+            ? 'سبب رفض العقد'
+            : rejecting
+              ? 'سبب إعادة العقد للدعم الفني'
+              : type === 'CHECK'
+                ? 'إنهاء مراجعة الكول سنتر'
+                : 'تأكيد تفعيل العقد',
+        input: 'textarea',
+        inputPlaceholder: rejecting ? 'اكتب السبب' : 'ملاحظة اختيارية',
         showCancelButton: true,
-        confirmButtonText: 'موافقة',
+        confirmButtonText: rejecting ? 'رفض العقد' : 'تأكيد',
         cancelButtonText: 'إلغاء',
-        preConfirm: () => {
-          const note = (document.getElementById('workflow-note') as any)?.value;
-          return { note };
-        },
+        inputValidator: (value) => (rejecting && !value?.trim() ? 'سبب الرفض مطلوب' : undefined),
       });
       if (!result.isConfirmed) return;
       setBusyId(contract.id);
       try {
-        await approveContract(contract.id, result.value.note);
-        await Swal.fire(
-          'تم الاعتماد',
-          'العقد الآن بانتظار مدير الدعم الفني لتعيين الفني.',
-          'success',
-        );
-        await refreshContracts();
-      } catch (e: any) {
-        await Swal.fire('تعذر الموافقة', e?.response?.data?.message || 'حاول مرة أخرى.', 'error');
-      } finally {
-        setBusyId(null);
-      }
-      return;
-    }
-    const rejecting = type === 'REJECT' || type === 'RETURN_TO_MANAGER';
-    if (type === 'INSTALL') {
-      const installResult = await Swal.fire({
-        title: 'تأكيد التركيب',
-        html: '<textarea id="workflow-note" class="swal2-textarea" placeholder="ملاحظة اختيارية"></textarea>',
-        showCancelButton: true,
-        confirmButtonText: 'تم التدريب',
-        cancelButtonText: 'إلغاء',
-        preConfirm: () => {
-          const note = (document.getElementById('workflow-note') as any)?.value;
-          return { note };
-        },
-      });
-      if (!installResult.isConfirmed) return;
-      setBusyId(contract.id);
-      try {
-        await installContract(contract.id, installResult.value.note);
+        if (type === 'CHECK') await checkContract(contract.id, result.value);
+        if (type === 'REJECT') await rejectContract(contract.id, result.value);
+        if (type === 'ACTIVATE') await activateContract(contract.id, result.value);
+        if (type === 'RETURN_TO_MANAGER') await returnContractToManager(contract.id, result.value);
         await Swal.fire('تم حفظ الإجراء', '', 'success');
         await refreshContracts();
       } catch (e: any) {
@@ -480,39 +721,9 @@ export default function ContractFollowUp() {
       } finally {
         setBusyId(null);
       }
-      return;
-    }
-    const result = await Swal.fire({
-      title:
-        type === 'REJECT'
-          ? 'سبب رفض العقد'
-          : rejecting
-            ? 'سبب إعادة العقد للدعم الفني'
-            : type === 'CHECK'
-              ? 'إنهاء مراجعة الكول سنتر'
-              : 'تأكيد تفعيل العقد',
-      input: 'textarea',
-      inputPlaceholder: rejecting ? 'اكتب السبب' : 'ملاحظة اختيارية',
-      showCancelButton: true,
-      confirmButtonText: rejecting ? 'رفض العقد' : 'تأكيد',
-      cancelButtonText: 'إلغاء',
-      inputValidator: (value) => (rejecting && !value?.trim() ? 'سبب الرفض مطلوب' : undefined),
-    });
-    if (!result.isConfirmed) return;
-    setBusyId(contract.id);
-    try {
-      if (type === 'CHECK') await checkContract(contract.id, result.value);
-      if (type === 'REJECT') await rejectContract(contract.id, result.value);
-      if (type === 'ACTIVATE') await activateContract(contract.id, result.value);
-      if (type === 'RETURN_TO_MANAGER') await returnContractToManager(contract.id, result.value);
-      await Swal.fire('تم حفظ الإجراء', '', 'success');
-      await refreshContracts();
-    } catch (e: any) {
-      await Swal.fire('تعذر حفظ الإجراء', e?.response?.data?.message || 'حاول مرة أخرى.', 'error');
-    } finally {
-      setBusyId(null);
-    }
-  }, [refreshContracts]);
+    },
+    [refreshContracts],
+  );
   const submitAssignment = async () => {
     if (!assignmentSupervisorId) {
       setAssignmentError('اختر المشرف الفني أولاً.');
@@ -540,20 +751,23 @@ export default function ContractFollowUp() {
       setBusyId(null);
     }
   };
-  const toggleHistory = useCallback(async (id: any) => {
-    if (openHistory === id) {
-      setOpenHistory(null);
-      return;
-    }
-    setOpenHistory(id);
-    if (history[id]) return;
-    try {
-      const rows = await fetchContractHistory(id);
-      setHistory((current) => ({ ...current, [id]: rows }));
-    } catch {
-      setHistory((current) => ({ ...current, [id]: [] }));
-    }
-  }, [history, openHistory]);
+  const toggleHistory = useCallback(
+    async (id: any) => {
+      if (openHistory === id) {
+        setOpenHistory(null);
+        return;
+      }
+      setOpenHistory(id);
+      if (history[id]) return;
+      try {
+        const rows = await fetchContractHistory(id);
+        setHistory((current) => ({ ...current, [id]: rows }));
+      } catch {
+        setHistory((current) => ({ ...current, [id]: [] }));
+      }
+    },
+    [history, openHistory],
+  );
   const addNote = async (contract: any) => {
     const result = await Swal.fire({
       title: 'إضافة ملاحظة للمرحلة الحالية',
@@ -585,10 +799,11 @@ export default function ContractFollowUp() {
     }
   };
   const statusCounts = useMemo(
-    () => contracts.reduce((counts: Record<string, number>, contract: any) => {
-      counts[contract.workflow_status] = (counts[contract.workflow_status] || 0) + 1;
-      return counts;
-    }, {}),
+    () =>
+      contracts.reduce((counts: Record<string, number>, contract: any) => {
+        counts[contract.workflow_status] = (counts[contract.workflow_status] || 0) + 1;
+        return counts;
+      }, {}),
     [contracts],
   );
   const count = (state: any) => statusCounts[state] || 0;
@@ -677,17 +892,20 @@ export default function ContractFollowUp() {
     setAppliedDateRange(defaultDateRange);
   };
   const assignmentTechnicians = useMemo(
-    () => assignment?.technicians.filter(
-      (technician: any) => String(technician.supervisor_id) === assignmentSupervisorId,
-    ) || [],
+    () =>
+      assignment?.technicians.filter(
+        (technician: any) => String(technician.supervisor_id) === assignmentSupervisorId,
+      ) || [],
     [assignment, assignmentSupervisorId],
   );
   const editWorkflowCustomer = useCallback(
-    (contract: any) => navigate('/add-new-contract', { state: { workflowCustomerEdit: true, contract } }),
+    (contract: any) =>
+      navigate('/add-new-contract', { state: { workflowCustomerEdit: true, contract } }),
     [navigate],
   );
   const editWorkflowBilling = useCallback(
-    (contract: any) => navigate('/add-new-contract', { state: { workflowBillingEdit: true, contract } }),
+    (contract: any) =>
+      navigate('/add-new-contract', { state: { workflowBillingEdit: true, contract } }),
     [navigate],
   );
   const showAuditDetails = useCallback(
@@ -701,13 +919,18 @@ export default function ContractFollowUp() {
         items={[{ title: 'CRM' }, { title: 'متابعة العقود' }]}
         breadCrumbBg={undefined}
       />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {['UNDER_CHECKING', 'PENDING', 'UNDER_INSTALLATION', 'INSTALLED', 'ACTIVATED'].map(
-          (state) => (
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {summaryCards.map(
+          ({ state, icon: Icon, color }) => (
             <Card key={state}>
-              <CardContent className="p-4">
-                <p className="text-xs text-muted-foreground">{labels[state]}</p>
-                <p className="mt-2 text-2xl font-bold">{count(state)}</p>
+              <CardContent className="flex h-full min-h-28 flex-col justify-between gap-3 p-4">
+                <div className="flex items-start gap-3">
+                  <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', color)}>
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <p className="min-w-0 pt-1 text-base font-semibold leading-snug">{labels[state]}</p>
+                </div>
+                <p className="text-2xl font-bold leading-none">{count(state)}</p>
               </CardContent>
             </Card>
           ),
@@ -718,8 +941,8 @@ export default function ContractFollowUp() {
           <div>
             <h2 className="font-bold">رحلة العقد</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              مراجعة الكول سنتر ← قرار مدير العمليات ← تعيين مدير الدعم الفني ← التركيب
-              ← تأكيد الكول سنتر ← التفعيل
+              مراجعة الكول سنتر ← قرار مدير العمليات ← تعيين مدير الدعم الفني ← التركيب ← تأكيد
+              الكول سنتر ← التفعيل
             </p>
           </div>
           <Button variant="outline" onClick={() => void refreshContracts()} disabled={loading}>
@@ -730,8 +953,8 @@ export default function ContractFollowUp() {
       </Card>
       <Card>
         <CardContent className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-7">
-          <label className="grid gap-1 text-sm xl:col-span-2">
-            <span>بحث</span>
+          <label className="grid gap-1 text-sm xl:col-span-2 font-semibold">
+            <span className="font-semibold">بحث</span>
             <div className="relative">
               <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -745,8 +968,8 @@ export default function ContractFollowUp() {
               />
             </div>
           </label>
-          <label className="grid gap-1 text-sm">
-            <span>حالة العقد</span>
+          <label className="grid gap-1 text-sm font-semibold">
+            <span className="font-semibold">حالة العقد</span>
             <SearchableSelect
               value={workflowStatus}
               onValueChange={(value: string) => {
@@ -764,8 +987,8 @@ export default function ContractFollowUp() {
               searchPlaceholder="ابحث باسم الحالة..."
             />
           </label>
-          <label className="grid gap-1 text-sm">
-            <span>الفرع</span>
+          <label className="grid gap-1 text-sm font-semibold">
+            <span className="font-semibold">الفرع</span>
             <SearchableSelect
               value={zoneId}
               onValueChange={(value: string) => {
@@ -783,8 +1006,8 @@ export default function ContractFollowUp() {
               searchPlaceholder="ابحث باسم المنطقة..."
             />
           </label>
-          <label className="grid gap-1 text-sm">
-            <span>مسؤول البيع</span>
+          <label className="grid gap-1 text-sm font-semibold">
+            <span className="font-semibold">مسؤول البيع</span>
             <SearchableSelect
               value={salesResponsibleId}
               onValueChange={(value: string) => {
@@ -811,23 +1034,27 @@ export default function ContractFollowUp() {
             />
           </label>
           <label className="grid gap-1 text-sm">
-            <span>من تاريخ العقد</span>
+            <span className="font-semibold">من تاريخ العقد</span>
             <Input
               type="date"
               dir="ltr"
               value={dateRange.startDate}
               max={dateRange.endDate || undefined}
-              onChange={(event) => setDateRange((current) => ({ ...current, startDate: event.target.value }))}
+              onChange={(event) =>
+                setDateRange((current) => ({ ...current, startDate: event.target.value }))
+              }
             />
           </label>
           <label className="grid gap-1 text-sm">
-            <span>إلى تاريخ العقد</span>
+            <span className="font-semibold">إلى تاريخ العقد</span>
             <Input
               type="date"
               dir="ltr"
               value={dateRange.endDate}
               min={dateRange.startDate || undefined}
-              onChange={(event) => setDateRange((current) => ({ ...current, endDate: event.target.value }))}
+              onChange={(event) =>
+                setDateRange((current) => ({ ...current, endDate: event.target.value }))
+              }
             />
           </label>
           <div className="flex items-end gap-2 xl:col-span-7">
@@ -844,14 +1071,11 @@ export default function ContractFollowUp() {
                 }
               }}
               disabled={loading || !dateRange.startDate || !dateRange.endDate}
+              className="bg-black font-bold text-white hover:bg-gray-800"
             >
               تطبيق الفترة
             </Button>
-            <Button
-              variant="outline"
-              onClick={clearFilters}
-              disabled={loading}
-            >
+            <Button variant="outline" onClick={clearFilters} disabled={loading}>
               إعادة تعيين
             </Button>
           </div>
@@ -876,14 +1100,12 @@ export default function ContractFollowUp() {
                     {columns.map((column) => (
                       <th
                         key={column.header}
-                        className="whitespace-nowrap px-4 py-3 text-right font-semibold"
+                        className="whitespace-nowrap px-4 py-3 text-right font-bold"
                       >
                         {column.header}
                       </th>
                     ))}
-                    <th className="whitespace-nowrap px-4 py-3 text-right font-semibold">
-                      الإجراءات
-                    </th>
+                    <th className="whitespace-nowrap px-4 py-3 text-right font-bold">الإجراءات</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -900,6 +1122,8 @@ export default function ContractFollowUp() {
                         onEditCustomer={editWorkflowCustomer}
                         onEditBilling={editWorkflowBilling}
                         onShowAuditDetails={showAuditDetails}
+                        onShowDocuments={setDocumentsContract}
+                        canReadDocuments={canReadDocuments}
                       />
                     ))
                   ) : (
@@ -935,7 +1159,9 @@ export default function ContractFollowUp() {
                       </SelectTrigger>
                       <SelectContent>
                         {pageSizeOptions.map((option) => (
-                          <SelectItem key={option} value={String(option)}>{option}</SelectItem>
+                          <SelectItem key={option} value={String(option)}>
+                            {option}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -976,10 +1202,7 @@ export default function ContractFollowUp() {
                       'حالة سير العمل',
                       'الإجراءات',
                     ].map((header) => (
-                      <th
-                        key={header}
-                        className="whitespace-nowrap px-4 py-3 text-right font-semibold"
-                      >
+                      <th key={header} className="whitespace-nowrap px-4 py-3 text-right font-bold">
                         {header}
                       </th>
                     ))}
@@ -1017,19 +1240,13 @@ export default function ContractFollowUp() {
                         </td>
                         <td className="whitespace-nowrap px-4 py-3">
                           <Badge
-                            variant={
-                              (contract.workflow_status === 'REJECTED'
-                                ? 'destructive'
-                                : contract.workflow_status === 'ACTIVATED'
-                                  ? 'default'
-                                  : 'secondary') as any
-                            }
+                            className={`font-bold ${contractStatusBadgeClass(contract.workflow_status)}`}
                           >
                             {labels[contract.workflow_status] || contract.workflow_status}
                           </Badge>
                         </td>
                         <td className="min-w-[260px] px-4 py-3">
-                          <div className="flex flex-wrap gap-2">
+                          <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1">
                             <Button
                               size="sm"
                               variant="outline"
@@ -1171,13 +1388,7 @@ export default function ContractFollowUp() {
                             {contract.customer_name_ar || contract.customer_name_en}
                           </p>
                           <Badge
-                            variant={
-                              (contract.workflow_status === 'REJECTED'
-                                ? 'destructive'
-                                : contract.workflow_status === 'ACTIVATED'
-                                  ? 'default'
-                                  : 'secondary') as any
-                            }
+                            className={`font-bold ${contractStatusBadgeClass(contract.workflow_status)}`}
                           >
                             {labels[contract.workflow_status] || contract.workflow_status}
                           </Badge>
@@ -1196,7 +1407,7 @@ export default function ContractFollowUp() {
                           </p>
                         )}
                       </div>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1">
                         <Button
                           size="sm"
                           variant="outline"
@@ -1332,6 +1543,29 @@ export default function ContractFollowUp() {
           )}
         </CardContent>
       </Card>
+      <Dialog open={Boolean(documentsContract)} onOpenChange={(open) => !open && setDocumentsContract(null)}>
+        <DialogContent dir="rtl" className="max-h-[80vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>مستندات العقد #{documentsContract?.id}</DialogTitle></DialogHeader>
+          {documentsQuery.isFetching ? (
+            <p>جارٍ تحميل المستندات...</p>
+          ) : documentsQuery.isError ? (
+            <p className="text-destructive">تعذر تحميل المستندات. تحقق من صلاحيتك أو حاول مرة أخرى.</p>
+          ) : documentsQuery.data?.length ? (
+            <ul className="space-y-2">
+              {documentsQuery.data.map((document) => (
+                <li key={document.id} className="flex items-center justify-between gap-3 rounded border p-3">
+                  <span className="break-all">{document.fileName || 'مستند'}</span>
+                  {document.filePath && (
+                    <Button size="sm" variant="outline" asChild>
+                      <a href={new URL(document.filePath.replace(/\\/g, '/'), new URL(api.defaults.baseURL || '/', window.location.origin).origin + '/').toString()} target="_blank" rel="noopener noreferrer">فتح</a>
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : <p className="text-muted-foreground">لا توجد مستندات لهذا العقد.</p>}
+        </DialogContent>
+      </Dialog>
       <Dialog open={Boolean(auditDetails)} onOpenChange={(open) => !open && setAuditDetails(null)}>
         <DialogContent dir="rtl" className="max-h-[85vh] max-w-3xl overflow-y-auto">
           <DialogHeader>
@@ -1386,7 +1620,7 @@ export default function ContractFollowUp() {
           </DialogHeader>
           <div className="grid gap-5 py-2">
             <div className="grid gap-2">
-              <Label>المشرف الفني</Label>
+              <Label className="font-semibold">المشرف الفني</Label>
               <SearchableSelect
                 value={assignmentSupervisorId}
                 onValueChange={(value: string) => {
@@ -1408,7 +1642,7 @@ export default function ContractFollowUp() {
               />
             </div>
             <div className="grid gap-2">
-              <Label>الفني المسؤول</Label>
+              <Label className="font-semibold">الفني المسؤول</Label>
               <SearchableSelect
                 value={assignmentTechnicianId}
                 onValueChange={(value: string) => {
@@ -1434,7 +1668,9 @@ export default function ContractFollowUp() {
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="assignment-note">ملاحظة التعيين (اختيارية)</Label>
+              <Label htmlFor="assignment-note" className="font-semibold">
+                ملاحظة التعيين (اختيارية)
+              </Label>
               <Textarea
                 id="assignment-note"
                 value={assignmentNote}

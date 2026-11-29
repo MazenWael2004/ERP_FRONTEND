@@ -1,11 +1,27 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ChevronsUpDown, Download, FileText, MapPinned, RefreshCw, Search, Users } from 'lucide-react';
+import {
+  Check,
+  ChevronsUpDown,
+  Download,
+  FileText,
+  MapPinned,
+  RefreshCw,
+  Search,
+  Users,
+} from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { Button } from 'src/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from 'src/components/ui/card';
 import { Input } from 'src/components/ui/input';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from 'src/components/ui/command';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from 'src/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from 'src/components/ui/popover';
 import { cn } from 'src/lib/utils';
 import { fetchMasterfileReport } from '../api/reportsService';
@@ -23,10 +39,57 @@ const workflowLabels: Record<string, string> = {
 function SearchableSelect({ value, onValueChange, options, placeholder }: any) {
   const [open, setOpen] = useState(false);
   const selected = options.find((option: any) => String(option.value) === String(value));
-  return <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><Button type="button" variant="outline" role="combobox" className={cn('relative h-10 w-full justify-start bg-background py-0 pl-9 pr-3 text-right font-normal', !selected && 'text-muted-foreground')}><span className="truncate">{selected?.label || placeholder}</span><ChevronsUpDown className="absolute left-3 h-4 w-4 text-muted-foreground" /></Button></PopoverTrigger><PopoverContent dir="rtl" align="start" className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="اكتب للبحث..." /><CommandList><CommandEmpty>لا توجد نتائج مطابقة</CommandEmpty><CommandGroup>{options.map((option: any) => <CommandItem key={String(option.value)} value={`${option.label} ${option.value}`} onSelect={() => { onValueChange(String(option.value)); setOpen(false); }}><Check className={cn('ml-2 h-4 w-4', String(value) === String(option.value) ? 'opacity-100' : 'opacity-0')} /><span className="truncate">{option.label}</span></CommandItem>)}</CommandGroup></CommandList></Command></PopoverContent></Popover>;
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          role="combobox"
+          className={cn(
+            'relative h-10 w-full justify-start bg-background py-0 pl-9 pr-3 text-right font-normal',
+            !selected && 'text-muted-foreground',
+          )}
+        >
+          <span className="truncate">{selected?.label || placeholder}</span>
+          <ChevronsUpDown className="absolute left-3 h-4 w-4 text-muted-foreground" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent dir="rtl" align="start" className="w-[--radix-popover-trigger-width] p-0">
+        <Command>
+          <CommandInput placeholder="اكتب للبحث..." />
+          <CommandList>
+            <CommandEmpty>لا توجد نتائج مطابقة</CommandEmpty>
+            <CommandGroup>
+              {options.map((option: any) => (
+                <CommandItem
+                  key={String(option.value)}
+                  value={`${option.label} ${option.value}`}
+                  onSelect={() => {
+                    onValueChange(String(option.value));
+                    setOpen(false);
+                  }}
+                >
+                  <Check
+                    className={cn(
+                      'ml-2 h-4 w-4',
+                      String(value) === String(option.value) ? 'opacity-100' : 'opacity-0',
+                    )}
+                  />
+                  <span className="truncate">{option.label}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
 }
 const date = (value?: string | null) =>
-  value ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo' }).format(new Date(value)) : '—';
+  value
+    ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo' }).format(new Date(value))
+    : '—';
 const value = (input: unknown) =>
   input === null || input === undefined || input === '' ? '—' : String(input);
 const bilingual = (ar?: string | null, en?: string | null) => value(ar || en);
@@ -46,8 +109,9 @@ const contactType = (input: unknown) => {
 const person = (row: any, prefix: string) =>
   value(row[`${prefix}_name_ar`] || row[`${prefix}_name_en`] || row[`${prefix}_username`]);
 const number = (input: unknown) =>
-  Number(input || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
-const currency = (input: unknown) => `${number(input)} جنيه`;
+  Number(input || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 });
+const currency = (input: unknown) =>
+  `${Number(input || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 })} جنيه`;
 
 const labels: any = {
   UNDER_CHECKING: 'تحت المراجعة',
@@ -63,8 +127,8 @@ type MasterfileColumn = { key: string; header: string; value: (row: any) => stri
 const columns: MasterfileColumn[] = [
   { key: 'contractId', header: 'كود العميل', value: (row) => value(row.contract_id) },
   { key: 'contractDate', header: 'تاريخ العقد', value: (row) => date(row.contract_date) },
-  
-   {
+
+  {
     key: 'createdBy',
     header: 'مسئول البيع',
     value: (row) =>
@@ -94,16 +158,29 @@ const columns: MasterfileColumn[] = [
   { key: 'phone', header: 'هاتف المتعاقد', value: (row) => value(row.customer_phone) },
   { key: 'contactAr', header: 'اسم المتعاقد', value: (row) => value(row.contact_name_ar) },
   { key: 'contactType', header: 'صفة المتعاقد', value: (row) => contactType(row.contact_type) },
-  { key: 'contactNationalId', header: 'رقم القومي المتعاقد', value: (row) => value(row.contact_national_id) },
+  {
+    key: 'contactNationalId',
+    header: 'رقم القومي المتعاقد',
+    value: (row) => value(row.contact_national_id),
+  },
   { key: 'contactEmail', header: 'بريد المتعاقد', value: (row) => value(row.contact_email) },
   {
     key: 'taxRegistrationType',
     header: 'نوع التسجيل الضريبي',
-    value: (row) => row.tax_registration_type === 'NATIONAL_ID' ? 'رقم قومي مع إعفاء' : 'رقم ضريبي',
+    value: (row) =>
+      row.tax_registration_type === 'NATIONAL_ID' ? 'رقم قومي مع إعفاء' : 'رقم ضريبي',
   },
   { key: 'tax', header: 'الرقم الضريبي', value: (row) => value(row.tax_number) },
-  { key: 'taxExemptionNationalId', header: 'الرقم القومي للإعفاء', value: (row) => value(row.tax_exemption_national_id) },
-  { key: 'taxExemptionComment', header: 'سبب الإعفاء الضريبي', value: (row) => value(row.tax_exemption_comment) },
+  {
+    key: 'taxExemptionNationalId',
+    header: 'الرقم القومي للإعفاء',
+    value: (row) => value(row.tax_exemption_national_id),
+  },
+  {
+    key: 'taxExemptionComment',
+    header: 'سبب الإعفاء الضريبي',
+    value: (row) => value(row.tax_exemption_comment),
+  },
   { key: 'registration', header: 'السجل التجاري', value: (row) => value(row.registration_number) },
   { key: 'license', header: 'رقم الترخيص', value: (row) => value(row.license_number) },
   {
@@ -130,7 +207,7 @@ const columns: MasterfileColumn[] = [
   { key: 'longitude', header: 'خط الطول', value: (row) => value(row.longitude) },
   {
     key: 'installation',
-    header: 'تاريخ التركيب',
+    header: 'تاريخ التركيب المخطط',
     value: (row) => date(row.installation_date),
   },
   {
@@ -178,7 +255,11 @@ const columns: MasterfileColumn[] = [
     header: 'قيمة خدمات الreplication',
     value: (row) => currency(row.replication_service_total),
   },
-  { key: 'implementedAt', header: 'تاريخ التركيب الفعلي', value: (row) => date(row.implemented_at) },
+  {
+    key: 'implementedAt',
+    header: 'تاريخ التركيب الفعلي',
+    value: (row) => date(row.implemented_at),
+  },
   { key: 'workflowStatus', header: 'حالة العقد', value: (row) => labels[row.workflow_status] },
 ];
 
@@ -243,7 +324,9 @@ export default function MasterfileReport() {
   const rows = data?.rows || [];
   const summary = data?.summary || {};
   const pagination = data?.pagination || { page, pageSize, totalCount: 0, totalPages: 0 };
-  const firstVisibleRow = pagination.totalCount ? (pagination.page - 1) * pagination.pageSize + 1 : 0;
+  const firstVisibleRow = pagination.totalCount
+    ? (pagination.page - 1) * pagination.pageSize + 1
+    : 0;
   const lastVisibleRow = Math.min(pagination.page * pagination.pageSize, pagination.totalCount);
   const zones = useMemo(
     () =>
@@ -266,10 +349,12 @@ export default function MasterfileReport() {
 
   const exportToExcel = () => {
     const headers = columns.map((column) => column.header);
-    const exportRows = rows.map((row: any) => columns.map((column) => {
-      const dateField = excelDateFieldByColumnKey[column.key];
-      return dateField ? excelDate(row[dateField]) : column.value(row);
-    }));
+    const exportRows = rows.map((row: any) =>
+      columns.map((column) => {
+        const dateField = excelDateFieldByColumnKey[column.key];
+        return dateField ? excelDate(row[dateField]) : column.value(row);
+      }),
+    );
     const sheet = XLSX.utils.aoa_to_sheet([
       ['Masterfile - العقود والعملاء'],
       [],
@@ -311,7 +396,7 @@ export default function MasterfileReport() {
       <Card>
         <CardContent className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-7">
           <label className="grid gap-1 text-sm xl:col-span-2">
-            <span>بحث</span>
+            <span className="font-semibold">بحث</span>
             <div className="relative">
               <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -324,34 +409,49 @@ export default function MasterfileReport() {
             </div>
           </label>
           <label className="grid gap-1 text-sm">
-            <span>الفرع</span>
+            <span className="font-semibold">الفرع</span>
             <SearchableSelect
               value={filters.zoneId}
               onValueChange={(zoneId: string) => setFilters({ ...filters, zoneId })}
               placeholder="كل المناطق"
-              options={[{ value: '', label: 'كل الفروع' }, ...zones.map((row: any) => ({ value: row.zone_id, label: bilingual(row.zone_name_ar, row.zone_name_en) }))]}
+              options={[
+                { value: '', label: 'كل الفروع' },
+                ...zones.map((row: any) => ({
+                  value: row.zone_id,
+                  label: bilingual(row.zone_name_ar, row.zone_name_en),
+                })),
+              ]}
             />
           </label>
           <label className="grid gap-1 text-sm">
-            <span>البرنامج</span>
+            <span className="font-semibold">البرنامج</span>
             <SearchableSelect
               value={filters.programId}
               onValueChange={(programId: string) => setFilters({ ...filters, programId })}
               placeholder="كل البرامج"
-              options={[{ value: '', label: 'كل البرامج' }, ...programs.map((row: any) => ({ value: row.program_id, label: bilingual(row.program_name_ar, row.program_name_en) }))]}
+              options={[
+                { value: '', label: 'كل البرامج' },
+                ...programs.map((row: any) => ({
+                  value: row.program_id,
+                  label: bilingual(row.program_name_ar, row.program_name_en),
+                })),
+              ]}
             />
           </label>
           <label className="grid gap-1 text-sm">
-            <span>حالة العقد</span>
+            <span className="font-semibold">حالة العقد</span>
             <SearchableSelect
               value={filters.workflowStatus}
               onValueChange={(workflowStatus: string) => setFilters({ ...filters, workflowStatus })}
               placeholder="كل الحالات"
-              options={[{ value: '', label: 'كل الحالات' }, ...Object.entries(workflowLabels).map(([value, label]) => ({ value, label }))]}
+              options={[
+                { value: '', label: 'كل الحالات' },
+                ...Object.entries(workflowLabels).map(([value, label]) => ({ value, label })),
+              ]}
             />
           </label>
           <label className="grid gap-1 text-sm">
-            <span>من تاريخ</span>
+            <span className="font-semibold">من تاريخ</span>
             <Input
               dir="ltr"
               type="date"
@@ -360,7 +460,7 @@ export default function MasterfileReport() {
             />
           </label>
           <label className="grid gap-1 text-sm">
-            <span>إلى تاريخ</span>
+            <span className="font-semibold">إلى تاريخ</span>
             <Input
               dir="ltr"
               type="date"
@@ -369,11 +469,19 @@ export default function MasterfileReport() {
             />
           </label>
           <div className="flex items-end gap-2 md:col-span-2 xl:col-span-7">
-            <Button onClick={() => void load(filters, 1)} disabled={loading}>
+            <Button
+              onClick={() => void load(filters, 1)}
+              disabled={loading}
+              className="bg-black font-bold text-white hover:bg-gray-800"
+            >
               <RefreshCw className={`ml-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               تطبيق الفلاتر
             </Button>
-            <Button variant="outline" onClick={reset} disabled={loading}>
+            <Button
+              variant="outline"
+              onClick={reset}
+              className="bg-red-600 font-bold text-white hover:bg-red-700 hover:text-white"
+            >
               إعادة تعيين
             </Button>
             <Button
@@ -381,9 +489,10 @@ export default function MasterfileReport() {
               variant="outline"
               onClick={exportToExcel}
               disabled={!rows.length || loading}
+              className="bg-emerald-600 font-bold text-white hover:bg-emerald-700"
             >
               <Download className="ml-2 h-4 w-4" />
-              تصدير الصفحة الحالية
+              تصدير Excel
             </Button>
           </div>
         </CardContent>
@@ -403,7 +512,7 @@ export default function MasterfileReport() {
       </div>
       <Card className="overflow-hidden">
         <CardHeader>
-          <CardTitle>تفاصيل الملف الرئيسي ({pagination.totalCount})</CardTitle>
+          {/* <CardTitle>تفاصيل الملف الرئيسي ({pagination.totalCount})</CardTitle> */}
         </CardHeader>
         <CardContent className="overflow-x-auto p-0">
           {error ? (
@@ -417,7 +526,7 @@ export default function MasterfileReport() {
                   {columns.map((column) => (
                     <th
                       key={column.key}
-                      className="whitespace-nowrap px-4 py-3 text-right font-semibold"
+                      className="whitespace-nowrap px-4 py-3 text-right font-bold"
                     >
                       {column.header}
                     </th>
@@ -448,8 +557,9 @@ export default function MasterfileReport() {
           {!loading && !error && pagination.totalCount > 0 && (
             <div className="flex flex-col gap-3 border-t bg-muted/20 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
               <span className="text-muted-foreground">
-                عرض {firstVisibleRow.toLocaleString('ar-EG')}–{lastVisibleRow.toLocaleString('ar-EG')}
-                {' '}من {pagination.totalCount.toLocaleString('ar-EG')} عقد
+                عرض {firstVisibleRow.toLocaleString('ar-EG')}–
+                {lastVisibleRow.toLocaleString('ar-EG')} من{' '}
+                {pagination.totalCount.toLocaleString('ar-EG')} عقد
               </span>
               <div className="flex items-center gap-2">
                 <Button
@@ -461,7 +571,8 @@ export default function MasterfileReport() {
                   السابق
                 </Button>
                 <span className="min-w-24 text-center text-xs text-muted-foreground">
-                  صفحة {pagination.page.toLocaleString('ar-EG')} من {pagination.totalPages.toLocaleString('ar-EG')}
+                  صفحة {pagination.page.toLocaleString('ar-EG')} من{' '}
+                  {pagination.totalPages.toLocaleString('ar-EG')}
                 </span>
                 <Button
                   size="sm"

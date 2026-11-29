@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import companyLogo from '../../../../assets/images/logos/b_connect_egypt_logo-removebg-preview.png';
 
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, UserRound } from 'lucide-react';
 import { useTheme } from 'src/components/provider/theme-provider';
 import { useAuth } from 'src/features/auth/hooks/useAuth';
 import { useTranslation } from 'react-i18next';
@@ -221,7 +221,7 @@ const SidebarLayout = ({ onClose }: { onClose?: () => void }) => {
 
   const [isLoading, setLoading] = useState(false);
 
-  const { hasPermission, refreshPermissions } = useAuth();
+  const { hasPermission, refreshPermissions, user } = useAuth();
 
   const { i18n, t } = useTranslation();
 
@@ -307,6 +307,11 @@ const SidebarLayout = ({ onClose }: { onClose?: () => void }) => {
 
   const sidebarMode = theme === 'light' || theme === 'dark' ? theme : undefined;
 
+  const userDisplayName = isRTL
+    ? user?.name_ar || user?.name_en || user?.username || 'المستخدم الحالي'
+    : user?.name_en || user?.name_ar || user?.username || 'Current user';
+  const userInitial = String(userDisplayName).trim().charAt(0).toUpperCase();
+
   // ==========================================================
   // Convert Modules → Sidebar Items
   // ==========================================================
@@ -353,7 +358,7 @@ const SidebarLayout = ({ onClose }: { onClose?: () => void }) => {
         h-screen
       `}
     >
-      <SimpleBar className="h-[calc(100vh-100px)]">
+      <SimpleBar className="sidebar-scroll h-[calc(100vh-184px)]">
         <div className="px-6" dir={isRTL ? 'rtl' : 'ltr'}>
           {/* ==================================================
               Company Logo
@@ -435,46 +440,61 @@ const SidebarLayout = ({ onClose }: { onClose?: () => void }) => {
         </div>
       </SimpleBar>
 
-      {/* ======================================================
-          Back to Desk
-      ======================================================= */}
+      <div className="border-t border-border bg-sidebar px-4 pb-5 pt-3 dark:border-border dark:bg-sidebar">
+        <div className="mb-3 flex items-center gap-3 rounded-xl border border-border bg-background/70 p-3 shadow-sm">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+            {userInitial || <UserRound className="h-4 w-4" />}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold text-foreground">{userDisplayName}</p>
+            {user?.username ? (
+              <p dir="ltr" className="mt-0.5 truncate text-xs text-muted-foreground">
+                @{user.username}
+              </p>
+            ) : (
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {isRTL ? 'الحساب الحالي' : 'Signed in'}
+              </p>
+            )}
+          </div>
+        </div>
 
-      <button
-        type="button"
-        onClick={() => navigate('/desk')}
-        className="
-          mb-5
-          flex
-          w-full
-          items-center
-          justify-center
-          gap-2
-          rounded-md
-          border
-          border-border
-          bg-background
-          px-4
-          py-2.5
-          text-sm
-          font-medium
-          text-foreground
-          transition-colors
-          hover:bg-accent
-          hover:text-accent-foreground
-          focus:outline-none
-          focus:ring-2
-          focus:ring-primary
-        "
-      >
-        <ArrowLeft
-          className={`
-            h-4 w-4
-            ${isRTL ? 'rotate-180' : ''}
-          `}
-        />
+        <button
+          type="button"
+          onClick={() => navigate('/desk')}
+          className="
+            flex
+            w-full
+            items-center
+            justify-center
+            gap-2
+            rounded-md
+            border
+            border-border
+            bg-background
+            px-4
+            py-2.5
+            text-sm
+            font-medium
+            text-foreground
+            transition-colors
+            hover:bg-accent
+            hover:text-accent-foreground
+            focus:outline-none
+            focus:ring-2
+            focus:ring-primary
+          "
+        >
+          <ArrowLeft
+            className={`
+              h-4 w-4
+              ${isRTL ? 'rotate-180' : ''}
+            `}
+          />
 
-        <span>{t('BACK_TO_DESK')}</span>
-      </button>
+          <span>{t('BACK_TO_DESK')}</span>
+        </button>
+      </div>
     </AMSidebar>
   );
 };

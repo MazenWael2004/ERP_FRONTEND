@@ -6,6 +6,10 @@
   background: var(--color-border) !important;
 }
 
+.sidebar-scroll .simplebar-scrollbar:before {
+  background: #000 !important;
+}
+
 .translate {
   transform: translate(-88%, 40px) !important;
   transition: 0.5s;
