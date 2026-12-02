@@ -37,7 +37,6 @@ import {
   TableHeader,
   TableRow,
 } from 'src/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from 'src/components/ui/tabs';
 import { cn } from 'src/lib/utils';
 import { useAuth } from 'src/features/auth/hooks/useAuth';
 import {
@@ -70,10 +69,10 @@ type CatalogItem = {
   subscriptionFee?: number;
   subscription_fee?: number;
   isQuantityBased: boolean;
+  isAvailable?: boolean;
 };
 type SelectedItem = CatalogItem & { quantity: number };
-type CatalogTab = 'services' | 'hardware';
-type SearchOption = { value: string; label: string };
+type SearchOption = { value: string; label: string; available?: boolean };
 const errorMessage = (error: any) =>
   error?.response?.data?.error?.message ||
   error?.response?.data?.message ||
@@ -134,6 +133,8 @@ function SearchableSelect({
                 <CommandItem
                   key={option.value}
                   value={`${option.label} ${option.value}`}
+                  disabled={option.available === false}
+                  className={cn(option.available === false && 'bg-rose-50 text-rose-900 data-[disabled=true]:opacity-100 dark:bg-rose-950/30 dark:text-rose-200')}
                   onSelect={() => {
                     onValueChange(option.value);
                     setOpen(false);
@@ -146,6 +147,11 @@ function SearchableSelect({
                     )}
                   />
                   <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                  {option.available !== undefined && (
+                    <span className={cn('mr-2 shrink-0 rounded-full px-2 py-0.5 text-xs font-medium', option.available ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-200')}>
+                      {option.available ? 'متاح' : 'غير متاح'}
+                    </span>
+                  )}
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -156,13 +162,12 @@ function SearchableSelect({
   );
 }
 
-export default function AdditionalServiceRequestPage() {
+export default function AdditionalServiceRequestPage({ hardware = false }: { hardware?: boolean }) {
   const { hasPermission } = useAuth();
-  const canCreate = hasPermission('/add-new-request', 'CREATE');
+  const canCreate = hasPermission(hardware ? '/hardware-request' : '/add-new-request', 'CREATE');
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [contractId, setContractId] = useState('');
   const [selectedContract, setSelectedContract] = useState<Contract | null>(null);
-  const [activeCatalogTab, setActiveCatalogTab] = useState<CatalogTab>('services');
   const [selectedServiceId, setSelectedServiceId] = useState('');
   const [items, setItems] = useState<SelectedItem[]>([]);
   const [notes, setNotes] = useState('');
@@ -173,7 +178,7 @@ export default function AdditionalServiceRequestPage() {
   useEffect(() => {
     const load = async () => {
       try {
-        const catalogResponse = await fetchRequestCatalog();
+        const catalogResponse = await fetchRequestCatalog(hardware);
         setCatalog(catalogResponse.data || []);
       } catch (error) {
         await Swal.fire({
@@ -186,7 +191,7 @@ export default function AdditionalServiceRequestPage() {
       }
     };
     void load();
-  }, []);
+  }, [hardware]);
 
   const availableCatalog = useMemo(
     () => catalog.filter((service) => !items.some((item) => item.id === service.id)),
@@ -200,14 +205,15 @@ export default function AdditionalServiceRequestPage() {
     () => availableCatalog.filter((service) => service.type === 'HARDWARE'),
     [availableCatalog],
   );
-  const activeCatalog = activeCatalogTab === 'services' ? serviceCatalog : hardwareCatalog;
+  const activeCatalog = hardware ? hardwareCatalog : serviceCatalog;
   const catalogOptions = useMemo<SearchOption[]>(
     () =>
       activeCatalog.map((service) => ({
         value: String(service.id),
-        label: `${service.nameAr || service.nameEn} — ${Number(service.joiningFee ?? service.joining_fee ?? 0).toLocaleString('ar-EG')} ج.م${Number(service.subscriptionFee ?? service.subscription_fee ?? 0) ? ` · +${Number(service.subscriptionFee ?? service.subscription_fee ?? 0).toLocaleString('ar-EG')} ج.م/شهر` : ''}`,
+        available: hardware ? service.isAvailable !== false : undefined,
+        label: `${service.nameAr || service.nameEn} — ${Number(service.joiningFee ?? service.joining_fee ?? 0).toLocaleString('ar-EG')} ج.م${!hardware && Number(service.subscriptionFee ?? service.subscription_fee ?? 0) ? ` · +${Number(service.subscriptionFee ?? service.subscription_fee ?? 0).toLocaleString('ar-EG')} ج.م/شهر` : ''}`,
       })),
-    [activeCatalog],
+    [activeCatalog, hardware],
   );
   const total = items.reduce(
     (sum, item) => sum + Number(item.joiningFee ?? item.joining_fee ?? 0) * item.quantity,
@@ -223,7 +229,7 @@ export default function AdditionalServiceRequestPage() {
   const hardwareItems = items.filter((item) => item.type === 'HARDWARE');
   const addItem = () => {
     const item = activeCatalog.find((service) => Number(service.id) === Number(selectedServiceId));
-    if (item) {
+    if (item && (!hardware || item.isAvailable !== false)) {
       setItems((current) => [...current, { ...item, quantity: 1 }]);
       setSelectedServiceId('');
     }
@@ -246,7 +252,7 @@ export default function AdditionalServiceRequestPage() {
     }
     try {
       setLoadingContract(true);
-      const response = await fetchContractById(id);
+      const response = await fetchContractById(id, hardware);
       const contract = response.data as Contract;
       setSelectedContract({
         ...contract,
@@ -265,7 +271,7 @@ export default function AdditionalServiceRequestPage() {
       await Swal.fire({
         icon: 'warning',
         title: 'بيانات ناقصة',
-        text: 'ابحث عن العقد أولًا وأضف خدمة واحدة على الأقل.',
+        text: hardware ? 'ابحث عن العقد أولًا وأضف جهازًا واحدًا على الأقل.' : 'ابحث عن العقد أولًا وأضف خدمة واحدة على الأقل.',
       });
       return;
     }
@@ -275,11 +281,11 @@ export default function AdditionalServiceRequestPage() {
         contractId: selectedContract.id,
         notes: notes.trim(),
         items: items.map((item) => ({ serviceId: item.id, quantity: item.quantity })),
-      });
+      }, hardware);
       await Swal.fire({
         icon: 'success',
         title: 'تم إرسال الطلب',
-        text: 'تم إرسال طلب الخدمات الإضافية إلى مدير العمليات للمراجعة.',
+        text: hardware ? 'تم إرسال الطلب إلى قائمة انتظار شركة الأجهزة.' : 'تم إرسال طلب الخدمات الإضافية إلى مدير العمليات للمراجعة.',
       });
       setContractId('');
       setSelectedContract(null);
@@ -301,7 +307,7 @@ export default function AdditionalServiceRequestPage() {
             <TableHead className="font-bold text-foreground">الصنف</TableHead>
             <TableHead className="text-center font-bold text-foreground">الكمية</TableHead>
             <TableHead className="text-left font-bold text-foreground">إجمالي السعر</TableHead>
-            <TableHead className="text-left font-bold text-foreground">زيادة الاشتراك الشهري</TableHead>
+            {!hardware && <TableHead className="text-left font-bold text-foreground">زيادة الاشتراك الشهري</TableHead>}
             <TableHead className="w-12" />
           </TableRow>
         </TableHeader>
@@ -332,11 +338,11 @@ export default function AdditionalServiceRequestPage() {
                   <TableCell className="text-left font-medium">
                     {(unitPrice * item.quantity).toLocaleString('ar-EG')} ج.م
                   </TableCell>
-                  <TableCell className="text-left font-medium">
+                  {!hardware && <TableCell className="text-left font-medium">
                     {subscriptionPrice
                       ? `+${(subscriptionPrice * item.quantity).toLocaleString('ar-EG')} ج.م/شهر`
                       : '—'}
-                  </TableCell>
+                  </TableCell>}
                   <TableCell>
                     <Button
                       type="button"
@@ -355,7 +361,7 @@ export default function AdditionalServiceRequestPage() {
             })
           ) : (
             <TableRow>
-              <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
+              <TableCell colSpan={hardware ? 4 : 5} className="py-8 text-center text-sm text-muted-foreground">
                 {emptyMessage}
               </TableCell>
             </TableRow>
@@ -368,19 +374,20 @@ export default function AdditionalServiceRequestPage() {
   return (
     <div className="space-y-6" dir="rtl">
       <BreadcrumbComp
-        title="طلب خدمات إضافية"
-        items={[{ title: 'CRM', to: '/' }, { title: 'طلب خدمات إضافية' }]}
+        breadCrumbBg={false}
+        title={hardware ? 'طلب الأجهزة' : 'طلب خدمات إضافية'}
+        items={[{ title: 'CRM', to: '/' }, { title: hardware ? 'طلب الأجهزة' : 'طلب خدمات إضافية' }]}
       />
       <CardBox>
         <div className="mb-8 border-b pb-5">
-          <h2 className="text-xl font-bold text-foreground">طلب خدمات أو أجهزة</h2>
+          <h2 className="text-xl font-bold text-foreground">{hardware ? 'طلب الأجهزة' : 'طلب خدمات إضافية'}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            ابحث برقم العقد، راجع بيانات العميل، ثم أضف الخدمات أو الأجهزة المطلوبة. يُرسل الطلب
-            للاعتماد ولا ينشئ تحصيلًا الآن.
+            ابحث برقم العقد، راجع بيانات العميل، ثم أضف {hardware ? 'الأجهزة' : 'الخدمات'} المطلوبة.
+            {hardware ? ' يُرسل الطلب إلى شركة الأجهزة للتنفيذ.' : ' يُرسل الطلب للاعتماد ولا ينشئ تحصيلًا الآن.'}
           </p>
         </div>
         {!canCreate ? (
-          <p className="text-destructive">ليس لديك صلاحية إنشاء طلبات خدمات إضافية.</p>
+          <p className="text-destructive">{hardware ? 'ليس لديك صلاحية إنشاء طلبات الأجهزة.' : 'ليس لديك صلاحية إنشاء طلبات خدمات إضافية.'}</p>
         ) : (
           <div className="space-y-7">
             <div className="rounded-2xl border bg-muted/20 p-5">
@@ -434,7 +441,7 @@ export default function AdditionalServiceRequestPage() {
                     </div>
                     <Badge variant="secondary">العقد #{selectedContract.id}</Badge>
                   </div>
-                  <div className="grid gap-px bg-border sm:grid-cols-2 xl:grid-cols-4">
+                  <div className={`grid gap-px bg-border sm:grid-cols-2 ${hardware ? 'xl:grid-cols-3' : 'xl:grid-cols-4'}`}>
                     <div className="bg-card p-4">
                       <p className="text-xs font-semibold text-muted-foreground">اسم العميل</p>
                       <p className="mt-1 font-semibold">
@@ -469,12 +476,12 @@ export default function AdditionalServiceRequestPage() {
                           : '—'}
                       </p>
                     </div>
-                    <div className="bg-card p-4">
+                    {!hardware && <div className="bg-card p-4">
                       <p className="text-xs font-semibold text-muted-foreground">الاشتراك الشهري الحالي</p>
                       <p className="mt-1 font-semibold">
                         {currentMonthlySubscription.toLocaleString('ar-EG')} ج.م/شهر
                       </p>
-                    </div>
+                    </div>}
                   </div>
                 </div>
               )}
@@ -483,28 +490,11 @@ export default function AdditionalServiceRequestPage() {
               <div className="mb-5">
                 <h3 className="font-bold text-foreground">إضافة بنود الطلب</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  اختر نوع البند أولًا ثم ابحث عنه بالاسم أو السعر.
+                  ابحث عن {hardware ? 'الجهاز' : 'الخدمة'} بالاسم أو السعر.
                   {!selectedContract && ' ابحث عن العقد أولًا للمتابعة.'}
                 </p>
               </div>
-              <Tabs
-                value={activeCatalogTab}
-                onValueChange={(value) => {
-                  setActiveCatalogTab(value as CatalogTab);
-                  setSelectedServiceId('');
-                }}
-              >
-                <TabsList className="grid h-auto w-full grid-cols-2 rounded-xl bg-muted p-1 sm:w-[420px]">
-                  <TabsTrigger value="services" className="gap-2 rounded-lg py-2.5">
-                    <Package className="h-4 w-4" />
-                    الخدمات الإضافية <Badge variant="secondary">{serviceItems.length}</Badge>
-                  </TabsTrigger>
-                  <TabsTrigger value="hardware" className="gap-2 rounded-lg py-2.5">
-                    <Wrench className="h-4 w-4" />
-                    الأجهزة <Badge variant="secondary">{hardwareItems.length}</Badge>
-                  </TabsTrigger>
-                </TabsList>
-                <TabsContent value="services" className="mt-5">
+              {!hardware ? (
                   <div className="grid gap-3 rounded-xl border bg-muted/20 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                     <div className="space-y-2">
                       <Label className="font-bold text-foreground">الخدمة الإضافية</Label>
@@ -532,8 +522,7 @@ export default function AdditionalServiceRequestPage() {
                       إضافة
                     </Button>
                   </div>
-                </TabsContent>
-                <TabsContent value="hardware" className="mt-5">
+              ) : (
                   <div className="grid gap-3 rounded-xl border bg-muted/20 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                     <div className="space-y-2">
                       <Label className="font-bold text-foreground">الجهاز</Label>
@@ -557,25 +546,29 @@ export default function AdditionalServiceRequestPage() {
                       إضافة
                     </Button>
                   </div>
-                </TabsContent>
-              </Tabs>
+              )}
             </div>
             <div className="space-y-5">
-              <div>
+              {!hardware && <div>
                 <div className="mb-3 flex items-center gap-2">
                   <Package className="h-4 w-4 text-primary" />
                   <h3 className="font-bold text-foreground">الخدمات الإضافية المختارة</h3>
                 </div>
                 {renderItems(serviceItems, 'لم تتم إضافة خدمات إضافية.')}
-              </div>
-              <div>
+              </div>}
+              {hardware && <div>
                 <div className="mb-3 flex items-center gap-2">
                   <Wrench className="h-4 w-4 text-primary" />
                   <h3 className="font-bold text-foreground">الأجهزة المختارة</h3>
                 </div>
                 {renderItems(hardwareItems, 'لم تتم إضافة أجهزة.')}
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              </div>}
+              {hardware ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/5 px-5 py-4">
+                  <span className="font-bold text-foreground">إجمالي الأجهزة</span>
+                  <span className="text-xl font-bold text-primary">{total.toLocaleString('ar-EG')} ج.م</span>
+                </div>
+              ) : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="rounded-2xl border bg-muted/40 p-4">
                   <p className="text-sm font-semibold text-muted-foreground">إجمالي السعر المبدئي</p>
                   <p className="mt-1 text-2xl font-bold">{total.toLocaleString('ar-EG')} ج.م</p>
@@ -598,7 +591,7 @@ export default function AdditionalServiceRequestPage() {
                     {totalMonthlySubscription.toLocaleString('ar-EG')} ج.م/شهر
                   </p>
                 </div>
-              </div>
+              </div>}
             </div>
             <div className="space-y-2">
               <Label className="font-bold text-foreground">ملاحظات إضافية</Label>
@@ -606,7 +599,7 @@ export default function AdditionalServiceRequestPage() {
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
                 maxLength={1000}
-                placeholder="أي تفاصيل يحتاجها مدير العمليات..."
+                placeholder={hardware ? 'أي تفاصيل يحتاجها فريق الأجهزة...' : 'أي تفاصيل يحتاجها مدير العمليات...'}
               />
               <p className="text-left text-xs text-muted-foreground">{notes.length}/1000</p>
             </div>
@@ -618,7 +611,7 @@ export default function AdditionalServiceRequestPage() {
                 onClick={submit}
                 disabled={saving}
               >
-                {saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}إرسال للمراجعة
+                {saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{hardware ? 'إرسال طلب الأجهزة' : 'إرسال للمراجعة'}
               </Button>
             </div>
           </div>

@@ -26,6 +26,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from 'src/components/ui/tabs
 import {
   fetchAdditionalUnitsReport,
   fetchCollectionsReport,
+  fetchHardwareReport,
   fetchReplicationServicesReport,
   fetchSalesReport,
 } from '../api/reportsService';
@@ -65,6 +66,9 @@ const workflowStatusLabels: Record<string, string> = {
 const workflowStatusLabel = (value: unknown) =>
   workflowStatusLabels[String(value)] || String(value || '—');
 
+const customerStructureLabel = (value: unknown) =>
+  ({ SINGLE: 'فرع مستقل', CHAIN: 'المقر الرئيسي لسلسلة', BRANCH: 'فرع تابع لسلسلة' } as Record<string, string>)[String(value || '').toUpperCase()] || '';
+
 const collectionStatusLabels: Record<string, string> = {
   COLLECTED: 'تم التحصيل',
   TRANSFERRED: 'تم التوريد',
@@ -75,7 +79,7 @@ const collectionStatusLabels: Record<string, string> = {
 const collectionStatusLabel = (value: unknown) =>
   collectionStatusLabels[String(value)] || 'تم التحصيل';
 
-type ActiveReport = 'collections' | 'units' | 'replication' | 'sales';
+type ActiveReport = 'collections' | 'units' | 'replication' | 'sales' | 'hardware';
 
 type ReportTableData = {
   title: string;
@@ -108,6 +112,7 @@ export default function OperationalReports() {
   const [endDate, setEndDate] = useState(today);
 
   const [salesWorkflowStatus, setSalesWorkflowStatus] = useState('');
+  const [salesCustomerCode, setSalesCustomerCode] = useState('');
   const [requestWorkflowStatus, setRequestWorkflowStatus] = useState('');
 
   const [active, setActive] = useState<ActiveReport>('collections');
@@ -127,6 +132,7 @@ export default function OperationalReports() {
       if (active === 'collections') setData(await fetchCollectionsReport(startDate, endDate));
       else if (active === 'units') setData(await fetchAdditionalUnitsReport(startDate, endDate, requestWorkflowStatus || undefined));
       else if (active === 'replication') setData(await fetchReplicationServicesReport(startDate, endDate, requestWorkflowStatus || undefined));
+      else if (active === 'hardware') setData(await fetchHardwareReport(startDate, endDate));
       else setData(await fetchSalesReport(startDate, endDate, salesWorkflowStatus || undefined));
     } catch {
       setError('تعذر تحميل التقرير. حاول مرة أخرى.');
@@ -142,6 +148,15 @@ export default function OperationalReports() {
   const summary = data?.summary || {};
 
   const table = useMemo<ReportTableData>(() => {
+    if (active === 'hardware') {
+      const hardwareRows = data?.rows || [];
+      return {
+        title: 'تقرير الأجهزة', sheetName: 'الأجهزة',
+        headers: ['إجمالي البند', 'سعر الوحدة', 'الكمية', 'الجهاز', 'اسم العميل', 'كود العميل', 'المدير', 'المشرف', 'مقدم الطلب', 'رقم الطلب', 'تاريخ الطلب', 'تاريخ التنفيذ'],
+        rows: hardwareRows.map((item: any) => [money(item.line_total), money(item.unit_price), toNumber(item.quantity).toLocaleString('en-US'), item.service_name_ar || item.service_name_en || '—', item.customer_name_ar || item.customer_name_en || '—', item.contract_id, item.manager_name_ar || item.manager_name_en || '—', item.supervisor_name_ar || item.supervisor_name_en || '—', item.requester_name_ar || item.requester_name_en || '—', item.request_id, date(item.requested_at), item.execution_date_estimated ? `${date(item.executed_at)} (تقريبي)` : date(item.executed_at)]),
+        exportRows: hardwareRows.map((item: any) => [toNumber(item.line_total), toNumber(item.unit_price), toNumber(item.quantity), item.service_name_ar || item.service_name_en || '', item.customer_name_ar || item.customer_name_en || '', item.contract_id, item.manager_name_ar || item.manager_name_en || '', item.supervisor_name_ar || item.supervisor_name_en || '', item.requester_name_ar || item.requester_name_en || '', item.request_id, excelDate(item.requested_at), item.execution_date_estimated ? `${date(item.executed_at)} (تقريبي)` : excelDate(item.executed_at)]),
+      };
+    }
     if (active === 'collections') {
       const rows = (data?.receipts || []).map((receipt: any) =>
         [
@@ -161,6 +176,7 @@ export default function OperationalReports() {
             'غير محددة',
           receipt.bank_name || '—',
           receipt.reference_number || '—',
+          date(receipt.transfer_date),
           receipt.cheque_number || '—',
           receipt.service_name || '—',
           arabicMonth(receipt.subscription_month),
@@ -187,6 +203,7 @@ export default function OperationalReports() {
             '',
           receipt.bank_name || '',
           receipt.reference_number || '',
+          excelDate(receipt.transfer_date),
           receipt.cheque_number || '',
           receipt.service_name || '',
           receipt.subscription_month ? arabicMonth(receipt.subscription_month) : '',
@@ -212,6 +229,7 @@ export default function OperationalReports() {
           'طريقة الدفع',
           'اسم البنك',
           'الرقم المرجعي',
+          'تاريخ الحوالة',
           'رقم الشيك',
           'الخدمة',
           'شهر الاشتراك',
@@ -242,8 +260,10 @@ export default function OperationalReports() {
           money(unit.unit_price),
 
           money(unit.line_total),
+          unit.supervisor_name_ar || unit.supervisor_name_en || '—',
+          unit.manager_name_ar || unit.manager_name_en || '—',
         ];
-        return [values[8], values[1], values[7], values[6], values[5], values[4], values[3], values[2], values[0]];
+        return [values[8], values[1], values[7], values[6], values[5], values[4], values[3], values[10], values[9], values[2], values[0]];
       });
 
       const exportRows = (data?.rows || []).map((unit: any) => {
@@ -257,8 +277,10 @@ export default function OperationalReports() {
           toNumber(unit.quantity),
           toNumber(unit.unit_price),
           toNumber(unit.line_total),
+          unit.supervisor_name_ar || unit.supervisor_name_en || '',
+          unit.manager_name_ar || unit.manager_name_en || '',
         ];
-        return [values[8], values[1], values[7], values[6], values[5], values[4], values[3], values[2], values[0]];
+        return [values[8], values[1], values[7], values[6], values[5], values[4], values[3], values[10], values[9], values[2], values[0]];
       });
 
       return {
@@ -274,6 +296,8 @@ export default function OperationalReports() {
           'الخدمة',
           'اسم العميل',
           'كود العميل',
+          'المدير',
+          'المشرف',
           'مقدم الطلب',
           'تاريخ الطلب',
         ],
@@ -286,64 +310,139 @@ export default function OperationalReports() {
       };
     }
 
-    const rows = (data?.rows || []).map((sale: any) =>
+    const contactDetails = (sale: any) => {
+      if (!sale.legacy_code) return { owner: sale.customer_owner_name, landline: sale.customer_landline, mobile: sale.customer_mobile };
+      const phone = String(sale.legacy_phone || '').trim();
+      const mobile = String(sale.legacy_mobile || '').trim();
+      const isMobile = /^(?:\+?20|0)1[0125]\d{8}$/.test(phone.replace(/[\s()-]/g, ''));
+      return {
+        owner: sale.legacy_owner_name || sale.customer_owner_name,
+        landline: isMobile ? '' : phone,
+        mobile: [...new Set([isMobile ? phone : '', mobile].filter(Boolean))].join(' | '),
+      };
+    };
+
+    const salesValues = (sale: any) => {
+      const currentUnits = Number(sale.additional_units_quantity ?? 0);
+      const legacyUnits = sale.legacy_additional_units;
+      const hasLegacyUnits = legacyUnits != null && String(legacyUnits).trim() !== '' && Number.isFinite(Number(legacyUnits));
+      const units = !sale.legacy_code
+        ? sale.additional_units_quantity
+        : hasLegacyUnits
+          ? Number(legacyUnits) + currentUnits
+          : currentUnits > 0 ? `${currentUnits} + غير معروف من البيانات المستوردة` : null;
+      const offer = String(sale.legacy_offer || '').replace(/[()（）\s]/g, '').replace(/ى/g, 'ي');
+      const isGoldenOffer = !!sale.legacy_code && offer === 'عرضذهبي6000';
+      const isConfirmedCustomer = String(sale.legacy_code || '') === '686783';
+      const monthly = sale.monthly_subscription_price;
+      const canCalculateMonthly = isGoldenOffer && hasLegacyUnits && Number(legacyUnits) === 0 && currentUnits === 0 && monthly != null && Number.isFinite(Number(monthly));
+      const monthlyAfterDiscount = isConfirmedCustomer ? 300 : canCalculateMonthly ? Math.round(Number(monthly) * 50) / 100 : null;
+      const canCalculateTotal = canCalculateMonthly && Number(sale.joining_fee_before_discount) === 10000 && Number(sale.legacy_discount_amount) === 4000 && sale.additional_services_total != null && Number(sale.additional_services_total) === 0;
+      return {
+        units,
+        monthly: sale.monthly_subscription_price,
+        // Confirmed historical offer terms for this imported customer.
+        subscriptionDiscount: isGoldenOffer || isConfirmedCustomer ? 50 : sale.legacy_code ? null : sale.subscription_discount_percentage,
+        monthlyAfterDiscount: sale.legacy_code ? monthlyAfterDiscount : sale.monthly_subscription_after_discount,
+        contractTotal: isConfirmedCustomer ? 7800 : sale.total_contract_value ?? (canCalculateTotal && monthlyAfterDiscount != null ? 6000 + 6 * monthlyAfterDiscount : null),
+        joiningDiscount: sale.legacy_code
+          ? sale.legacy_discount_amount
+          : sale.joining_fee_before_discount == null || sale.joining_fee_after_discount == null
+            ? null
+            : Number(sale.joining_fee_before_discount) - Number(sale.joining_fee_after_discount),
+        advance: sale.legacy_code ? sale.legacy_advance_amount : sale.advance_payment,
+      };
+    };
+
+    const matchingSales = (data?.rows || []).filter((sale: any) =>
+      String(sale.customer_code || sale.contract_id || '').includes(salesCustomerCode.trim()),
+    );
+    const rows = matchingSales.map((sale: any) =>
       [
         date(sale.contract_date),
-        sale.contract_id || '—',
+        sale.customer_code || sale.contract_id || '—',
         sale.sales_responsible_name_ar || sale.sales_responsible_name_en || '—',
         sale.sales_supervisor_name_ar || sale.sales_supervisor_name_en || '—',
         sale.sales_manager_name_ar || sale.sales_manager_name_en || '—',
 
         sale.customer_name_ar || sale.customer_name || '—',
         sale.program_name_ar || sale.program_name || '—',
-        sale.contract_type_name_ar || sale.contract_type_name_en || sale.contract_type_code || '—',
+        sale.legacy_offer || sale.contract_type_name_ar || sale.contract_type_name_en || sale.contract_type_code || '—',
 
         sale.subscription_type_name_ar || sale.subscription_type_name_en || '—',
-        `${toNumber(sale.subscription_discount_percentage).toLocaleString('en-US')}`,
-        money(sale.monthly_subscription_after_discount),
-        money(sale.joining_fee_after_discount),
-        money(sale.subscription_fee_after_discount),
-        money(sale.total_contract_value),
-        money(sale.remaining_contract_balance),
-        money(sale.additional_units_total),
-        money(sale.replication_service_total),
-        money(sale.additional_services_total),
-        workflowStatusLabel(sale.workflow_status),
-      ].reverse(),
+        salesValues(sale).subscriptionDiscount == null ? '—' : `${toNumber(salesValues(sale).subscriptionDiscount).toLocaleString('en-US')}`,
+        salesValues(sale).monthlyAfterDiscount == null ? '—' : money(salesValues(sale).monthlyAfterDiscount),
+        sale.legacy_code ? [sale.legacy_pharmacy_status, sale.legacy_approval].filter(Boolean).join(' — ') || '—' : workflowStatusLabel(sale.workflow_status),
+        sale.establishment_status === 'NEW' ? 'جديدة' : sale.establishment_status === 'REACTIVATED' ? 'إعادة تفعيل' : '—',
+        sale.legacy_parent_name || sale.parent_customer_name_ar || sale.parent_customer_name_en || '—',
+        sale.address_governorate || '—',
+        sale.address_district || '—',
+        sale.address_shiyakha || '—',
+        sale.contract_address || '—',
+        sale.contract_notes || '—',
+        sale.manager_notes || '—',
+        contactDetails(sale).owner || '—',
+        contactDetails(sale).landline || '—',
+        contactDetails(sale).mobile || '—',
+        salesValues(sale).units == null || salesValues(sale).units === '' ? '—' : String(salesValues(sale).units),
+        salesValues(sale).monthly == null ? '—' : money(salesValues(sale).monthly),
+        salesValues(sale).joiningDiscount == null ? '—' : money(salesValues(sale).joiningDiscount),
+        salesValues(sale).advance == null ? '—' : money(salesValues(sale).advance),
+        customerStructureLabel(sale.customer_structure) || '—',
+        date(sale.installation_date),
+        salesValues(sale).contractTotal == null ? '—' : money(salesValues(sale).contractTotal),
+        sale.sales_zone_name_ar || sale.sales_zone_name_en || '—',
+      ],
     );
 
-    const exportRows = (data?.rows || []).map((sale: any) =>
+    const exportRows = matchingSales.map((sale: any) =>
       [
           excelDate(sale.contract_date),
-        sale.contract_id || '',
+        sale.customer_code || sale.contract_id || '',
         sale.sales_responsible_name_ar || sale.sales_responsible_name_en || '',
         sale.sales_supervisor_name_ar || sale.sales_supervisor_name_en || '',
         sale.sales_manager_name_ar || sale.sales_manager_name_en || '',
 
         sale.customer_name_ar || sale.customer_name || '',
         sale.program_name_ar || sale.program_name || '',
-        sale.contract_type_name_ar || sale.contract_type_name_en || sale.contract_type_code || '',
+        sale.legacy_offer || sale.contract_type_name_ar || sale.contract_type_name_en || sale.contract_type_code || '',
 
         sale.subscription_type_name_ar || sale.subscription_type_name_en || '',
-        toNumber(sale.subscription_discount_percentage) / 100,
-        toNumber(sale.monthly_subscription_after_discount),
-        toNumber(sale.joining_fee_after_discount),
-        toNumber(sale.subscription_fee_after_discount),
-        toNumber(sale.total_contract_value),
-        toNumber(sale.remaining_contract_balance),
-        toNumber(sale.additional_units_total),
-        toNumber(sale.replication_service_total),
-        toNumber(sale.additional_services_total),
-        workflowStatusLabel(sale.workflow_status),
-      ].reverse(),
+        salesValues(sale).subscriptionDiscount == null ? '' : toNumber(salesValues(sale).subscriptionDiscount) / 100,
+        salesValues(sale).monthlyAfterDiscount == null ? '' : toNumber(salesValues(sale).monthlyAfterDiscount),
+        sale.legacy_code ? [sale.legacy_pharmacy_status, sale.legacy_approval].filter(Boolean).join(' — ') : workflowStatusLabel(sale.workflow_status),
+        sale.establishment_status === 'NEW' ? 'جديدة' : sale.establishment_status === 'REACTIVATED' ? 'إعادة تفعيل' : '',
+        sale.legacy_parent_name || sale.parent_customer_name_ar || sale.parent_customer_name_en || '',
+        sale.address_governorate || '',
+        sale.address_district || '',
+        sale.address_shiyakha || '',
+        sale.contract_address || '',
+        sale.contract_notes || '',
+        sale.manager_notes || '',
+        contactDetails(sale).owner || '',
+        contactDetails(sale).landline || '',
+        contactDetails(sale).mobile || '',
+        salesValues(sale).units ?? '',
+        salesValues(sale).monthly == null ? '' : toNumber(salesValues(sale).monthly),
+        salesValues(sale).joiningDiscount == null ? '' : toNumber(salesValues(sale).joiningDiscount),
+        salesValues(sale).advance == null ? '' : toNumber(salesValues(sale).advance),
+        customerStructureLabel(sale.customer_structure),
+        excelDate(sale.installation_date),
+        salesValues(sale).contractTotal == null ? '' : toNumber(salesValues(sale).contractTotal),
+        sale.sales_zone_name_ar || sale.sales_zone_name_en || '',
+      ],
     );
+
+    // Order from left to right; the RTL table renders the array in reverse.
+    const salesColumnOrder = [4, 3, 2, 12, 5, 20, 0, 1, 14, 15, 16, 17, 30, 22, 21, 7, 6, 8, 24, 9, 10, 25, 26, 29, 27, 23, 28, 18, 19, 13, 11];
+    const orderSalesColumns = <T,>(values: T[]) => salesColumnOrder.map((index) => values[index]).reverse();
 
     return {
       title: 'تقرير المبيعات',
 
       sheetName: 'المبيعات',
 
-      headers: [
+      headers: orderSalesColumns([
         'تاريخ العقد',
         'كود العميل',
         'مسؤول البيع',
@@ -351,27 +450,39 @@ export default function OperationalReports() {
         'المدير',
 
         'اسم العميل',
-        'البرنامج',
+        'اسم البرنامج',
         'نوع التعاقد',
 
         'نوع الاشتراك',
         'نسبة خصم الاشتراك',
         'سعر الاشتراك بعد الخصم',
-        'إجمالي رسم الانضمام',
-        'إجمالي الاشتراكات',
-        'إجمالي قيمة العقد شاملة الخدمات الإضافية',
-        'المتبقي',
-        'إجمالي وحدات إضافية',
-        'إجمالي خدمة النسخ',
-        'إجمالي الخدمات الإضافية',
         'حالة العقد',
-      ].reverse(),
+        'حالة المنشأة',
+        'الصيدلية الرئيسية',
+        'المحافظة',
+        'المركز / القسم',
+        'الشياخة',
+        'الشارع',
+        'ملاحظات العقد',
+        'ملاحظات مدير البيع',
+        'اسم صاحب المنشأة',
+        'الهاتف الأرضي / الهاتف المسجل',
+        'رقم الموبايل',
+        'عدد الوحدات الإضافية',
+        'الاشتراك الشهري',
+        'خصم رسم الانضمام',
+        'الدفعة المقدمة',
+        'نوع الصيدلية',
+        'تاريخ التركيب',
+        'إجمالي العقد',
+        'المنطقة',
+      ]),
 
-      rows,
+      rows: rows.map(orderSalesColumns),
 
-      exportRows,
+      exportRows: exportRows.map(orderSalesColumns),
     };
-  }, [active, data]);
+  }, [active, data, salesCustomerCode]);
 
   const exportToExcel = () => {
     const worksheet = XLSX.utils.aoa_to_sheet([
@@ -383,12 +494,13 @@ export default function OperationalReports() {
 
       [],
 
-      table.headers,
+      active === 'sales' ? [...table.headers].reverse() : table.headers,
 
-      ...table.exportRows,
+      ...table.exportRows.map((row) => active === 'sales' ? [...row].reverse() : row),
     ]);
 
-    worksheet['!cols'] = table.headers.map((header) => ({ wch: Math.max(header.length + 4, 16) }));
+    worksheet['!cols'] = (active === 'sales' ? [...table.headers].reverse() : table.headers)
+      .map((header) => ({ wch: Math.max(header.length + 4, 16) }));
 
     const workbook = XLSX.utils.book_new();
 
@@ -398,7 +510,9 @@ export default function OperationalReports() {
   };
 
   const primaryMetric =
-    active === 'collections'
+    active === 'hardware'
+      ? { label: 'طلبات الأجهزة المنفذة', value: toNumber(summary.request_count).toLocaleString('en-US'), icon: <Boxes /> }
+    : active === 'collections'
       ? {
           label: 'الإيصالات المحصلة',
 
@@ -431,7 +545,9 @@ export default function OperationalReports() {
             };
 
   const amountMetric =
-    active === 'collections'
+    active === 'hardware'
+      ? { label: 'إجمالي مبيعات الأجهزة', value: money(summary.total_amount) }
+    : active === 'collections'
       ? { label: 'إجمالي المبالغ المحصلة', value: money(summary.total_received) }
       : active === 'units'
         ? { label: 'إجمالي قيمة الوحدات الإضافية', value: money(summary.total_amount) }
@@ -509,7 +625,7 @@ export default function OperationalReports() {
           <h1 className="text-2xl font-bold">تقارير التعاقدات </h1>
 
           <p className="mt-1 text-sm text-muted-foreground">
-            التحصيلات والوحدات الإضافية و خدمات الreplication والمبيعات حسب الفترة.
+            التحصيلات والوحدات الإضافية وخدمات النسخ ومبيعات العقود والأجهزة حسب الفترة.
           </p>
         </div>
       </div>
@@ -517,7 +633,7 @@ export default function OperationalReports() {
       <Card>
         <CardContent className="flex flex-wrap items-end gap-3 p-4">
           <label className="grid gap-1 text-sm">
-            <span className="font-bold">من تاريخ</span>
+            <span className="font-bold">{active === 'hardware' ? 'من تاريخ التنفيذ' : 'من تاريخ'}</span>
 
             <Input
               dir="ltr"
@@ -528,7 +644,7 @@ export default function OperationalReports() {
           </label>
 
           <label className="grid gap-1 text-sm">
-            <span className="font-bold">إلى تاريخ</span>
+            <span className="font-bold">{active === 'hardware' ? 'إلى تاريخ التنفيذ' : 'إلى تاريخ'}</span>
 
             <Input
               dir="ltr"
@@ -537,6 +653,19 @@ export default function OperationalReports() {
               onChange={(event) => setEndDate(event.target.value)}
             />
           </label>
+
+          {active === 'sales' && (
+            <label className="grid gap-1 text-sm">
+              <span className="font-bold">بحث بكود العميل</span>
+              <Input
+                type="search"
+                dir="ltr"
+                value={salesCustomerCode}
+                onChange={(event) => setSalesCustomerCode(event.target.value)}
+                placeholder="كود العميل"
+              />
+            </label>
+          )}
 
           {active === 'sales' && (
             <label className="grid gap-1 text-sm">
@@ -591,7 +720,7 @@ export default function OperationalReports() {
       </Card>
 
       <Tabs value={active} onValueChange={(value) => setActive(value as ActiveReport)}>
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-5">
           <TabsTrigger value="collections" className="font-bold data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-white dark:data-[state=active]:text-black">
             <ReceiptText className="ml-2 h-4 w-4 bg" />
             التحصيلات
@@ -611,6 +740,9 @@ export default function OperationalReports() {
             <ShoppingCart className="ml-2 h-4 w-4" />
             مبيعات العقود
           </TabsTrigger>
+          <TabsTrigger value="hardware" className="font-bold data-[state=active]:bg-black data-[state=active]:text-white dark:data-[state=active]:bg-white dark:data-[state=active]:text-black">
+            <Boxes className="ml-2 h-4 w-4" /> تقرير الأجهزة
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value={active} className="space-y-4">
@@ -627,7 +759,11 @@ export default function OperationalReports() {
                 </div>
               )}
 
-              <ReportTable {...table} denseColumns={['collections', 'units', 'replication'].includes(active)} />
+              {active === 'sales' && (data?.rows || []).some((row: any) => row.legacy_code) && (
+                <p className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">البيانات التاريخية تعرض المبالغ الواردة في التقرير القديم فقط. لم تُنشأ لها فواتير أو إيصالات، وتحتاج حركاتها المالية إلى المراجعة.</p>
+              )}
+
+              <ReportTable key={active} {...table} denseColumns={['collections', 'units', 'replication', 'hardware'].includes(active)} />
             </>
           )}
         </TabsContent>
@@ -725,6 +861,17 @@ function requestStatusClass(value: string | number) {
 }
 
 function ReportTable({ headers, rows, denseColumns = false, requestStatusColumn }: ReportTableData & { denseColumns?: boolean }) {
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const firstRow = (currentPage - 1) * pageSize;
+  const visibleRows = rows.slice(firstRow, firstRow + pageSize);
+
+  useEffect(() => {
+    setPage(1);
+  }, [rows]);
+
   return (
     <Card className="overflow-hidden">
       <CardContent className="overflow-x-auto p-0">
@@ -741,7 +888,7 @@ function ReportTable({ headers, rows, denseColumns = false, requestStatusColumn 
 
           <tbody>
             {rows.length ? (
-              rows.map((row, index) => (
+              visibleRows.map((row, index) => (
                 <tr key={index} className="border-t">
                   {row.map((value, cellIndex) => (
                     <td key={cellIndex} className={`whitespace-nowrap py-3 ${denseColumns ? 'px-1.5' : 'px-4'}`}>
@@ -757,13 +904,29 @@ function ReportTable({ headers, rows, denseColumns = false, requestStatusColumn 
             ) : (
               <tr>
                 <td colSpan={headers.length} className="p-6 text-center text-muted-foreground">
-                  لا توجد بيانات في الفترة المحددة.
+                  لا توجد نتائج مطابقة.
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </CardContent>
+      {rows.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
+          <span className="text-muted-foreground">
+            عرض {firstRow + 1}–{Math.min(firstRow + pageSize, rows.length)} من {rows.length}
+          </span>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1}>
+              السابق
+            </Button>
+            <span>صفحة {currentPage} من {totalPages}</span>
+            <Button type="button" variant="outline" size="sm" onClick={() => setPage(currentPage + 1)} disabled={currentPage === totalPages}>
+              التالي
+            </Button>
+          </div>
+        </div>
+      )}
     </Card>
   );
 }

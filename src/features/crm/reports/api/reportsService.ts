@@ -8,6 +8,7 @@ const report = async (path: string, startDate?: string, endDate?: string) => {
 };
 
 export const fetchCollectionsReport = (startDate?: string, endDate?: string) => report('/reports/collections', startDate, endDate);
+export const fetchHardwareReport = (startDate?: string, endDate?: string) => report('/reports/hardware', startDate, endDate);
 export const fetchAdditionalUnitsReport = async (startDate?: string, endDate?: string, requestWorkflowStatus?: string) =>
   (await api.get('/reports/additional-units', { params: { startDate: startDate || undefined, endDate: endDate || undefined, requestWorkflowStatus: requestWorkflowStatus || undefined } })).data.data;
 export const fetchReplicationServicesReport = async (startDate?: string, endDate?: string, requestWorkflowStatus?: string) =>

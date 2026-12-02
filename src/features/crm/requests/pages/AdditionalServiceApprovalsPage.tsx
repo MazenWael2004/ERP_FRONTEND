@@ -280,7 +280,7 @@ export default function AdditionalServiceApprovalsPage() {
         <div className="overflow-x-auto rounded-xl border">
           <Table>
             <TableHeader>
-              <TableRow className="bg-muted/50">
+              <TableRow className="bg-muted/50 [&>th]:font-bold [&>th]:text-foreground">
                 <TableHead>رقم الطلب</TableHead>
                 <TableHead>كود العميل</TableHead>
                 <TableHead>اسم العميل</TableHead>

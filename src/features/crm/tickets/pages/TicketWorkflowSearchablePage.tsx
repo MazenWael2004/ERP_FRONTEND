@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
 import Swal from 'sweetalert2';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { Button } from 'src/components/ui/button';
@@ -30,6 +29,7 @@ import {
   getTickets,
   returnTicketToTechnicalManager,
   updateTicket,
+  resolveTicket,
   type Assignee,
   type TechnicianHierarchy,
   type Ticket,
@@ -50,6 +50,11 @@ const time12 = (value?: string | null) => {
 const dateOnly = (value?: string | null) => {
   const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
   return match ? `${match[3]}/${match[2]}/${match[1]}` : '—';
+};
+const localDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const defaultDates = () => {
+  const today = new Date();
+  return { from: localDate(new Date(today.getFullYear(), today.getMonth(), 1)), to: localDate(today) };
 };
 const statusLabel: Record<Ticket['status'], string> = {
   NEW: 'مفتوحة',
@@ -197,26 +202,44 @@ function FilterPicker({
 }
 
 export default function TicketWorkflowSearchablePage() {
-  const nav = useNavigate();
   const [rows, setRows] = useState<Ticket[]>([]);
-  const [search, setSearch] = useState('');
+  const [ticketNumber, setTicketNumber] = useState('');
+  const [customerCode, setCustomerCode] = useState('');
+  const [customerName, setCustomerName] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
+  const [dateFrom, setDateFrom] = useState(() => defaultDates().from);
+  const [dateTo, setDateTo] = useState(() => defaultDates().to);
+  const [page, setPage] = useState(1);
+  const filteredRows = useMemo(() => rows.filter((row) => {
+    const date = String(row.opened_at || '').slice(0, 10);
+    const matches = (value: unknown, query: string) => String(value ?? '').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
+    return (!dateFrom || date >= dateFrom) && (!dateTo || date <= dateTo)
+      && matches(row.ticket_number, ticketNumber)
+      && matches(row.contract_id, customerCode)
+      && (matches(row.customer_name_ar, customerName) || matches(row.customer_name_en, customerName));
+  }), [rows, dateFrom, dateTo, ticketNumber, customerCode, customerName]);
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / 5));
+  const currentPage = Math.min(page, pageCount);
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [documents, setDocuments] = useState<TicketDetails | null>(null);
   const [data, setData] = useState<TechnicianHierarchy | null>(null);
   const [supervisor, setSupervisor] = useState<number | null>(null);
   const [technician, setTechnician] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [resolutionTicket, setResolutionTicket] = useState<Ticket | null>(null);
+  const [resolutionNote, setResolutionNote] = useState('');
+  const [resolutionFiles, setResolutionFiles] = useState<File[]>([]);
+  const [solutionDocuments, setSolutionDocuments] = useState<TicketDetails | null>(null);
   const load = async () => {
     try {
       setRows(await getTickets({
-        search: search || undefined,
         status: statusFilter || undefined,
         ticketType: typeFilter || undefined,
         priority: priorityFilter || undefined,
       }));
+      setPage(1);
     } catch {
       await Swal.fire('تعذر التحميل', 'حاول مرة أخرى.', 'error');
     }
@@ -225,10 +248,16 @@ export default function TicketWorkflowSearchablePage() {
     void load();
   }, []);
   const clearFilters = () => {
-    setSearch('');
+    setTicketNumber('');
+    setCustomerCode('');
+    setCustomerName('');
     setStatusFilter('');
     setTypeFilter('');
     setPriorityFilter('');
+    const dates = defaultDates();
+    setDateFrom(dates.from);
+    setDateTo(dates.to);
+    setPage(1);
     void getTickets().then(setRows).catch(() => void Swal.fire('تعذر التحميل', 'حاول مرة أخرى.', 'error'));
   };
   const technicians = useMemo(
@@ -291,6 +320,18 @@ export default function TicketWorkflowSearchablePage() {
     } finally {
       setSaving(false);
     }
+  };
+  const saveResolution = async () => {
+    if (!resolutionTicket || !resolutionNote.trim()) return;
+    setSaving(true);
+    try {
+      await resolveTicket(resolutionTicket.id, resolutionNote.trim(), resolutionFiles);
+      setResolutionTicket(null);
+      await load();
+      await Swal.fire('تم حل التذكرة', 'تم تسجيل الحل والمرفقات.', 'success');
+    } catch (e: any) {
+      await Swal.fire('تعذر الحفظ', e?.response?.data?.message || 'حاول مرة أخرى.', 'error');
+    } finally { setSaving(false); }
   };
   const returnToTechnicalManager = async (t: Ticket) => {
     const result = await Swal.fire({
@@ -356,14 +397,7 @@ export default function TicketWorkflowSearchablePage() {
           size="sm"
           className="font-bold"
           variant="success"
-          onClick={() =>
-            void setStatus(
-              t,
-              'RESOLVED',
-              'تم حل التذكرة',
-              'هل تم حل المشكلة فعلاً؟ سيتم تسجيل وقت الحل باسمك.',
-            )
-          }
+          onClick={() => { setResolutionNote(''); setResolutionFiles([]); setResolutionTicket(t); }}
           disabled={saving}
         >
           حل التذكرة
@@ -398,6 +432,7 @@ export default function TicketWorkflowSearchablePage() {
     'تاريخ استلام التذكرة',
     'وقت استلام التذكرة',
     'تم الحل بواسطة',
+    'كيفية الحل',
     'تاريخ الحل',
     'وقت الحل',
     'أغلقها',
@@ -411,17 +446,19 @@ export default function TicketWorkflowSearchablePage() {
     <div dir="rtl" className="space-y-5 text-right">
       <div className="flex justify-between">
         <h1 className="text-2xl font-bold">متابعة التذاكر</h1>
-        {/* <Button onClick={() => nav('/create-ticket')}>إنشاء تذكرة</Button> */}
       </div>
       <Card>
         <CardContent className="flex flex-wrap gap-3 p-4">
+          <label className="flex items-center gap-2">من تاريخ الإنشاء <Input type="date" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(1); }} /></label>
+          <label className="flex items-center gap-2">إلى تاريخ الإنشاء <Input type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(1); }} /></label>
           <Input
             className="min-w-52 flex-1"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && void load()}
-            placeholder="بحث برقم التذكرة أو العميل أو العنوان"
+            value={ticketNumber}
+            onChange={(e) => { setTicketNumber(e.target.value); setPage(1); }}
+            placeholder="البحث برقم التذكرة"
           />
+          <Input className="min-w-52 flex-1" value={customerCode} onChange={(e) => { setCustomerCode(e.target.value); setPage(1); }} placeholder="البحث بكود العميل" />
+          <Input className="min-w-52 flex-1" value={customerName} onChange={(e) => { setCustomerName(e.target.value); setPage(1); }} placeholder="البحث باسم العميل" />
           <FilterPicker
             value={statusFilter}
             items={Object.entries(statusLabel).filter(([value]) => value !== 'NEW')}
@@ -462,7 +499,7 @@ export default function TicketWorkflowSearchablePage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((t) => (
+              {filteredRows.slice((currentPage - 1) * 5, currentPage * 5).map((t) => (
                 <tr className="border-t align-top" key={t.id}>
                   <td dir="ltr" className="whitespace-nowrap p-4">{dateOnly(t.opened_at)}</td>
                   <td dir="ltr" className="whitespace-nowrap p-4 font-medium">
@@ -497,6 +534,7 @@ export default function TicketWorkflowSearchablePage() {
                     {time12(t.received_at)}
                   </td>
                   <td className="whitespace-nowrap p-4">{ticketUser(t, 'resolved')}</td>
+                  <td className="min-w-48 max-w-72 whitespace-pre-wrap break-words p-4">{t.resolution_note || '—'}</td>
                   <td dir="ltr" className="whitespace-nowrap p-4">
                     {dateOnly(t.resolved_at)}
                   </td>
@@ -521,6 +559,9 @@ export default function TicketWorkflowSearchablePage() {
                   <td className="whitespace-nowrap p-4">
                     <div className="flex flex-nowrap items-center gap-2">
                       {action(t)}
+                      <Button size="sm" variant="outline" onClick={() => void getTicket(t.id).then(setSolutionDocuments).catch(() => Swal.fire('تعذر التحميل', 'لم نتمكن من تحميل مرفقات الحل.', 'error'))}>
+                        مرفقات الحل
+                      </Button>
                       <Button
                         size="sm"
                         className="bg-violet-600 text-white font-bold shadow-sm hover:bg-violet-700 dark:bg-violet-500 dark:hover:bg-violet-600"
@@ -532,7 +573,7 @@ export default function TicketWorkflowSearchablePage() {
                   </td>
                 </tr>
               ))}
-              {!rows.length && (
+              {!filteredRows.length && (
                 <tr>
                   <td className="p-8 text-center text-muted-foreground" colSpan={headers.length}>
                     لا توجد تذاكر.
@@ -541,6 +582,11 @@ export default function TicketWorkflowSearchablePage() {
               )}
             </tbody>
           </table>
+          <div className="flex items-center justify-center gap-3 p-4">
+            <Button variant="outline" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>السابق</Button>
+            <span>صفحة {currentPage} من {pageCount} ({filteredRows.length} تذكرة)</span>
+            <Button variant="outline" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>التالي</Button>
+          </div>
         </CardContent>
       </Card>
       <Dialog open={!!ticket} onOpenChange={(o) => !o && setTicket(null)}>
@@ -576,6 +622,29 @@ export default function TicketWorkflowSearchablePage() {
               تعيين الفني
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!resolutionTicket} onOpenChange={(open) => { if (!open && !saving) setResolutionTicket(null); }}>
+        <DialogContent dir="rtl">
+          <DialogHeader><DialogTitle>حل التذكرة {resolutionTicket?.ticket_number}</DialogTitle></DialogHeader>
+          <label className="grid gap-2 text-sm font-medium">كيفية حل المشكلة <span className="text-red-600">*</span>
+            <textarea className="min-h-28 w-full rounded-md border bg-background p-3" value={resolutionNote} onChange={(e) => setResolutionNote(e.target.value)} placeholder="اكتب الخطوات التي اتبعتها لحل المشكلة" />
+          </label>
+          <label className="grid gap-2 text-sm font-medium">مرفقات الحل (اختياري)
+            <Input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setResolutionFiles(Array.from(e.target.files || []))} />
+            <span className="text-muted-foreground">حتى 5 ملفات PDF أو صور، بحد أقصى 5 ميجابايت لكل ملف.</span>
+          </label>
+          <DialogFooter><Button disabled={saving || !resolutionNote.trim() || resolutionFiles.length > 5 || resolutionFiles.some((file) => file.size > 5 * 1024 * 1024)} onClick={() => void saveResolution()}>تسجيل الحل</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!solutionDocuments} onOpenChange={(open) => !open && setSolutionDocuments(null)}>
+        <DialogContent dir="rtl" className="max-w-2xl">
+          <DialogHeader><DialogTitle>مرفقات حل التذكرة</DialogTitle></DialogHeader>
+          {solutionDocuments?.attachments.filter((item) => item.is_resolution).length ? (
+            <div className="grid max-h-96 gap-2 overflow-y-auto">{solutionDocuments.attachments.filter((item) => item.is_resolution).map((item) => (
+              <a key={item.id} className="rounded border p-3 hover:bg-muted" href={attachmentUrl(item.file_path)} target="_blank" rel="noreferrer"><b>{item.file_name}</b><span className="block text-xs text-muted-foreground">{item.uploaded_by_name_ar || '—'}</span></a>
+            ))}</div>
+          ) : <p className="text-muted-foreground">لا توجد مرفقات لحل التذكرة.</p>}
         </DialogContent>
       </Dialog>
       <Dialog open={!!documents} onOpenChange={(open) => !open && setDocuments(null)}>

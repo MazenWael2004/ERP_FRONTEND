@@ -1,0 +1,40 @@
+{
+  "source_rows": 7754,
+  "distinct_receipt_numbers": 4409,
+  "total_egp": "3683005",
+  "rows_with_review_flags": 7542,
+  "receipt_numbers_with_review_flags": 4336,
+  "flags_row_counts": {
+    "customer_unmatched": 7477,
+    "receipt_date_missing_or_invalid": 5973,
+    "collector_unmatched": 68,
+    "receipt_multiple_customers": 778,
+    "payment_method_missing": 1497,
+    "receipt_mixed_payment_methods": 14,
+    "receipt_multiple_collectors": 3,
+    "receipt_mixed_settlement_status": 12
+  },
+  "multi_customer_receipt_numbers": 157,
+  "status_rows": {
+    "P": 3968,
+    "O": 3786
+  },
+  "amount_by_settlement": {
+    "P": "1989815",
+    "O": "1693190"
+  },
+  "service_rows": {
+    "اشتراك": 7467,
+    "تغيير hard disk": 72,
+    "وحدة اضافية": 79,
+    "فروق تحصيل": 39,
+    "Replication": 17,
+    "زيارة مالية": 1,
+    "زيارة فنية": 3,
+    "جرد": 6,
+    "مصاريف تشغيل": 2,
+    "مقدم تعاقد": 66,
+    "باقى تعاقد": 1,
+    "اشتراكات اعادة تفعيل": 1
+  }
+}

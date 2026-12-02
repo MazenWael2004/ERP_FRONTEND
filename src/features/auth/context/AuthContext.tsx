@@ -1,5 +1,4 @@
 import { createContext } from "react";
-import type { loggedUser } from "../types";
 
 // What this file does
 
@@ -8,7 +7,7 @@ import type { loggedUser } from "../types";
 export interface AuthContextType {
     user: any | null;
     token: string | null;
-    login: (user: any, token: string) => void;
+    login: (user: any, token: string, permissions?: any[]) => void;
     logout: () => void;
     hasPermission: (route: string, action_code: string) => boolean;
     refreshPermissions: () => Promise<void>;

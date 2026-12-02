@@ -26,14 +26,21 @@ const labels: Record<string, string> = {
   SETTLE: 'تسوية مالية',
   REJECT: 'رفض من المالية',
 };
-const statuses: Record<string, string> = {
-  COLLECTED: 'تم التحصيل',
-  TRANSFERRED: 'تم التوريد',
-  SETTLED: 'تمت التسوية',
-  REJECTED: 'مرفوض',
-};
 const methodLabel = (method?: string | null) =>
   method === 'BANK_TRANSFER' ? 'تحويل بنكي' : method === 'CASH' ? 'نقدي' : method || '—';
+const toDateInputValue = (value: Date) => {
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const day = String(value.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+const currentMonthDateRange = () => {
+  const today = new Date();
+  return {
+    from: toDateInputValue(new Date(today.getFullYear(), today.getMonth(), 1)),
+    to: toDateInputValue(today),
+  };
+};
 // Only combine events when the correction identifies exactly one old and one
 // replacement receipt with the same number and both events are in the result.
 const combineAmountCorrections = (rows: any[]) => {
@@ -66,15 +73,20 @@ const combineAmountCorrections = (rows: any[]) => {
 };
 
 export default function FinancialHistoryPage() {
+  const defaultDateRange = currentMonthDateRange();
   const [summary, setSummary] = useState<any>({});
   const [rows, setRows] = useState<any[]>([]);
   const [contractId, setContractId] = useState('');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
+  const [fromDate, setFromDate] = useState(defaultDateRange.from);
+  const [toDate, setToDate] = useState(defaultDateRange.to);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
-  const displayRows = useMemo(() => combineAmountCorrections(rows), [rows]);
+  const displayRows = useMemo(() => combineAmountCorrections(rows).sort((a, b) => {
+    const first = a.event_at ? Date.parse(a.event_at) : NaN;
+    const second = b.event_at ? Date.parse(b.event_at) : NaN;
+    return (Number.isNaN(first) ? Infinity : first) - (Number.isNaN(second) ? Infinity : second) || 0;
+  }), [rows]);
   const totalPages = Math.max(1, Math.ceil(displayRows.length / 5));
   const currentPage = Math.min(page, totalPages);
   const pageRows = displayRows.slice((currentPage - 1) * 5, currentPage * 5);
@@ -104,9 +116,8 @@ export default function FinancialHistoryPage() {
     void load();
   }, []);
   const headers = [
-    'التاريخ',
+    'تاريخ العملية',
     'الإجراء',
-    'الحالة',
     'رقم التوريدة',
     'رقم الإيصال',
     'اسم العميل',
@@ -115,22 +126,19 @@ export default function FinancialHistoryPage() {
     'المبلغ قبل',
     'المبلغ بعد',
     'الفرق',
-    'عدد الإيصالات',
-    'طريقة التحويل',
+    'طريقة الدفع / التوريد',
     'البنك',
-    'المرجع البنكي',
-    'تاريخ التحويل',
+    'رقم المرجعي',
     'أُجري بواسطة',
     'سبب/ملاحظات',
   ];
   const exportExcel = () => {
     const sheet = XLSX.utils.aoa_to_sheet([headers, ...displayRows.map(row => [
       date(row.event_at), labels[row.transaction_type] || row.transaction_type,
-      `${row.old_status ? `${statuses[row.old_status] || row.old_status} ← ` : ''}${statuses[row.new_status] || row.new_status || '—'}`,
       row.transfer_number || '—', row.receipt_number || '—', row.customer_name || '—', row.contract_id ?? '—',
       row.amount ?? null, row.old_amount ?? null, row.new_amount ?? null, row.difference ?? null,
-      row.collection_count ?? '—', methodLabel(row.transfer_method), row.bank_name || '—', row.reference_number || '—',
-      date(row.transfer_date), row.performed_by_name || '—', row.reason || '—',
+      methodLabel(row.transfer_method), row.bank_name || '—', row.reference_number || '—',
+      row.performed_by_name || '—', row.reason || '—',
     ])]);
     sheet['!cols'] = headers.map(() => ({ wch: 20 }));
     const workbook = XLSX.utils.book_new();
@@ -225,10 +233,6 @@ export default function FinancialHistoryPage() {
                     <td className="whitespace-nowrap p-3">
                       {labels[row.transaction_type] || row.transaction_type}
                     </td>
-                    <td className="whitespace-nowrap p-3">
-                      {row.old_status ? `${statuses[row.old_status] || row.old_status} ← ` : ''}
-                      {statuses[row.new_status] || row.new_status || '—'}
-                    </td>
                     <td className="whitespace-nowrap p-3" dir="ltr">
                       {row.transfer_number || '—'}
                     </td>
@@ -245,16 +249,10 @@ export default function FinancialHistoryPage() {
                     <td className="whitespace-nowrap p-3" dir="ltr">{row.old_amount == null ? '—' : money(row.old_amount)}</td>
                     <td className="whitespace-nowrap p-3" dir="ltr">{row.new_amount == null ? '—' : money(row.new_amount)}</td>
                     <td className="whitespace-nowrap p-3" dir="ltr">{row.difference == null ? '—' : money(row.difference)}</td>
-                    <td className="whitespace-nowrap p-3" dir="ltr">
-                      {row.collection_count ?? '—'}
-                    </td>
                     <td className="whitespace-nowrap p-3">{methodLabel(row.transfer_method)}</td>
                     <td className="p-3">{row.bank_name || '—'}</td>
                     <td className="whitespace-nowrap p-3" dir="ltr">
                       {row.reference_number || '—'}
-                    </td>
-                    <td className="whitespace-nowrap p-3" dir="ltr">
-                      {date(row.transfer_date)}
                     </td>
                     {/* <td className="p-3">{row.representative_name || '—'}</td> */}
                     <td className="p-3">{row.performed_by_name || '—'}</td>

@@ -136,6 +136,17 @@ const columns: MasterfileColumn[] = [
   },
 
   {
+    key: 'salesSupervisor',
+    header: 'المشرف',
+    value: (row) => value(row.sales_supervisor_name_ar || row.sales_supervisor_name_en),
+  },
+  {
+    key: 'salesManager',
+    header: 'المدير',
+    value: (row) => value(row.sales_manager_name_ar || row.sales_manager_name_en),
+  },
+
+  {
     key: 'representative',
     header: 'مشارك',
     value: (row) =>
@@ -280,7 +291,7 @@ const toDateInputValue = (date: Date) => {
 };
 
 export default function MasterfileReport() {
-  const pageSize = 50;
+  const pageSize = 5;
   const today = new Date();
   const defaultDateRange = {
     startDate: toDateInputValue(new Date(today.getFullYear(), today.getMonth(), 1)),

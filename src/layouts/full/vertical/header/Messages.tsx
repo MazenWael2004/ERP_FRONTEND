@@ -26,6 +26,8 @@ const notificationTime = (value: string) => new Intl.DateTimeFormat('ar-EG', {
 const Messages = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
+  const [markingAll, setMarkingAll] = useState(false);
+  const [readError, setReadError] = useState('');
   const navigate = useNavigate();
   const loadNotifications = useCallback(async () => {
     if (!localStorage.getItem('access')) { setNotifications([]); return; }
@@ -64,6 +66,19 @@ const Messages = () => {
   }, []);
 
   const unreadCount = notifications.filter((notification) => !notification.is_read).length;
+  const markAllAsRead = async () => {
+    setMarkingAll(true);
+    setReadError('');
+    const visibleIds = new Set(notifications.map((item) => item.id));
+    try {
+      await api.patch('/notifications/read-all');
+      setNotifications((current) => current.map((item) => visibleIds.has(item.id) ? { ...item, is_read: true } : item));
+    } catch {
+      setReadError('تعذر تحديد الإشعارات كمقروءة.');
+    } finally {
+      setMarkingAll(false);
+    }
+  };
   const openNotification = async (notification: Notification) => {
     if (!notification.is_read) {
       try {
@@ -85,6 +100,7 @@ const Messages = () => {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-screen rounded-sm border border-ld py-5 sm:w-[360px]" dir="rtl">
           <div className="flex items-center justify-between px-5"><h3 className="mb-0 text-lg font-semibold text-ld">الإشعارات</h3><Badge color="primary">{unreadCount} جديد</Badge></div>
+          <div className="px-5 pt-3"><button type="button" onClick={() => void markAllAsRead()} disabled={markingAll} className="text-sm font-semibold text-primary disabled:opacity-50">{markingAll ? 'جارٍ التحديث...' : 'تحديد الكل كمقروء'}</button>{readError && <p role="alert" className="mt-1 text-xs text-destructive">{readError}</p>}</div>
           <SimpleBar className="mt-3 max-h-80">
             {notifications.length ? notifications.map((notification) => (
               <DropdownMenuItem className={`w-full cursor-pointer px-5 py-3 ${!notification.is_read ? 'bg-lightprimary/40' : 'bg-hover'}`} key={notification.id} onSelect={(event) => { event.preventDefault(); void openNotification(notification); }}>

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Check, ChevronsUpDown, Download, RefreshCw, ShieldCheck } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { Button } from 'src/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from 'src/components/ui/card';
 import { Input } from 'src/components/ui/input';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from 'src/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from 'src/components/ui/popover';
 import { fetchTicketHistoryAuditReport } from '../api/reportsService';
 
 const actionLabels: Record<string, string> = {
@@ -47,17 +49,40 @@ const auditTime = (value?: string) =>
 const name = (row: any, prefix = 'actor') =>
   row[`${prefix}_name_ar`] || row[`${prefix}_name_en`] || row[`${prefix}_username`] || '—';
 
+const defaultDates = () => {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+  const part = (type: string) => parts.find((item) => item.type === type)?.value || '';
+  const month = `${part('year')}-${part('month')}`;
+  return { startDate: `${month}-01`, endDate: `${month}-${part('day')}` };
+};
+
+function SearchableFilter({ value, options, placeholder, label, onChange }: { value: string; options: Array<{ value: string; label: string }>; placeholder: string; label: string; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const selected = options.find((option) => option.value === value);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild><Button type="button" variant="outline" role="combobox" aria-label={label} aria-expanded={open} className="w-full justify-between font-normal"><span className="truncate">{selected?.label || placeholder}</span><ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" /></Button></PopoverTrigger>
+      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" dir="rtl" align="start">
+        <Command><CommandInput placeholder={`ابحث في ${label}...`} /><CommandList><CommandEmpty>لا توجد نتائج.</CommandEmpty><CommandGroup>
+          {[{ value: '', label: placeholder }, ...options].map((option) => <CommandItem key={option.value || 'all'} value={`${option.label} ${option.value}`} onSelect={() => { onChange(option.value); setOpen(false); }}><Check className={`ml-2 h-4 w-4 ${value === option.value ? 'opacity-100' : 'opacity-0'}`} />{option.label}</CommandItem>)}
+        </CommandGroup></CommandList></Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 export default function TicketHistoryAuditReport() {
   const pageSize = 10;
   const [filters, setFilters] = useState({
-    startDate: '',
-    endDate: '',
+    ...defaultDates(),
     ticketNumber: '',
     actorId: '',
     actionCode: '',
     status: '',
   });
   const [data, setData] = useState<any>(null);
+  const [actors, setActors] = useState<Array<{ value: string; label: string }>>([]);
+  const [actionCodes, setActionCodes] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -67,6 +92,12 @@ export default function TicketHistoryAuditReport() {
     try {
       const result = await fetchTicketHistoryAuditReport({ ...filters, page: requestedPage, pageSize });
       setData(result);
+      setActors((previous) => {
+        const options = new Map(previous.map((option) => [option.value, option]));
+        (result?.actors || []).forEach((actor: any) => options.set(String(actor.id), { value: String(actor.id), label: actor.name_ar || actor.name_en || actor.username }));
+        return Array.from(options.values());
+      });
+      setActionCodes((previous) => Array.from(new Set([...previous, ...((result?.actionCodes || []) as string[])])));
       setPage(result?.pagination?.page || requestedPage);
     } catch (e: any) {
       setError(e?.response?.data?.message || 'تعذر تحميل تقرير تدقيق التذاكر.');
@@ -160,36 +191,14 @@ export default function TicketHistoryAuditReport() {
               placeholder="TKT-..."
             />
           </label>
-          <label className="grid gap-1 text-sm">
+          <div className="grid gap-1 text-sm">
             <span>المنفذ</span>
-            <select
-              className="h-10 rounded-md border bg-background px-3"
-              value={filters.actorId}
-              onChange={(e) => setFilters({ ...filters, actorId: e.target.value })}
-            >
-              <option value="">كل المستخدمين</option>
-              {(data?.actors || []).map((actor: any) => (
-                <option key={actor.id} value={actor.id}>
-                  {actor.name_ar || actor.name_en || actor.username}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="grid gap-1 text-sm">
+            <SearchableFilter label="المنفذ" placeholder="كل المستخدمين" value={filters.actorId} onChange={(actorId) => setFilters({ ...filters, actorId })} options={actors} />
+          </div>
+          <div className="grid gap-1 text-sm">
             <span>الإجراء</span>
-            <select
-              className="h-10 rounded-md border bg-background px-3"
-              value={filters.actionCode}
-              onChange={(e) => setFilters({ ...filters, actionCode: e.target.value })}
-            >
-              <option value="">كل الإجراءات</option>
-              {(data?.actionCodes || []).map((code: string) => (
-                <option key={code} value={code}>
-                  {actionLabels[code] || code}
-                </option>
-              ))}
-            </select>
-          </label>
+            <SearchableFilter label="الإجراء" placeholder="كل الإجراءات" value={filters.actionCode} onChange={(actionCode) => setFilters({ ...filters, actionCode })} options={actionCodes.map((code) => ({ value: code, label: actionLabels[code] || code }))} />
+          </div>
           <div className="flex items-end gap-2">
             <Button className="flex-1" onClick={() => void load(1)} disabled={loading}>
               <RefreshCw className={`ml-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />

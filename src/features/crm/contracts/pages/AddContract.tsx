@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import Swal from 'sweetalert2';
@@ -322,6 +323,7 @@ export default function AddCustomerContract() {
   const [activeStep, setActiveStep] = useState(1);
   const [participantOpen, setParticipantOpen] = useState(false);
   const nav = useNavigate();
+  const queryClient = useQueryClient();
   const location = useLocation();
   const workflowCustomerEdit = location.state?.workflowCustomerEdit === true;
   const workflowBillingEdit = location.state?.workflowBillingEdit === true;
@@ -332,6 +334,8 @@ export default function AddCustomerContract() {
   const [districts, setDistricts] = useState<EgyptAdministrativeDivision[]>([]);
   const [shiyakhas, setShiyakhas] = useState<EgyptAdministrativeDivision[]>([]);
   const [isGeographyLoading, setIsGeographyLoading] = useState(true);
+  const [isDistrictLoading, setIsDistrictLoading] = useState(false);
+  const [isShiyakhaLoading, setIsShiyakhaLoading] = useState(false);
   const [geographyError, setGeographyError] = useState('');
   const [geographyRefresh, setGeographyRefresh] = useState(0);
   const [availableServices, setAvailableServices] = useState<SellableService[]>([]);
@@ -348,6 +352,8 @@ export default function AddCustomerContract() {
   const [isBanksLoading, setIsBanksLoading] = useState(true);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
+  const [inactiveCustomers, setInactiveCustomers] = useState<any[]>([]);
+  const [inactiveContractsError, setInactiveContractsError] = useState('');
 
   useEffect(() => {
     const loadZones = async () => {
@@ -610,12 +616,15 @@ export default function AddCustomerContract() {
       window.clearTimeout(saveTimer);
       saveTimer = window.setTimeout(() => saveAddContractDraft(values as Record<string, any>, activeStep), 300);
     });
+    const saveOnPageHide = () => saveAddContractDraft(getValues(), activeStep);
+    window.addEventListener('pagehide', saveOnPageHide);
 
     return () => {
       window.clearTimeout(saveTimer);
+      window.removeEventListener('pagehide', saveOnPageHide);
       subscription.unsubscribe();
     };
-  }, [activeStep, watch, workflowEdit]);
+  }, [activeStep, getValues, watch, workflowEdit]);
 
   useEffect(() => {
     if (!workflowEdit) saveAddContractDraft(getValues(), activeStep);
@@ -722,6 +731,22 @@ export default function AddCustomerContract() {
 
   const customerMode = watch('customerMode');
   const customerId = watch('customerId');
+
+  useEffect(() => {
+    if (customerMode !== 'reactivate') return;
+    let cancelled = false;
+    setInactiveContractsError('');
+    api.get('/customers/inactive-contracts').then((response) => {
+      if (!Array.isArray(response.data?.data)) throw new Error('Invalid inactive contracts response');
+      if (!cancelled) setInactiveCustomers(response.data.data.map((row: any) => ({
+        ...row, id: String(row.id), code: String(row.customer_code || row.id), nameAr: row.customer_name_ar || '',
+        type: Number(row.customer_type_id) === 1 ? 'PHARMACEUTICAL' : 'COMMERCIAL',
+        structure: row.customer_structure || '', licenseNumber: row.license_number || '',
+        taxNumber: row.tax_number || '', registrationNumber: row.registration_number || '',
+      })));
+    }).catch(() => { if (!cancelled) { setInactiveCustomers([]); setInactiveContractsError('تعذر تحميل العقود غير النشطة. تحقق من الصلاحيات والاتصال.'); } });
+    return () => { cancelled = true; };
+  }, [customerMode]);
 
   useEffect(() => {
     if (customerMode === 'new') {
@@ -907,99 +932,53 @@ export default function AddCustomerContract() {
     );
   };
   useEffect(() => {
-    let isActive = true;
-    const abortController = new AbortController();
-
-    const loadDivisions = async () => {
-      const fetchDivisions = async (url: string) => {
-        const response = await api.get(url, { signal: abortController.signal });
-        const divisions = response.data?.data;
-
-        if (!Array.isArray(divisions)) {
-          throw new Error('Invalid geography response.');
-        }
-
-        return divisions as EgyptAdministrativeDivision[];
-      };
-
-      // Workflow edits and restored browser drafts can already contain a full
-      // address. Fetch every level so the selected values remain available in
-      // their dependent dropdowns after a refresh.
-      if (workflowEdit || (governorateId && districtId)) {
-        setIsGeographyLoading(true);
-        setGeographyError('');
-
-        try {
-          const [loadedGovernorates, loadedDistricts, loadedShiyakhas] = await Promise.all([
-            fetchDivisions('/geography/governorates'),
-            governorateId
-              ? fetchDivisions(`/geography/${governorateId}/children`)
-              : Promise.resolve([]),
-            districtId ? fetchDivisions(`/geography/${districtId}/children`) : Promise.resolve([]),
-          ]);
-
-          if (isActive) {
-            setGovernorates(loadedGovernorates);
-            setDistricts(loadedDistricts);
-            setShiyakhas(loadedShiyakhas);
-          }
-        } catch (error) {
-          if (!abortController.signal.aborted && isActive) {
-            setGeographyError('تعذر تحميل التقسيمات الجغرافية. تحقق من الاتصال ثم أعد المحاولة.');
-          }
-        } finally {
-          if (isActive) {
-            setIsGeographyLoading(false);
-          }
-        }
-        return;
-      }
-
-      const request = districtId
-        ? { url: `/geography/${districtId}/children`, setDivisions: setShiyakhas }
-        : governorateId
-          ? { url: `/geography/${governorateId}/children`, setDivisions: setDistricts }
-          : { url: '/geography/governorates', setDivisions: setGovernorates };
-
+    const controller = new AbortController();
+    const load = async () => {
       setIsGeographyLoading(true);
       setGeographyError('');
-
       try {
-        const response = await api.get(request.url, { signal: abortController.signal });
-        const divisions = response.data?.data;
-
-        if (!Array.isArray(divisions)) {
-          throw new Error('Invalid geography response.');
-        }
-
-        if (isActive) {
-          request.setDivisions(divisions as EgyptAdministrativeDivision[]);
-        }
-      } catch (error) {
-        if (!abortController.signal.aborted && isActive) {
-          setGeographyError('تعذر تحميل التقسيمات الجغرافية. تحقق من الاتصال ثم أعد المحاولة.');
-        }
+        const response = await api.get('/geography/governorates', { signal: controller.signal, timeout: 15000 });
+        if (!Array.isArray(response.data?.data)) throw new Error('Invalid geography response');
+        if (!controller.signal.aborted) setGovernorates(response.data.data);
+      } catch {
+        if (!controller.signal.aborted) setGeographyError('تعذر تحميل المحافظات. تحقق من الاتصال ثم أعد المحاولة.');
       } finally {
-        if (isActive) {
-          setIsGeographyLoading(false);
-        }
+        if (!controller.signal.aborted) setIsGeographyLoading(false);
       }
     };
+    void load();
+    return () => controller.abort();
+  }, [geographyRefresh]);
 
-    if (!governorateId) {
-      setDistricts([]);
-      setShiyakhas([]);
-    } else if (!districtId) {
-      setShiyakhas([]);
-    }
+  useEffect(() => {
+    const controller = new AbortController();
+    setDistricts([]);
+    if (!governorateId) { setIsDistrictLoading(false); return () => controller.abort(); }
+    setIsDistrictLoading(true);
+    api.get(`/geography/${governorateId}/children`, { signal: controller.signal, timeout: 15000 })
+      .then((response) => {
+        if (!Array.isArray(response.data?.data)) throw new Error('Invalid geography response');
+        if (!controller.signal.aborted) setDistricts(response.data.data);
+      })
+      .catch(() => { if (!controller.signal.aborted) setGeographyError('تعذر تحميل المراكز والأقسام. أعد المحاولة.'); })
+      .finally(() => { if (!controller.signal.aborted) setIsDistrictLoading(false); });
+    return () => controller.abort();
+  }, [governorateId, geographyRefresh]);
 
-    void loadDivisions();
-
-    return () => {
-      isActive = false;
-      abortController.abort();
-    };
-  }, [districtId, geographyRefresh, governorateId, workflowEdit]);
+  useEffect(() => {
+    const controller = new AbortController();
+    setShiyakhas([]);
+    if (!districtId) { setIsShiyakhaLoading(false); return () => controller.abort(); }
+    setIsShiyakhaLoading(true);
+    api.get(`/geography/${districtId}/children`, { signal: controller.signal, timeout: 15000 })
+      .then((response) => {
+        if (!Array.isArray(response.data?.data)) throw new Error('Invalid geography response');
+        if (!controller.signal.aborted) setShiyakhas(response.data.data);
+      })
+      .catch(() => { if (!controller.signal.aborted) setGeographyError('تعذر تحميل الشياخات. أعد المحاولة.'); })
+      .finally(() => { if (!controller.signal.aborted) setIsShiyakhaLoading(false); });
+    return () => controller.abort();
+  }, [districtId, geographyRefresh]);
 
   useEffect(() => {
     if (!governorateId || !zoneId || zones.length === 0) {
@@ -1129,42 +1108,6 @@ export default function AddCustomerContract() {
      STATIC DATA
   ========================================================= */
 
-  const inactiveCustomers = [
-    {
-      id: 'CUST-0012',
-      nameAr: 'صيدلية الحياة',
-      nameEn: 'Al Hayat Pharmacy',
-      code: 'PH-0012',
-      type: 'PHARMACEUTICAL',
-      structure: 'CHAIN',
-      licenseNumber: 'LIC-45879',
-      taxNumber: '302-112-456',
-      registrationNumber: 'REG-78210',
-    },
-    {
-      id: 'CUST-0024',
-      nameAr: 'صيدليات الشفاء',
-      nameEn: 'El Shefaa Pharmacies',
-      code: 'PH-0024',
-      type: 'PHARMACEUTICAL',
-      structure: 'CHAIN',
-      licenseNumber: 'LIC-88431',
-      taxNumber: '308-551-912',
-      registrationNumber: 'REG-11982',
-    },
-    {
-      id: 'CUST-0031',
-      nameAr: 'مركز النخبة التجاري',
-      nameEn: 'Elite Commercial Center',
-      code: 'CM-0031',
-      type: 'COMMERCIAL',
-      structure: 'SINGLE',
-      licenseNumber: 'LIC-91123',
-      taxNumber: '312-721-881',
-      registrationNumber: 'REG-66220',
-    },
-  ];
-
   const inactiveCustomersForSelectedType = inactiveCustomers.filter((customer) =>
     customerTypeId === 1
       ? customer.type === 'PHARMACEUTICAL'
@@ -1265,6 +1208,15 @@ export default function AddCustomerContract() {
     requiresSelectedMonths: false,
     autoSelectConsecutive: false,
   };
+
+  useEffect(() => {
+    register('selectedMonths', {
+      validate: (value) =>
+        !currentContractTypeRule.requiresSelectedMonths ||
+        (Array.isArray(value) && value.length > 0) ||
+        'اختر شهرًا واحدًا على الأقل للاستفادة من العرض',
+    });
+  }, [register, currentContractTypeRule.requiresSelectedMonths]);
 
   const visibleMonthOptions = useMemo(() => {
     if (!contractType) {
@@ -1417,13 +1369,13 @@ export default function AddCustomerContract() {
   const subscriptionFeeAfterDiscount = subscriptionPriceAfterDiscount;
 
   useEffect(() => {
-    if (!hasManuallyEditedInitialPayments.current && initialPayments.length === 1) {
+    if (!workflowBillingEdit && !hasManuallyEditedInitialPayments.current && initialPayments.length === 1) {
       setValue('initialPayments.0.amount', totalContractValue, {
         shouldDirty: false,
         shouldValidate: false,
       });
     }
-  }, [initialPayments.length, setValue, totalContractValue]);
+  }, [initialPayments.length, setValue, totalContractValue, workflowBillingEdit]);
 
   const remainingAmount = Math.max(totalContractValue - paymentAmount, 0);
 
@@ -1565,7 +1517,7 @@ export default function AddCustomerContract() {
      REACTIVATE CUSTOMER
   ========================================================= */
 
-  const handleInactiveCustomer = (selectedId: string) => {
+  const handleInactiveCustomer = async (selectedId: string) => {
     const customer = inactiveCustomers.find((item) => item.id === selectedId);
 
     if (!customer) {
@@ -1612,6 +1564,47 @@ export default function AddCustomerContract() {
       shouldDirty: true,
       shouldValidate: true,
     });
+    try {
+      const response = await api.get(`/customers/inactive-contracts/${selectedId}`);
+      if (String(getValues('customerId')) !== selectedId) return;
+      const detail = response.data?.data;
+      const contract = detail?.contract;
+      if (!contract || !Array.isArray(detail.contacts) || !Array.isArray(detail.documents)) throw new Error('Invalid response');
+      const selectedGov = governorates.find((entry: any) => String(entry.id) === String(contract.governorate_source_id));
+      const landlineCode = getLandlineTelephoneCode(selectedGov?.nameAr || '')?.code || '';
+      const contacts = detail.contacts.map((contact: any) => ({
+        contactId: contact.id,
+        type: contact.contact_type,
+        nameEn: contact.name_en || '',
+        nameAr: contact.name_ar || '',
+        nationalId: contact.national_id || '',
+        email: contact.email || '',
+        phones: (contact.phones || []).map((phone: any) => {
+          const number = String(phone.phone_number || '');
+          return { phoneId: phone.id, type: phone.phone_type, number: phone.phone_type === 'هاتف أرضي' && landlineCode && number.startsWith(landlineCode) ? number.slice(landlineCode.length) : number };
+        }),
+      }));
+      setValue('commercialActivityId', contract.commercial_activity_id || '');
+      setValue('parentCustomerId', contract.parent_customer_id || '');
+      setValue('taxRegistrationType', contract.tax_registration_type || 'TAX_NUMBER');
+      setValue('taxExemptionNationalId', contract.tax_exemption_national_id || '');
+      setValue('taxExemptionComment', contract.tax_exemption_comment || '');
+      setValue('zoneId', contract.zone_id || '');
+      setValue('address', {
+        governorateId: contract.governorate_source_id || '', districtId: contract.district_source_id || '', shiyakhaId: contract.shiyakha_source_id || '',
+        street: contract.street || '', buildingNumber: contract.building_number || '', glnCode: contract.gln_code || '',
+        googleMapsUrl: contract.google_maps_url || '', latitude: contract.latitude ?? '', longitude: contract.longitude ?? '',
+      });
+      if (contacts.length) setValue('contacts', contacts);
+      replaceDocuments(detail.documents.map((document: any) => ({
+        documentId: document.id, existing: true, name: document.file_name || 'مستند', type: document.type || 'ملف', filePath: document.file_path,
+      })));
+    } catch {
+      if (String(getValues('customerId')) === selectedId) {
+        setValue('customerId', '');
+        void Swal.fire({ icon: 'error', title: 'تعذر تحميل بيانات العقد', text: 'تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.' });
+      }
+    }
   };
 
   /* =========================================================
@@ -1835,41 +1828,12 @@ export default function AddCustomerContract() {
       'mainSubscriptionServiceId',
       'contractType',
       'selectedMonths',
-      'initialPayments',
       'installationDate',
       'nextDueDate',
     ];
-    const paymentFields = initialPayments.flatMap((payment: any, index: number) => {
-      const prefix = `initialPayments.${index}`;
-      const method = paymentMethods.find(
-        (item) => Number(item.id) === Number(payment?.paymentMethodId),
-      );
-      const code = String(method?.code || '')
-        .toUpperCase()
-        .replace(/_/g, '');
-      const fields = [`${prefix}.amount`, `${prefix}.paymentMethodId`];
-      fields.push(`${prefix}.paymentDetails.receiptNumber`);
-      if (code === 'BANKTRANSFER')
-        fields.push(
-          `${prefix}.paymentDetails.transferDate`,
-          `${prefix}.paymentDetails.bankId`,
-          `${prefix}.paymentDetails.referenceNumber`,
-        );
-      if (code === 'CHEQUE')
-        fields.push(
-          `${prefix}.paymentDetails.bankId`,
-          `${prefix}.paymentDetails.chequeNumber`,
-          `${prefix}.paymentDetails.chequeDueDate`,
-        );
-      if (code === 'INSTAPAY' || code === 'PAYSKY')
-        fields.push(
-          `${prefix}.paymentDetails.referenceNumber`,
-          `${prefix}.paymentDetails.transactionDate`,
-        );
-      return fields;
-    });
-    const valid = await trigger([...subscriptionFields, ...paymentFields] as any);
-    if (!valid || paymentAmount <= 0 || paymentAmount > totalContractValue + 0.01) {
+    const valid = await trigger(subscriptionFields as any);
+    if (!valid) {
+      await Swal.fire({ icon: 'warning', title: 'تحقق من بيانات العقد والاشتراك', text: 'يرجى مراجعة الحقول الموضحة قبل الانتقال للخطوة التالية.' });
       scrollToFirstValidationError();
       return;
     }
@@ -2039,6 +2003,7 @@ export default function AddCustomerContract() {
           landlinePhone: landlineSubscriber ? `${landlineCode}${landlineSubscriber}` : '',
         },
       });
+      await queryClient.invalidateQueries({ queryKey: ['contract-workflow'] });
       await saveWorkflowDocuments();
       await Swal.fire({ icon: 'success', title: 'تم حفظ بيانات العميل' });
       nav('/contract-follow-up');
@@ -2100,6 +2065,14 @@ export default function AddCustomerContract() {
       await saveWorkflowCustomer();
       return;
     }
+    if (activeStep === 3 && !isAdvancingToAddOnsRef.current && (paymentAmount <= 0 || paymentAmount > totalContractValue + 0.01)) {
+      await Swal.fire({
+        icon: 'warning',
+        title: 'تحقق من مبلغ التحصيل',
+        text: 'يجب أن يكون مبلغ التحصيل أكبر من صفر وألا يتجاوز إجمالي العقد.',
+      });
+      return;
+    }
     if (workflowBillingEdit) {
       if (activeStep !== 3 || isAdvancingToAddOnsRef.current) {
         if (activeStep !== 3) goToAddOnsStep();
@@ -2114,6 +2087,15 @@ export default function AddCustomerContract() {
       if (activeStep !== 3) {
         goToAddOnsStep();
       }
+      return;
+    }
+
+    if (data.customerMode === 'reactivate') {
+      await Swal.fire({
+        icon: 'info',
+        title: 'إعادة التفعيل غير متاحة بعد',
+        text: 'عرض العقود غير النشطة متاح، لكن حفظ عقد جديد للعميل نفسه لم يُفعّل بعد.',
+      });
       return;
     }
 
@@ -2168,6 +2150,7 @@ export default function AddCustomerContract() {
 
     const payload: Record<string, any> = {
       customerNameAr: data.customerNameAr,
+      establishmentStatus: data.customerMode === 'reactivate' ? 'REACTIVATED' : 'NEW',
       customerTypeId: data.customerTypeId,
       commercialActivityId:
         Number(data.customerTypeId) === 2 ? Number(data.commercialActivityId) : null,
@@ -2440,16 +2423,6 @@ export default function AddCustomerContract() {
             {...register('customerId', {
               validate: (value) =>
                 customerMode !== 'reactivate' || value || 'يجب اختيار العميل غير النشط',
-            })}
-          />
-
-          <input
-            type="hidden"
-            {...register('selectedMonths', {
-              validate: (value) =>
-                !currentContractTypeRule.requiresSelectedMonths ||
-                (Array.isArray(value) && value.length > 0) ||
-                'اختر شهرًا واحدًا على الأقل للاستفادة من العرض',
             })}
           />
 
@@ -2765,7 +2738,7 @@ export default function AddCustomerContract() {
                     >
                       <div className="flex items-start justify-between">
                         <div>
-                          <div className="text-sm font-bold">{text('إعادة تفعيل عميل غير نشط', 'Reactivate inactive customer')}</div>
+                          <div className="text-sm font-bold">{text('إعادة تفعيل عقد غير نشط', 'Reactivate inactive contract')}</div>
 
                           <p className="mt-2 text-xs leading-5 text-muted-foreground">
                             {text('اختيار عميل سابق وإعادة تفعيل العقد مع إمكانية تعديل بياناته.', 'Select a previous customer and reactivate the contract, with the option to edit their details.')}
@@ -2791,7 +2764,9 @@ export default function AddCustomerContract() {
 
                   {customerMode === 'reactivate' && (
                     <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30">
-                      <Label>{text('اختر العميل غير النشط', 'Select inactive customer')}</Label>
+                      <Label>{text('اختر عقداً غير نشط', 'Select an inactive contract')}</Label>
+                      <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">{text('يمكن عرض العقد، لكن حفظ إعادة التفعيل غير متاح بعد.', 'You can select a contract, but saving reactivation is not available yet.')}</p>
+                      {inactiveContractsError && <p role="alert" className="mt-2 text-sm text-destructive">{inactiveContractsError}</p>}
 
                       <div>
                         {' '}
@@ -3484,7 +3459,7 @@ export default function AddCustomerContract() {
                                 shouldValidate: true,
                               });
                             }}
-                            disabled={isGeographyLoading || Boolean(geographyError)}
+                            disabled={isGeographyLoading || governorates.length === 0}
                             error={Boolean(errors.address?.governorateId)}
                             placeholder={
                               isGeographyLoading ? 'جارٍ تحميل المحافظات...' : 'اختر المحافظة'
@@ -3569,7 +3544,7 @@ export default function AddCustomerContract() {
                               });
                             }}
                             disabled={
-                              !governorateId || isGeographyLoading || Boolean(geographyError)
+                              !governorateId || isDistrictLoading || districts.length === 0
                             }
                             error={Boolean(errors.address?.districtId)}
                             placeholder={
@@ -3612,8 +3587,7 @@ export default function AddCustomerContract() {
                             }}
                             disabled={
                               !districtId ||
-                              isGeographyLoading ||
-                              Boolean(geographyError) ||
+                              isShiyakhaLoading ||
                               shiyakhas.length === 0
                             }
                             error={Boolean(errors.address?.shiyakhaId)}
@@ -4281,7 +4255,7 @@ export default function AddCustomerContract() {
                                           : 'text-muted-foreground'
                                       }
                                     >
-                                      {selectedParticipant?.name || 'اختر المشارك'}
+                                      {selectedParticipant?.nameAr || selectedParticipant?.name || 'اختر المشارك'}
                                     </span>
                                   </div>
 
@@ -4316,7 +4290,7 @@ export default function AddCustomerContract() {
                                           <UserRound className="mr-2 h-4 w-4 text-muted-foreground" />
 
                                           <span>
-                                            {user.nameAr} — {user.name}
+                                            {user.nameAr || user.name}
                                           </span>
 
                                           <Check
@@ -4397,16 +4371,19 @@ export default function AddCustomerContract() {
 
                           <Input
                             type="date"
-                            min={installationDateMin}
+                            min={workflowBillingEdit ? undefined : installationDateMin}
                             {...register('installationDate', {
                               validate: (value) =>
                                 !value ||
+                                (workflowBillingEdit && value === String(workflowContract?.installation_date || '').slice(0, 10)) ||
                                 value >= installationDateMin ||
                                 'لا يمكن أن يكون تاريخ التركيب في الماضي',
                             })}
+                            aria-invalid={Boolean(errors.installationDate)}
                             className="h-11 rounded-xl pr-10"
                           />
                         </div>
+                        {errors.installationDate && <ErrorText>{errors.installationDate.message}</ErrorText>}
                       </div>
                     </CardContent>
                   </Card>

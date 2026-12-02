@@ -1,5 +1,4 @@
 import Messages from './Messages';
-import Profile from './Profile';
 
 const MobileHeaderItems = () => {
   return (
@@ -8,7 +7,6 @@ const MobileHeaderItems = () => {
         <div className="flex justify-center items-center">
           <Messages />
 
-          <Profile />
         </div>
       </div>
     </nav>

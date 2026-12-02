@@ -2,7 +2,7 @@ import axios from "axios";
 import type { WorkspaceApp } from 'src/features/launcher/appNavigation';
 
 export const api = axios.create({
-  baseURL: "http://localhost:3000/api/v1",
+  baseURL: "http://172.16.0.120:3000/api/v1",
 });
 
 

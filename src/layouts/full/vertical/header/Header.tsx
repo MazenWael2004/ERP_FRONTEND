@@ -2,7 +2,6 @@ import { useState, useEffect, useEffectEvent } from 'react';
 import { Icon } from '@iconify/react';
 import Messages from './Messages';
 import FullLogo from '../../shared/logo/FullLogo';
-import Profile from './Profile';
 import SidebarLayout from '../sidebar/Sidebar';
 import { useTheme } from 'src/components/provider/theme-provider';
 
@@ -123,8 +122,6 @@ const Header = () => {
               {/* Messages Dropdown */}
               <Messages />
 
-              {/* Profile Dropdown */}
-              <Profile />
             </div>
           </div>
           {/* Mobile Toggle Icon */}
@@ -158,7 +155,6 @@ const Header = () => {
                   </div>
                 )}
                 <Messages />
-                <Profile />
               </div>
             </div>
           </span>

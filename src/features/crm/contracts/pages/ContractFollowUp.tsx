@@ -37,13 +37,6 @@ import {
 import { Input } from 'src/components/ui/input';
 import { Label } from 'src/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from 'src/components/ui/popover';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from 'src/components/ui/select';
 import { Textarea } from 'src/components/ui/textarea';
 import { cn } from 'src/lib/utils';
 import { useAuth } from 'src/features/auth/hooks/useAuth';
@@ -108,7 +101,7 @@ const actionButtonClass = (action: string) =>
     ACTIVATE: 'bg-teal-600 text-white hover:bg-teal-700',
     RETURN_TO_MANAGER: 'bg-rose-600 text-white hover:bg-rose-700',
   })[action] || 'bg-primary text-primary-foreground hover:bg-primary/90';
-const pageSizeOptions = [10, 25, 50];
+const pageSize = 5;
 const money = (value: any) =>
   new Intl.NumberFormat('ar-EG', {
     style: 'currency',
@@ -330,6 +323,8 @@ const columns: any[] = [
   { header: 'تاريخ التركيب المخطط', value: (c: any) => date(c.installation_date) },
   { header: 'تاريخ تعيين مدير الدعم الفني', value: (c: any) => date(c.technician_assigned_at) },
   { header: 'تاريخ التركيب الفعلي', value: (c: any) => date(c.actual_installation_date) },
+  { header: 'خط عرض موقع التركيب', value: (c: any) => text(c.installation_latitude), cellClassName: 'whitespace-nowrap tabular-nums' },
+  { header: 'خط طول موقع التركيب', value: (c: any) => text(c.installation_longitude), cellClassName: 'whitespace-nowrap tabular-nums' },
   { header: 'تاريخ إصدار كود التفعيل', value: (c: any) => date(c.activation_code_issued_at) },
   { header: 'تاريخ التفعيل', value: (c: any) => date(c.activated_at) },
 
@@ -544,7 +539,6 @@ export default function ContractFollowUp() {
   const [dateRange, setDateRange] = useState(currentMonthDateRange);
   const [appliedDateRange, setAppliedDateRange] = useState(currentMonthDateRange);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
   const [busyId, setBusyId] = useState<any>(null);
   const [openHistory, setOpenHistory] = useState<any>(null);
   const [history, setHistory] = useState<any>({});
@@ -868,9 +862,9 @@ export default function ContractFollowUp() {
       if (!matchesStatus || !matchesZone || !matchesSalesResponsible) return false;
       if (!normalizedSearch) return true;
 
-      return String(contract.id ?? '')
-        .toLocaleLowerCase()
-        .includes(normalizedSearch);
+      return [contract.id, contract.customer_code].some((code) =>
+        String(code ?? '').toLocaleLowerCase().includes(normalizedSearch),
+      );
     });
   }, [contracts, search, workflowStatus, zoneId, salesResponsibleId]);
   const totalPages = Math.max(1, Math.ceil(filteredContracts.length / pageSize));
@@ -945,6 +939,9 @@ export default function ContractFollowUp() {
               الكول سنتر ← التفعيل
             </p>
           </div>
+          {Array.isArray(user?.roles) && user.roles.some((role: { code?: string }) => ['CALL_CENTER', 'SYSTEM_ADMIN'].includes(role.code || '')) && (
+            <Button variant="outline" onClick={() => navigate('/contract-target-assignment')}>تعيين العقود للمندوبين</Button>
+          )}
           <Button variant="outline" onClick={() => void refreshContracts()} disabled={loading}>
             <RefreshCw className={`ml-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             تحديث
@@ -1146,25 +1143,6 @@ export default function ContractFollowUp() {
                     {filteredContracts.length.toLocaleString('ar-EG')} عقد
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-muted-foreground">عدد الصفوف:</span>
-                    <Select
-                      value={String(pageSize)}
-                      onValueChange={(value) => {
-                        setPageSize(Number(value));
-                        setPage(1);
-                      }}
-                    >
-                      <SelectTrigger className="h-8 w-20">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {pageSizeOptions.map((option) => (
-                          <SelectItem key={option} value={String(option)}>
-                            {option}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
                     <Button
                       size="sm"
                       variant="outline"

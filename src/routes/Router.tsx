@@ -21,6 +21,8 @@ import EditJob from 'src/features/jobs/pages/EditJob';
 import Unauthorized from 'src/shared/pages/Unauthorized';
 import ViewJobs from '../features/jobs/pages/ViewJobs';
 import AdditionalServiceRequestPage from 'src/features/crm/requests/pages/AdditionalServiceRequestPage';
+import HardwareRequestPage from 'src/features/crm/requests/pages/HardwareRequestPage';
+import HardwareFollowUpPage from 'src/features/crm/requests/pages/HardwareFollowUpPage';
 import AdditionalServiceApprovalsPage from 'src/features/crm/requests/pages/AdditionalServiceApprovalsPage';
 import ViewEmployees from '../features/employees/pages/ViewEmployees';
 import ViewCustomers from '../features/customers/pages/ViewCustomers';
@@ -49,6 +51,8 @@ import ContractContactsReport from 'src/features/crm/reports/pages/ContractConta
 import TicketWorkflowSearchablePage from 'src/features/crm/tickets/pages/TicketWorkflowSearchablePage';
 import CreateTicketWithAttachmentsPage from 'src/features/crm/tickets/pages/CreateTicketWithAttachmentsPage';
 import AddTargetPlan from 'src/features/crm/targets/pages/AddTargetPlan';
+import TargetAssignments from 'src/features/crm/contracts/pages/TargetAssignments';
+import AssignedContracts from 'src/features/crm/targets/pages/AssignedContracts';
 import OutstandingMonthlySubscriptions from 'src/features/crm/collections/pages/OutstandingMonthlySubscriptions';
 import ToDoList from 'src/features/crm/tasks/pages/ToDoList';
 import TaskDetails from 'src/features/crm/tasks/pages/TaskDetails';
@@ -64,6 +68,8 @@ import ContractTypesManagementPage from 'src/features/contract-types/pages/Contr
 import TopManagementDashboard from 'src/features/crm/dashboard/pages/TopManagementDashboard';
 import FieldVisitsReport from 'src/features/crm/reports/pages/FieldVisitsReport';
 import SubscriptionSettingsPage from 'src/features/administration/subscription-settings/pages/SubscriptionSettingsPage';
+import HardwareManagementPage from 'src/features/administration/hardware/pages/HardwareManagementPage';
+import SubscriptionManagementPage from 'src/features/administration/subscriptions/pages/SubscriptionManagementPage';
 /* ***Layouts**** */
 const FullLayout = Loadable(lazy(() => import('../layouts/full/FullLayout')));
 const BlankLayout = Loadable(lazy(() => import('../layouts/blank/BlankLayout')));
@@ -159,6 +165,22 @@ const Router = [
         element: (
           <ProtectedRoute route="/contract-types" action_code="READ">
             <ContractTypesManagementPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'subscription-management',
+        element: (
+          <ProtectedRoute route="/subscription-management" action_code="READ">
+            <SubscriptionManagementPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'hardware-management',
+        element: (
+          <ProtectedRoute route="/hardware-management" action_code="READ">
+            <HardwareManagementPage />
           </ProtectedRoute>
         ),
       },
@@ -307,7 +329,23 @@ const Router = [
         path: '/add-new-request',
         element: (
           <ProtectedRoute route="/add-new-request" action_code="READ">
-            <AdditionalServiceRequestPage />
+            <AdditionalServiceRequestPage key="services" />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/hardware-request',
+        element: (
+          <ProtectedRoute route="/hardware-request" action_code="READ">
+            <HardwareRequestPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/hardware-follow-up',
+        element: (
+          <ProtectedRoute route="/hardware-follow-up" action_code="READ">
+            <HardwareFollowUpPage />
           </ProtectedRoute>
         ),
       },
@@ -351,6 +389,10 @@ const Router = [
         <ContractFollowUp />
         </ProtectedRoute>
         )
+      },
+      {
+        path: '/contract-target-assignment',
+        element: <ProtectedRoute route="/contract-follow-up" action_code="READ"><TargetAssignments /></ProtectedRoute>,
       },
       {
         path: '/field-visits-report',
@@ -409,11 +451,11 @@ const Router = [
       },
       {
         path: '/create-ticket',
-        element: <ProtectedRoute route="/create-ticket" action_code="CREATE"><CreateTicketWithAttachmentsPage /></ProtectedRoute>,
+        element: <ProtectedRoute route="/create-ticket" action_code="READ"><CreateTicketWithAttachmentsPage /></ProtectedRoute>,
       },
       {
         path:'/targets',
-        element: <Navigate to="/collect-subscriptions" replace />,
+        element: <ProtectedRoute route="/collect-subscriptions" action_code="READ"><AssignedContracts /></ProtectedRoute>,
       }
     ],
   },

@@ -19,18 +19,25 @@ export default function AuthProvider({ children }: Props) {
     return savedUser ? JSON.parse(savedUser) : null;
   });
 
-  const [permissions, setPermissions] = useState<any[]>([]);
+  const [permissions, setPermissions] = useState<any[]>(() => {
+    const savedPermissions = localStorage.getItem("permissions");
+
+    try {
+      return savedPermissions ? JSON.parse(savedPermissions) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const [token, setToken] = useState<string | null>(() => {
     return localStorage.getItem("access");
   });
 
-  const login = (user: loggedUser, token: string) => {
+  const login = (user: loggedUser, token: string, newPermissions: any[] = []) => {
     queryClient.clear();
     setUser(user);
-
     setToken(token);
-    console.log(user);
+    setPermissions(newPermissions);
 
   };
 

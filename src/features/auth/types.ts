@@ -4,6 +4,7 @@ export interface LoginFormRequest { // to define the shape of  loginData sent by
 }
 
 export interface LoginFormResponse {
+  permissions: any[];
   message: string;
   token: string;
   data: {

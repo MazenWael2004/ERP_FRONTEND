@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Landmark, RefreshCw, RotateCcw } from 'lucide-react';
+import Select from 'react-select';
 import { api } from 'src/shared/api/axios';
 import { Button } from 'src/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from 'src/components/ui/card';
@@ -21,6 +22,8 @@ export default function ContractRefundsPage() {
     [loading, setLoading] = useState(true),
     [selected, setSelected] = useState<any>(null),
     [method, setMethod] = useState<'CASH' | 'BANK_TRANSFER'>('CASH'),
+    [banks, setBanks] = useState<any[]>([]),
+    [bankId, setBankId] = useState(''),
     [reference, setReference] = useState(''),
     [reason, setReason] = useState(''),
     [busy, setBusy] = useState(false),
@@ -38,12 +41,18 @@ export default function ContractRefundsPage() {
   };
   useEffect(() => {
     void load();
+    api.get('/banks').then((response) => setBanks(response.data?.data || []))
+      .catch(() => setError('تعذر تحميل قائمة البنوك.'));
   }, []);
   const total = useMemo(() => rows.reduce((s, r) => s + Number(r.amount || 0), 0), [rows]);
   const refund = async () => {
     if (!selected) return;
     if (!reason.trim()) {
       setError('سبب رد المبلغ مطلوب.');
+      return;
+    }
+    if (method === 'BANK_TRANSFER' && !bankId) {
+      setError('يرجى اختيار البنك.');
       return;
     }
     if (method === 'BANK_TRANSFER' && !reference.trim()) {
@@ -54,11 +63,13 @@ export default function ContractRefundsPage() {
     try {
       await api.post(`/contract-refunds/${selected.collection_id}/refund`, {
         method,
+        bankId: method === 'BANK_TRANSFER' ? Number(bankId) : undefined,
         reference: reference.trim() || undefined,
         reason: reason.trim(),
       });
       setSelected(null);
       setReference('');
+      setBankId('');
       setReason('');
       await load();
     } catch (e: any) {
@@ -186,13 +197,25 @@ export default function ContractRefundsPage() {
               تحويل بنكي
             </Button>
           </div>
-          {method === 'BANK_TRANSFER' && (
+          {method === 'BANK_TRANSFER' && (<>
+            <label className="grid gap-1 text-sm">البنك (مطلوب)
+              <Select
+                isRtl
+                isSearchable
+                placeholder="ابحث عن البنك"
+                noOptionsMessage={() => 'لا توجد بنوك مطابقة'}
+                options={banks.map((bank) => ({ value: String(bank.id), label: bank.name_ar || bank.name_en }))}
+                value={banks.filter((bank) => String(bank.id) === bankId).map((bank) => ({ value: String(bank.id), label: bank.name_ar || bank.name_en }))[0] || null}
+                onChange={(option) => setBankId(option?.value || '')}
+                className="text-black"
+              />
+            </label>
             <Input
               value={reference}
               onChange={(e) => setReference(e.target.value)}
               placeholder="الرقم المرجعي للتحويل (مطلوب)"
             />
-          )}
+          </>)}
           <Textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}

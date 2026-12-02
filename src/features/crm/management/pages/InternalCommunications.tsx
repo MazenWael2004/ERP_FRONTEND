@@ -20,14 +20,23 @@ type Meeting = {
   location?: string | null;
   meeting_url?: string | null;
 };
-const date = (v?: string | null) =>
-  v
-    ? new Intl.DateTimeFormat('ar-EG', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
+const date = (v?: string | null) => {
+  if (!v) return '—';
+  const value = new Date(v);
+  const formattedDate = new Intl.DateTimeFormat('en-GB', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
         timeZone: 'Africa/Cairo',
-      }).format(new Date(v))
-    : '—';
+      }).format(value);
+  const formattedTime = new Intl.DateTimeFormat('ar-EG', {
+        hour: 'numeric',
+        minute: '2-digit',
+        numberingSystem: 'latn',
+        timeZone: 'Africa/Cairo',
+      }).format(value);
+  return <><bdi dir="ltr">{formattedDate}</bdi>{' '}{formattedTime}</>;
+};
 export default function InternalCommunications() {
   const auth = useContext(AuthContext),
     canManage = !!auth?.hasPermission('/announcements', 'CREATE');
@@ -240,7 +249,7 @@ export default function InternalCommunications() {
           لا توجد بيانات للعرض.
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="w-full space-y-4">
           {tab === 'a'
             ? (rows as Announcement[]).map((x) => (
                 <article
@@ -265,7 +274,7 @@ export default function InternalCommunications() {
                   </p>
                   <div className="mt-5 flex justify-between border-t pt-3 text-xs text-muted-foreground">
                     <span>{x.created_by_name}</span>
-                    <span>{date(x.published_at)}</span>
+                    <span>تاريخ النشر: {date(x.published_at)}</span>
                   </div>
                   {!x.is_read && (
                     <div className="mt-3 flex items-center gap-1 text-xs font-bold text-primary">
@@ -290,9 +299,14 @@ export default function InternalCommunications() {
                   <div className="mt-4 space-y-2 border-t pt-3 text-sm text-muted-foreground">
                     <div className="flex items-center gap-2">
                       <CalendarDays size={16} />
-                      {date(x.starts_at)}
-                      {x.ends_at && ` — ${date(x.ends_at)}`}
+                      <span>البداية: {date(x.starts_at)}</span>
                     </div>
+                    {x.ends_at && (
+                      <div className="flex items-center gap-2">
+                        <CalendarDays size={16} />
+                        <span>النهاية: {date(x.ends_at)}</span>
+                      </div>
+                    )}
                     {x.location && (
                       <div className="flex items-center gap-2">
                         <MapPin size={16} />
@@ -330,82 +344,115 @@ export default function InternalCommunications() {
             </div>
             {modal === 'a' ? (
               <div className="space-y-4">
-                <input
+                <label className="block space-y-1.5 text-sm font-medium">
+                  <span>عنوان الإعلان</span>
+                  <input
                   required
                   value={af.titleAr}
                   onChange={(e) => setAf({ ...af, titleAr: e.target.value })}
                   placeholder="عنوان الإعلان"
-                  className="h-10 w-full rounded-md border px-3"
+                  className="h-10 w-full rounded-md border bg-background px-3"
                 />
-                <textarea
+                </label>
+                <label className="block space-y-1.5 text-sm font-medium">
+                  <span>محتوى الإعلان</span>
+                  <textarea
                   required
                   value={af.contentAr}
                   onChange={(e) => setAf({ ...af, contentAr: e.target.value })}
                   placeholder="محتوى الإعلان"
                   rows={5}
-                  className="w-full rounded-md border p-3"
+                  className="w-full rounded-md border bg-background p-3"
                 />
+                </label>
                 <div className="grid grid-cols-2 gap-3">
-                  <select
+                  <label className="block space-y-1.5 text-sm font-medium">
+                    <span>الأولوية</span>
+                    <select
                     value={af.priority}
                     onChange={(e) => setAf({ ...af, priority: e.target.value })}
-                    className="h-10 rounded-md border px-3"
+                    className="h-10 w-full rounded-md border bg-background px-3"
                   >
                     <option value="NORMAL">عادي</option>
                     <option value="IMPORTANT">مهم</option>
                   </select>
-                  <input
+                  </label>
+                  <label className="block space-y-1.5 text-sm font-medium">
+                    <span>تاريخ انتهاء الإعلان (اختياري)</span>
+                    <input
                     type="date"
+                    lang="en"
                     value={af.expiresAt}
                     onChange={(e) => setAf({ ...af, expiresAt: e.target.value })}
-                    className="h-10 rounded-md border px-3"
+                    className="h-10 w-full rounded-md border bg-background px-3"
                   />
+                  </label>
                 </div>
               </div>
             ) : modal === 'm' ? (
               <div className="space-y-4">
-                <input
+                <label className="block space-y-1.5 text-sm font-medium">
+                  <span>عنوان الاجتماع</span>
+                  <input
                   required
                   value={mf.titleAr}
                   onChange={(e) => setMf({ ...mf, titleAr: e.target.value })}
                   placeholder="عنوان الاجتماع"
-                  className="h-10 w-full rounded-md border px-3"
+                  className="h-10 w-full rounded-md border bg-background px-3"
                 />
-                <textarea
+                </label>
+                <label className="block space-y-1.5 text-sm font-medium">
+                  <span>وصف الاجتماع (اختياري)</span>
+                  <textarea
                   value={mf.descriptionAr}
                   onChange={(e) => setMf({ ...mf, descriptionAr: e.target.value })}
                   placeholder="الوصف (اختياري)"
                   rows={3}
-                  className="w-full rounded-md border p-3"
+                  className="w-full rounded-md border bg-background p-3"
                 />
-                <div className="grid grid-cols-2 gap-3">
-                  <input
+                </label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block space-y-1.5 text-sm font-medium">
+                    <span>تاريخ ووقت البداية</span>
+                    <input
                     required
                     type="datetime-local"
+                    lang="en"
                     value={mf.startsAt}
                     onChange={(e) => setMf({ ...mf, startsAt: e.target.value })}
-                    className="h-10 rounded-md border px-3"
+                    className="h-10 w-full rounded-md border bg-background px-3"
                   />
-                  <input
+                  </label>
+                  <label className="block space-y-1.5 text-sm font-medium">
+                    <span>تاريخ ووقت النهاية (اختياري)</span>
+                    <input
                     type="datetime-local"
+                    lang="en"
                     value={mf.endsAt}
                     onChange={(e) => setMf({ ...mf, endsAt: e.target.value })}
-                    className="h-10 rounded-md border px-3"
+                    className="h-10 w-full rounded-md border bg-background px-3"
                   />
+                  </label>
                 </div>
-                <input
+                <label className="block space-y-1.5 text-sm font-medium">
+                  <span>المكان (اختياري)</span>
+                  <input
                   value={mf.location}
                   onChange={(e) => setMf({ ...mf, location: e.target.value })}
                   placeholder="المكان (اختياري)"
-                  className="h-10 w-full rounded-md border px-3"
+                  className="h-10 w-full rounded-md border bg-background px-3"
                 />
-                <input
+                </label>
+                <label className="block space-y-1.5 text-sm font-medium">
+                  <span>رابط الاجتماع (اختياري)</span>
+                  <input
                   type="url"
                   value={mf.meetingUrl}
                   onChange={(e) => setMf({ ...mf, meetingUrl: e.target.value })}
                   placeholder="رابط الاجتماع (اختياري)"
-                  className="h-10 w-full rounded-md border px-3"
+                  className="h-10 w-full rounded-md border bg-background px-3"
                 />
+                </label>
               </div>
             ) : (
               <div className="space-y-4">

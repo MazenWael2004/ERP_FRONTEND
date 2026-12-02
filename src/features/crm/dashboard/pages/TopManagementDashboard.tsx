@@ -7,7 +7,6 @@ import {
   CircleDollarSign,
   CircleCheck,
   Clock3,
-  ClipboardCheck,
   Landmark,
   Loader2,
   Percent,
@@ -338,15 +337,6 @@ export default function TopManagementDashboard() {
           active: Number(summary.alerts.overdue_installation_count || 0) > 0,
         },
         {
-          id: 'collection-rate',
-          title: 'انخفاض نسبة التحصيل',
-          description: `نسبة التحصيل بمنطقة ${summary.alerts.underperforming_zone_name || '—'} هي ${Number(summary.alerts.underperforming_zone_collection_rate || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}%، أقل من المستهدف ${Number(summary.alerts.collection_rate_target || 0).toLocaleString('en-US')}%.`,
-          icon: Percent,
-          accent: 'bg-lightinfo text-info',
-          border: 'border-info/20',
-          active: Boolean(summary.alerts.underperforming_zone_id),
-        },
-        {
           id: 'overdue-tickets',
           title: 'تذاكر دعم فني متأخرة',
           description: `${number(Number(summary.alerts.overdue_ticket_count || 0))} تذاكر تجاوزت ${overdueThresholdLabel} دون حل.`,
@@ -354,15 +344,6 @@ export default function TopManagementDashboard() {
           accent: 'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300',
           border: 'border-violet-200 dark:border-violet-900',
           active: Number(summary.alerts.overdue_ticket_count || 0) > 0,
-        },
-        {
-          id: 'financial-review',
-          title: 'نشاط مالي يحتاج إلى مراجعة',
-          description: `تم تعديل ${number(Number(summary.alerts.financial_changes_count || 0))} تحصيلات مالية خلال آخر ${number(Number(summary.alerts.financial_review_window_days || 0))} أيام.`,
-          icon: ClipboardCheck,
-          accent: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
-          border: 'border-amber-200 dark:border-amber-900',
-          active: Number(summary.alerts.financial_changes_count || 0) > 0,
         },
       ].filter((alert) => alert.active)
     : [];

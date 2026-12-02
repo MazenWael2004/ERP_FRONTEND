@@ -39,7 +39,7 @@ function LoginPage() {
 
     try {
       const result = await loginApi(data); // call the api auth Service
-      login(result.data, result.token);
+      login(result.data, result.token, result.permissions);
 
       // Save token, navigate, etc.
       await Swal.fire({

@@ -1,0 +1,578 @@
+[
+  {
+    "id": 3003,
+    "code": "686682",
+    "street": "بطا - بنها - القليوبية",
+    "gov": 1789,
+    "gov_name": "القليوبية",
+    "district": null,
+    "district_name": null,
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "قسم بنها",
+      "مركز بنها"
+    ]
+  },
+  {
+    "id": 3004,
+    "code": "686683",
+    "street": "ش المرور - فارسكور- دمياط",
+    "gov": 589,
+    "gov_name": "دمياط",
+    "district": 612,
+    "district_name": "مركز فارسكور",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز فارسكور"
+    ]
+  },
+  {
+    "id": 3006,
+    "code": "686685",
+    "street": "قريه 17 -الحامول -كفرالشيخ",
+    "gov": 2021,
+    "gov_name": "كفر الشيخ",
+    "district": 2231,
+    "district_name": "مركز الحامول",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز الحامول"
+    ]
+  },
+  {
+    "id": 3008,
+    "code": "686687",
+    "street": "رقم 115 ش طومانباى- الزيتون",
+    "gov": 1,
+    "gov_name": "القاهرة",
+    "district": 242,
+    "district_name": "قسم الزيتون",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "قسم الزيتون"
+    ]
+  },
+  {
+    "id": 3010,
+    "code": "686689",
+    "street": "برديس شارع المحطة - مركز البلينا",
+    "gov": 4951,
+    "gov_name": "سوهاج",
+    "district": 5011,
+    "district_name": "مركز البلينا",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز البلينا"
+    ]
+  },
+  {
+    "id": 3015,
+    "code": "686694",
+    "street": "مصطفى عبد الرازق بجوار مس المنيا - بنى مزار - شارعجد الشبايلة",
+    "gov": 4282,
+    "gov_name": "المنيا",
+    "district": 4415,
+    "district_name": "مركز بنى مزار",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز بنى مزار"
+    ]
+  },
+  {
+    "id": 3023,
+    "code": "686702",
+    "street": "شارع المركز - بجوار مدرسة الصنايع بنات - الصف",
+    "gov": 3585,
+    "gov_name": "الجيزة",
+    "district": 3675,
+    "district_name": "مركز الصف",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز الصف"
+    ]
+  },
+  {
+    "id": 3025,
+    "code": "686704",
+    "street": "- التجمع الثالث _ امام فيوتشر مول _ قسم ثالث القاهره الجديده",
+    "gov": 1,
+    "gov_name": "القاهرة",
+    "district": 349,
+    "district_name": "قسم ثالث القاهرة الجديدة",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "قسم ثالث القاهرة الجديدة"
+    ]
+  },
+  {
+    "id": 3027,
+    "code": "686706",
+    "street": "قرية كاردوس..مركز صدفا..اسيوط",
+    "gov": 4674,
+    "gov_name": "أسيوط",
+    "district": 4880,
+    "district_name": "مركز صدفا",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز صدفا"
+    ]
+  },
+  {
+    "id": 3030,
+    "code": "686709",
+    "street": "الشيخ مرزوق - البلينا - سوهاج",
+    "gov": 4951,
+    "gov_name": "سوهاج",
+    "district": 5011,
+    "district_name": "مركز البلينا",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز البلينا"
+    ]
+  },
+  {
+    "id": 3039,
+    "code": "686718",
+    "street": "سمالوط- الصليبة",
+    "gov": 4282,
+    "gov_name": "المنيا",
+    "district": 4492,
+    "district_name": "مركز سمالوط",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز سمالوط"
+    ]
+  },
+  {
+    "id": 3047,
+    "code": "686726",
+    "street": "المنيا- العدوه ـ شارع مصطفى كامل اول طريق الحميات",
+    "gov": 4282,
+    "gov_name": "المنيا",
+    "district": 4387,
+    "district_name": "مركز العدوة",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز العدوة"
+    ]
+  },
+  {
+    "id": 3048,
+    "code": "686727",
+    "street": "المنيا - بنى مزار ـ شارع السينما متفرع من شارع بورسعيد",
+    "gov": 4282,
+    "gov_name": "المنيا",
+    "district": 4415,
+    "district_name": "مركز بنى مزار",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز بنى مزار"
+    ]
+  },
+  {
+    "id": 3051,
+    "code": "686730",
+    "street": "ش المدارس - توريل - المنصوره",
+    "gov": 700,
+    "gov_name": "الدقهلية",
+    "district": null,
+    "district_name": null,
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز المنصورة"
+    ]
+  },
+  {
+    "id": 3052,
+    "code": "936108",
+    "street": "ابو شوشة - نجع حمادى",
+    "gov": 5262,
+    "gov_name": "قنا",
+    "district": 5413,
+    "district_name": "مركز نجع حمادى",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز نجع حمادى"
+    ]
+  },
+  {
+    "id": 3058,
+    "code": "686736",
+    "street": "4 شارع مدرسة النجاح متفرع من ش ترعة السواحل - وراق العرب - الجيزة",
+    "gov": 3585,
+    "gov_name": "الجيزة",
+    "district": null,
+    "district_name": null,
+    "sh": null,
+    "sh_name": null,
+    "candidates": []
+  },
+  {
+    "id": 3060,
+    "code": "686738",
+    "street": "اشمون _ سنتريس_ بجوار بنك مصر",
+    "gov": 2623,
+    "gov_name": "المنوفية",
+    "district": 2668,
+    "district_name": "مركز أشمون",
+    "sh": 2692,
+    "sh_name": "سنتريس",
+    "candidates": [
+      "مركز أشمون"
+    ]
+  },
+  {
+    "id": 3061,
+    "code": "686739",
+    "street": "الشيخ مرزوق - البلينا - سوهاج",
+    "gov": 4951,
+    "gov_name": "سوهاج",
+    "district": 5011,
+    "district_name": "مركز البلينا",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز البلينا"
+    ]
+  },
+  {
+    "id": 3069,
+    "code": "684536",
+    "street": "مول جاليريا 40 - المحور المركزي - الشيخ زايد",
+    "gov": 3585,
+    "gov_name": "الجيزة",
+    "district": 3826,
+    "district_name": "قسم الشيخ زايد",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "قسم الشيخ زايد"
+    ]
+  },
+  {
+    "id": 3070,
+    "code": "686747",
+    "street": "الدلنجات / عزبة ابو سيف",
+    "gov": 2966,
+    "gov_name": "البحيرة",
+    "district": 3111,
+    "district_name": "مركز الدلنجات",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز الدلنجات"
+    ]
+  },
+  {
+    "id": 3072,
+    "code": "686749",
+    "street": "16 ش مصنع النسيج مؤسسه الزكاه -حوض الاباصيري- المرج- امام جراحات اليوم الواحد",
+    "gov": 1,
+    "gov_name": "القاهرة",
+    "district": 332,
+    "district_name": "قسم المرج",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "قسم المرج"
+    ]
+  },
+  {
+    "id": 3073,
+    "code": "686750",
+    "street": "قنا . قفط . بير عنبر",
+    "gov": 5262,
+    "gov_name": "قنا",
+    "district": 5463,
+    "district_name": "مركز قفط",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز قفط"
+    ]
+  },
+  {
+    "id": 3075,
+    "code": "686752",
+    "street": "منشأه القناطر/ الجيزه/ شارع المستشفى",
+    "gov": 3585,
+    "gov_name": "الجيزة",
+    "district": null,
+    "district_name": null,
+    "sh": null,
+    "sh_name": null,
+    "candidates": []
+  },
+  {
+    "id": 3076,
+    "code": "686753",
+    "street": "المنيا - مغاغة - شم البحرية",
+    "gov": 4282,
+    "gov_name": "المنيا",
+    "district": 4576,
+    "district_name": "مركز مغاغة",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز مغاغة"
+    ]
+  },
+  {
+    "id": 3077,
+    "code": "686754",
+    "street": "المنيا - العدوة - بنى وركان",
+    "gov": 4282,
+    "gov_name": "المنيا",
+    "district": 4387,
+    "district_name": "مركز العدوة",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز العدوة"
+    ]
+  },
+  {
+    "id": 3081,
+    "code": "683457",
+    "street": "جزيرة شندويل بجوار مدرسة عثمان بن عفان - سوهاج",
+    "gov": 4951,
+    "gov_name": "سوهاج",
+    "district": null,
+    "district_name": null,
+    "sh": null,
+    "sh_name": null,
+    "candidates": []
+  },
+  {
+    "id": 3088,
+    "code": "686762",
+    "street": "الدويرات - اولا على - المنشاة",
+    "gov": 4951,
+    "gov_name": "سوهاج",
+    "district": 5067,
+    "district_name": "مركز المنشأة",
+    "sh": 5077,
+    "sh_name": "الدويرات",
+    "candidates": [
+      "مركز المنشأة"
+    ]
+  },
+  {
+    "id": 3092,
+    "code": "686766",
+    "street": "السنبلاوين - ميدان الشيخ عمر",
+    "gov": 700,
+    "gov_name": "الدقهلية",
+    "district": 838,
+    "district_name": "مركز السنبلاوين",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز السنبلاوين"
+    ]
+  },
+  {
+    "id": 3093,
+    "code": "686767",
+    "street": "المنيا - مغاغة - عباد شارونة",
+    "gov": 4282,
+    "gov_name": "المنيا",
+    "district": 4576,
+    "district_name": "مركز مغاغة",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز مغاغة"
+    ]
+  },
+  {
+    "id": 3094,
+    "code": "686768",
+    "street": "المنيا - بنى مزار - ابطوجة",
+    "gov": 4282,
+    "gov_name": "المنيا",
+    "district": 4415,
+    "district_name": "مركز بنى مزار",
+    "sh": 4418,
+    "sh_name": "أبطوجة",
+    "candidates": [
+      "مركز بنى مزار"
+    ]
+  },
+  {
+    "id": 3095,
+    "code": "686769",
+    "street": "دشنا . السمطا . أولاد اسماعيل",
+    "gov": 5262,
+    "gov_name": "قنا",
+    "district": 5368,
+    "district_name": "مركز دشنا",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز دشنا"
+    ]
+  },
+  {
+    "id": 3096,
+    "code": "686770",
+    "street": "المنيا - بنى مزار - ابو العباس",
+    "gov": 4282,
+    "gov_name": "المنيا",
+    "district": 4415,
+    "district_name": "مركز بنى مزار",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز بنى مزار"
+    ]
+  },
+  {
+    "id": 3097,
+    "code": "686771",
+    "street": "دشنا . السمطا . الزهنات",
+    "gov": 5262,
+    "gov_name": "قنا",
+    "district": 5368,
+    "district_name": "مركز دشنا",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "مركز دشنا"
+    ]
+  },
+  {
+    "id": 3105,
+    "code": "686779",
+    "street": "القصير - تقسيم موفينبيك بجوار فندق دولفين",
+    "gov": 5641,
+    "gov_name": "البحر الأحمر",
+    "district": 5648,
+    "district_name": "قسم القصير",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "قسم القصير"
+    ]
+  },
+  {
+    "id": 3109,
+    "code": "686783",
+    "street": "رقم 42 ش احمد البسيونى - حدائق القبة",
+    "gov": 1,
+    "gov_name": "القاهرة",
+    "district": 233,
+    "district_name": "قسم حدائقالقبة",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "قسم حدائقالقبة"
+    ],
+    "match_reason": "Place explicitly named in address; spelling normalized"
+  },
+  {
+    "id": 3012,
+    "code": "686691",
+    "street": "شرم الشيخ المنتزة فندق جاز بليفدير",
+    "gov": 6001,
+    "gov_name": "جنوب سيناء",
+    "district": 6073,
+    "district_name": "قسم شرم الشيخ",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "قسم شرم الشيخ"
+    ],
+    "match_reason": "Place explicitly named in address; spelling normalized"
+  },
+  {
+    "id": 3014,
+    "code": "686693",
+    "street": "شرم الشيخ المركاتو امام ماكدونالز",
+    "gov": 6001,
+    "gov_name": "جنوب سيناء",
+    "district": 6073,
+    "district_name": "قسم شرم الشيخ",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "قسم شرم الشيخ"
+    ],
+    "match_reason": "Place explicitly named in address; spelling normalized"
+  },
+  {
+    "id": 3026,
+    "code": "686705",
+    "street": "شرم الشيخ الغرقانه بجوار ماكدونالز",
+    "gov": 6001,
+    "gov_name": "جنوب سيناء",
+    "district": 6073,
+    "district_name": "قسم شرم الشيخ",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "قسم شرم الشيخ"
+    ],
+    "match_reason": "Place explicitly named in address; spelling normalized"
+  },
+  {
+    "id": 3067,
+    "code": "686745",
+    "street": "70 شارع الشيخ مبروك متفرع من شارع مسبك الزهر وراق الحضر الوراق",
+    "gov": 3585,
+    "gov_name": "الجيزة",
+    "district": 3814,
+    "district_name": "قسم الوراق",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "قسم الوراق"
+    ],
+    "match_reason": "Place explicitly named in address; spelling normalized"
+  },
+  {
+    "id": 3106,
+    "code": "686780",
+    "street": "سوما باى سفاجا فندق شتايجن",
+    "gov": 5641,
+    "gov_name": "البحر الأحمر",
+    "district": 5663,
+    "district_name": "قسم سفاجا",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "قسم سفاجا"
+    ],
+    "match_reason": "Place explicitly named in address; spelling normalized"
+  },
+  {
+    "id": 3108,
+    "code": "686782",
+    "street": "سفاجا ميدان كريازى فندق بالم رويال كريازى",
+    "gov": 5641,
+    "gov_name": "البحر الأحمر",
+    "district": 5663,
+    "district_name": "قسم سفاجا",
+    "sh": null,
+    "sh_name": null,
+    "candidates": [
+      "قسم سفاجا"
+    ],
+    "match_reason": "Place explicitly named in address; spelling normalized"
+  }
+]

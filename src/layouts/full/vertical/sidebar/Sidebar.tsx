@@ -2,6 +2,7 @@ import SimpleBar from 'simplebar-react';
 import { Icon } from '@iconify/react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 
 import companyLogo from '../../../../assets/images/logos/b_connect_egypt_logo-removebg-preview.png';
 
@@ -17,7 +18,6 @@ import 'tailwind-sidebar/styles.css';
 import { fetchApps } from 'src/shared/api/axios';
 import {
   getAppIdFromSearch,
-  type WorkspaceApp,
   withAppContext,
 } from 'src/features/launcher/appNavigation';
 
@@ -217,11 +217,7 @@ const renderSidebarItems = (
 // ============================================================
 
 const SidebarLayout = ({ onClose }: { onClose?: () => void }) => {
-  const [apps, setApps] = useState<WorkspaceApp[]>([]);
-
-  const [isLoading, setLoading] = useState(false);
-
-  const { hasPermission, refreshPermissions, user } = useAuth();
+  const { hasPermission, user } = useAuth();
 
   const { i18n, t } = useTranslation();
 
@@ -233,37 +229,17 @@ const SidebarLayout = ({ onClose }: { onClose?: () => void }) => {
 
   const pathname = location.pathname;
 
-  const selectedApp = useMemo(() => {
-    const requestedAppId = getAppIdFromSearch(location.search);
-    const byId = apps.find((app) => app.id === requestedAppId);
-
-    if (byId) return byId;
-
-    return apps.find((app) =>
-      app.modules.some((module) =>
-        module.pages.some((page) => page.url === pathname),
-      ),
-    ) ?? apps[0];
-  }, [apps, location.search, pathname]);
-
   const [openModules, setOpenModules] = useState<Record<number, boolean>>({});
 
   // ==========================================================
   // Load Modules
   // ==========================================================
 
-  const loadApps = async () => {
-    try {
-      setLoading(true);
-
-      await refreshPermissions();
-      const fetchedApps = await fetchApps();
-
-      // ------------------------------------------------------
-      // Filter pages according to READ permission
-      // ------------------------------------------------------
-
-      const permittedApps = fetchedApps
+  const appsQuery = useQuery({
+    queryKey: ['workspace-apps'],
+    queryFn: fetchApps,
+    select: (fetchedApps) =>
+      fetchedApps
         .map((app) => ({
           ...app,
           modules: app.modules
@@ -273,23 +249,21 @@ const SidebarLayout = ({ onClose }: { onClose?: () => void }) => {
             }))
             .filter((module) => module.pages.length > 0),
         }))
-        .filter((app) => app.modules.length > 0);
+        .filter((app) => app.modules.length > 0),
+  });
+  const apps = appsQuery.data ?? [];
+  const isLoading = appsQuery.isLoading;
 
-      setApps(permittedApps);
-    } catch (error) {
-      console.error('Failed to fetch modules:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // ==========================================================
-  // Load Modules On Mount
-  // ==========================================================
-
-  useEffect(() => {
-    void loadApps();
-  }, []);
+  const selectedApp = useMemo(() => {
+    const requestedAppId = getAppIdFromSearch(location.search);
+    const byId = apps.find((app) => app.id === requestedAppId);
+    if (byId) return byId;
+    return apps.find((app) =>
+      app.modules.some((module) =>
+        module.pages.some((page) => page.url === pathname),
+      ),
+    ) ?? apps[0];
+  }, [apps, location.search, pathname]);
 
   // ==========================================================
   // Reset Open Modules

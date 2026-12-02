@@ -51,7 +51,7 @@ const customerName = (customer: CustomerStatementCustomer) =>
 const transactionTypeLabel = (type: string) => (type === 'INVOICE' ? 'فاتورة' : 'تحصيل');
 
 const responseMessage = (error: any, fallback: string) =>
-  error?.response?.data?.message || fallback;
+  error?.response?.data?.message || error?.response?.data?.error?.message || fallback;
 
 type Filters = {
   startDate: string;
@@ -97,12 +97,14 @@ export default function CustomerAccountStatement() {
   const [pdfStatement, setPdfStatement] = useState<CustomerStatement | null>(null);
   const [pdfExporting, setPdfExporting] = useState(false);
   const pdfDocumentRef = useRef<HTMLDivElement>(null);
+  const statementRequestRef = useRef(0);
 
   const loadStatement = async (
     contractId: number,
     requestedFilters: Filters = filters,
     requestedPage = 1,
   ) => {
+    const requestId = ++statementRequestRef.current;
     setLoading(true);
     setStatementError('');
     try {
@@ -112,24 +114,35 @@ export default function CustomerAccountStatement() {
         page: requestedPage,
         pageSize,
       });
+      if (requestId !== statementRequestRef.current) return;
       setStatement(result);
       setSelectedCustomer(result.customer);
     } catch (error) {
-      setStatementError(responseMessage(error, 'تعذر تحميل كشف الحساب.'));
+      if (requestId === statementRequestRef.current) setStatementError(responseMessage(error, 'تعذر تحميل كشف الحساب.'));
     } finally {
-      setLoading(false);
+      if (requestId === statementRequestRef.current) setLoading(false);
     }
   };
 
   const searchCustomers = async (event: FormEvent) => {
     event.preventDefault();
-    setSearchLoading(true);
+    const contractNumber = searchValue.trim();
     setSearchError('');
     setSearchResults([]);
     setHasSearched(true);
+    statementRequestRef.current += 1;
+    setLoading(false);
+    setSelectedCustomer(null);
+    setStatement(null);
+    setStatementError('');
+    if (!/^\d+$/.test(contractNumber) || Number(contractNumber) < 1 || Number(contractNumber) > 2147483647) {
+      setSearchError('أدخل رقم عقد صحيح للبحث.');
+      return;
+    }
+    setSearchLoading(true);
     try {
       const result = await searchStatementCustomers({
-        search: searchValue,
+        contractId: contractNumber,
         page: 1,
         pageSize: 15,
       });
@@ -341,8 +354,9 @@ export default function CustomerAccountStatement() {
                 value={searchValue}
                 onChange={(event) => setSearchValue(event.target.value)}
                 className="pr-9"
-                placeholder="كود العميل أو اسم الصيدلية"
-                aria-label="البحث عن عميل أو عقد"
+                inputMode="numeric"
+                placeholder="رقم العقد"
+                aria-label="البحث برقم العقد"
               />
             </div>
             <Button
@@ -373,7 +387,7 @@ export default function CustomerAccountStatement() {
             </div>
           )}
           {!searchLoading && !searchError && hasSearched && searchResults.length === 0 && (
-            <p className="text-sm text-muted-foreground">لا توجد صيدليات مطابقة لبيانات البحث.</p>
+            <p className="text-sm text-muted-foreground">لا يوجد عقد مطابق للرقم المدخل.</p>
           )}
         </CardContent>
       </Card>

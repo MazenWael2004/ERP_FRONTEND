@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import LauncherAppItem from './LauncherAppItem';
 import employeesIcon from '../../../assets/images/logos/employees.png';
 import CRMIcon from '../../../assets/images/logos/CRM.png';
@@ -22,15 +23,10 @@ const appIcons: Record<string, string> = {
 function LauncherContent() {
   const { i18n } = useTranslation();
   const nav = useNavigate();
-  const { hasPermission, refreshPermissions } = useAuth();
-  const [apps, setApps] = useState<WorkspaceApp[]>([]);
-
-  useEffect(() => {
-    const loadApps = async () => {
-      try {
-        await refreshPermissions();
-        const response = await fetchApps();
-        const availableApps = response.map((app) => ({
+  const { hasPermission } = useAuth();
+  const appsQuery = useQuery({ queryKey: ['workspace-apps'], queryFn: fetchApps });
+  const apps = useMemo(() => {
+    const availableApps = (appsQuery.data ?? []).map((app) => ({
           ...app,
           modules: app.modules.map((module) => ({
             ...module,
@@ -38,18 +34,10 @@ function LauncherContent() {
           })),
         }));
 
-        setApps(
-          availableApps.filter((app) =>
-            app.modules.some((module) => module.pages.length > 0),
-          ),
-        );
-      } catch (error) {
-        console.error('Failed to fetch apps:', error);
-      }
-    };
-
-    void loadApps();
-  }, []);
+    return availableApps.filter((app) =>
+      app.modules.some((module) => module.pages.length > 0),
+    );
+  }, [appsQuery.data, hasPermission]);
 
   const launchApp = (app: WorkspaceApp) => {
     nav(withAppContext('/announcements', app.id));

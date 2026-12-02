@@ -254,7 +254,7 @@ export default function ContractContactsReport() {
                   ].map((header) => (
                     <th
                       key={header}
-                      className="whitespace-nowrap px-4 py-3 text-right font-semibold"
+                      className="whitespace-nowrap px-4 py-3 text-right font-bold"
                     >
                       {header}
                     </th>
