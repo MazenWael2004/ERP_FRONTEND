@@ -8,7 +8,6 @@ import {
   ClipboardList,
   History,
   MessageSquarePlus,
-  MapPinned,
   RefreshCw,
   Search,
   Wrench,
@@ -424,28 +423,6 @@ const ContractWorkflowRow = memo(function ContractWorkflowRow({
                 تعديل العقد والاشتراك والإضافات
               </Button>
             )}
-          {contract.availableActions.includes('INSTALL') && (
-            <Button
-              size="sm"
-              className={`shrink-0 font-bold ${actionButtonClass('MAP')}`}
-              onClick={() => {
-                const destination =
-                  contract.latitude != null && contract.longitude != null
-                    ? `https://www.google.com/maps/dir/?api=1&destination=${contract.latitude},${contract.longitude}`
-                    : contract.google_maps_url;
-                if (destination) window.open(destination, '_blank', 'noopener,noreferrer');
-                else
-                  void Swal.fire(
-                    'لا يوجد موقع للصيدلية',
-                    'أضف موقع الصيدلية من بيانات العقد أولًا.',
-                    'info',
-                  );
-              }}
-            >
-              <MapPinned className="ml-2 h-4 w-4" />
-              موقع الصيدلية
-            </Button>
-          )}
           {contract.availableActions
             .filter(
               (availableAction: string) =>

@@ -42,6 +42,7 @@ import SubscriptionDuesReport from 'src/features/crm/reports/pages/SubscriptionD
 import RefundedCollectionsReport from 'src/features/crm/reports/pages/RefundedCollectionsReport';
 import AdditionalServiceRequestsReport from 'src/features/crm/reports/pages/AdditionalServiceRequestsReport';
 import ActionHistoryReport from 'src/features/crm/reports/pages/ActionHistoryReport';
+import TargetAssignmentHistoryReport from 'src/features/crm/reports/pages/TargetAssignmentHistoryReport';
 import TicketHistoryAuditReport from 'src/features/crm/reports/pages/TicketHistoryAuditReport';
 import RejectedContractsReport from 'src/features/crm/reports/pages/RejectedContractsReport';
 import MasterfileReport from 'src/features/crm/reports/pages/MasterfileReport';
@@ -424,6 +425,10 @@ const Router = [
         ),
       },
       {
+        path: '/target-assignment-history-report',
+        element: <ProtectedRoute route="/target-assignment-history-report" action_code="READ"><TargetAssignmentHistoryReport /></ProtectedRoute>,
+      },
+      {
         path: '/action-history-report',
         element: <ActionHistoryReport />,
       },      {
@@ -454,8 +459,16 @@ const Router = [
         element: <ProtectedRoute route="/create-ticket" action_code="READ"><CreateTicketWithAttachmentsPage /></ProtectedRoute>,
       },
       {
-        path:'/targets',
+        path: '/my-targets',
+        element: <Navigate to="/targets" replace />,
+      },
+      {
+        path: '/targets',
         element: <ProtectedRoute route="/collect-subscriptions" action_code="READ"><AssignedContracts /></ProtectedRoute>,
+      },
+      {
+        path:'/assigned-contracts',
+        element: <Navigate to="/targets" replace />,
       }
     ],
   },
