@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from 'src/components/ui/popov
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from 'src/components/ui/command';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import Swal from 'sweetalert2';
+import './target-assignments.css';
 
 type Contract = {
   id: number;
@@ -26,6 +27,7 @@ type Contract = {
   target_assigned_at: string | null;
   target_representative_id: number | null;
   representative_name: string | null;
+  is_inactive: boolean | number;
 };
 type Representative = { id: number; name: string };
 
@@ -46,7 +48,7 @@ function RepresentativeSelect({ contractId, value, representatives, onChange }: 
           <ChevronsUpDown className="mr-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent dir="rtl" align="start" className="w-[--radix-popover-trigger-width] p-0">
+      <PopoverContent dir="rtl" align="start" className="target-assignments-popover w-[--radix-popover-trigger-width] p-0">
         <Command>
           <CommandInput placeholder="ابحث عن مندوب..." />
           <CommandList>
@@ -141,7 +143,9 @@ export default function TargetAssignments() {
     try {
       await api.post(`/contract-workflow/${contract.id}/target-assignment`, { representativeId });
       await load();
-      setNotice(`تم تعيين المندوب للعقد ${contract.id}.`);
+      setNotice(contract.is_inactive
+        ? `تم إعادة تفعيل العقد ${contract.id} وتعيين المندوب.`
+        : `تم تعيين المندوب للعقد ${contract.id}.`);
     } catch (e: any) {
       setError(e?.response?.data?.message || 'تعذر تعيين المندوب.');
     } finally {
@@ -152,7 +156,7 @@ export default function TargetAssignments() {
     if (!contract.target_representative_id) return;
     const confirmation = await Swal.fire({
       title: 'وقف الصيدلية',
-      text: `سيتم إزالة ${contract.customer_name_ar} من أهداف المندوب الحالي.`,
+      text: `سيتم وقف ${contract.customer_name_ar} وإزالة الصيدلية من أهداف المندوب الحالي. سيظهر العقد ضمن العقود غير النشطة للمستخدمين المصرح لهم.`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'وقف الصيدلية',
@@ -168,7 +172,7 @@ export default function TargetAssignments() {
         expectedRepresentativeId: contract.target_representative_id,
       });
       await load();
-      setNotice(`تم إيقاف الصيدلية للعقد ${contract.id} من أهداف المندوب.`);
+      setNotice(`تم وقف الصيدلية للعقد ${contract.id} وإزالتها من أهداف المندوب.`);
     } catch (e: any) {
       setError(e?.response?.data?.error?.message || e?.response?.data?.message || 'تعذر وقف الصيدلية.');
     } finally {
@@ -176,7 +180,7 @@ export default function TargetAssignments() {
     }
   };
   return (
-    <main dir="rtl" className="space-y-5 p-4 md:p-6">
+    <main dir="rtl" className="target-assignments space-y-5 p-4 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">تسليم العملاء للمندوبين</h1>
@@ -227,6 +231,7 @@ export default function TargetAssignments() {
                   {[
                     'كود العميل',
                     'اسم العميل',
+                    'حالة النشاط',
                     'مسؤول البيع',
                     'المشرف',
                     'المدير',
@@ -250,7 +255,7 @@ export default function TargetAssignments() {
               <tbody>
                 {loading || !visible.length ? (
                   <tr>
-                    <td colSpan={15} className="p-8 text-center text-muted-foreground">
+                    <td colSpan={16} className="p-8 text-center text-muted-foreground">
                       {loading ? 'جاري التحميل...' : 'لا توجد عقود مطابقة.'}
                     </td>
                   </tr>
@@ -259,6 +264,7 @@ export default function TargetAssignments() {
                     <tr key={contract.id} className="border-t">
                       <td className="p-3">{contract.customer_code || contract.id}</td>
                       <td className="p-3">{contract.customer_name_ar}</td>
+                      <td className="p-3"><span className={`rounded px-2 py-1 text-xs font-semibold ${contract.is_inactive ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'}`}>{contract.is_inactive ? 'غير نشط' : 'نشط'}</span></td>
                       <td className="p-3">{contract.sales_responsible_name || '—'}</td>
                       <td className="p-3">{contract.sales_supervisor_name || '—'}</td>
                       <td className="p-3">{contract.sales_manager_name || '—'}</td>
@@ -299,7 +305,7 @@ export default function TargetAssignments() {
                           disabled={
                             saving !== null ||
                             !selected[contract.id] ||
-                            Number(selected[contract.id]) === contract.target_representative_id
+                            (!contract.is_inactive && Number(selected[contract.id]) === contract.target_representative_id)
                           }
                           onClick={() => void assign(contract)}
                         >
@@ -308,7 +314,7 @@ export default function TargetAssignments() {
                         <Button
                           size="sm"
                           variant="destructive"
-                          disabled={saving !== null || !contract.target_representative_id}
+                          disabled={saving !== null || Boolean(contract.is_inactive) || !contract.target_representative_id}
                           onClick={() => void stopAssignment(contract)}
                         >
                           وقف الصيدلية

@@ -1,0 +1,9 @@
+.contract-change-history input {
+  min-height: 40px;
+  box-sizing: border-box;
+}
+
+.contract-change-history button {
+  min-height: 40px;
+  padding-inline: 16px;
+}

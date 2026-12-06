@@ -1,0 +1,51 @@
+.collection-transfers-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.collection-transfers-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.collection-transfers input:not([type='checkbox']),
+.collection-transfers button:not([role='checkbox']),
+.collection-transfers-dialog button:not(.absolute),
+.collection-transfers-picker input {
+  box-sizing: border-box;
+  min-height: 42px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.collection-transfers input:not([type='checkbox']),
+.collection-transfers button[role='combobox'],
+.collection-transfers textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-card);
+  color: var(--color-foreground);
+  padding: 8px 12px;
+}
+
+.collection-transfers textarea {
+  box-sizing: border-box;
+  min-height: 96px;
+  border-radius: 8px;
+}
+
+.collection-transfers button:not([role='checkbox']),
+.collection-transfers-dialog button:not(.absolute) {
+  padding: 8px 16px;
+}
+
+.collection-transfers :is(input, textarea, button):focus-visible,
+.collection-transfers-dialog button:focus-visible,
+.collection-transfers-picker input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

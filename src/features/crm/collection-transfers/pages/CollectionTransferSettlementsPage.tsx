@@ -13,6 +13,7 @@ import { Textarea } from 'src/components/ui/textarea';
 import { CheckCircle2, Eye, RefreshCw, Search, X, XCircle } from 'lucide-react';
 import { Checkbox } from 'src/components/ui/checkbox';
 import { Input } from 'src/components/ui/input';
+import './collection-transfer-settlements.css';
 const money = (v: any) =>
   `${Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 })} ج.م`;
 const moneyEnglish = (v: any) =>
@@ -164,7 +165,7 @@ export default function CollectionTransferSettlementsPage() {
     }
   };
   return (
-    <div dir="rtl" className="space-y-6 p-4 md:p-6">
+    <div dir="rtl" className="collection-settlements space-y-6 p-4 md:p-6">
       <div className="flex justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">مراجعة وتسوية الايصالات</h1>
@@ -199,13 +200,13 @@ export default function CollectionTransferSettlementsPage() {
         <CardHeader>
           <CardTitle>بحث وتصفية الإيصالات</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <label className="grid gap-1 text-sm xl:col-span-2">
+        <CardContent className="collection-settlements-filters">
+          <label className="collection-settlements-search grid gap-1 text-sm">
             <span>بحث عام</span>
             <div className="relative">
               <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                className="pr-9"
+                className="collection-settlements-search-input"
                 value={filters.search}
                 onChange={(event) => setFilters({ ...filters, search: event.target.value })}
                 placeholder="الإيصال، التوريدة، العميل، العقد أو المحصل"
@@ -268,7 +269,7 @@ export default function CollectionTransferSettlementsPage() {
               onChange={(event) => setFilters({ ...filters, toDate: event.target.value })}
             />
           </label>
-          <div className="flex items-end gap-2 xl:col-span-4">
+          <div className="collection-settlements-actions">
             <Button onClick={() => void load()} disabled={loading}>
               <Search className="ml-2 h-4 w-4" />
               تطبيق الفلاتر
@@ -464,7 +465,7 @@ export default function CollectionTransferSettlementsPage() {
         </CardContent>
       </Card> */}
       <Dialog open={Boolean(detail)} onOpenChange={(open) => !open && setDetail(null)}>
-        <DialogContent dir="rtl" className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+        <DialogContent dir="rtl" className="collection-settlements-dialog max-h-[90vh] overflow-y-auto sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle>تفاصيل التوريدة {detail?.transfer?.transfer_number}</DialogTitle>
           </DialogHeader>
@@ -517,7 +518,7 @@ export default function CollectionTransferSettlementsPage() {
         </DialogContent>
       </Dialog>
       <Dialog open={Boolean(action)} onOpenChange={(open) => !open && setAction(null)}>
-        <DialogContent dir="rtl">
+        <DialogContent dir="rtl" className="collection-settlements-dialog">
           <DialogHeader>
             <DialogTitle>
               {action === 'SETTLE' ? 'تأكيد تسوية التوريدة' : 'رفض التوريدة'}
@@ -525,6 +526,7 @@ export default function CollectionTransferSettlementsPage() {
           </DialogHeader>
           {action === 'REJECT' ? (
             <Textarea
+              aria-label="سبب الرفض"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="سبب الرفض (مطلوب)"
@@ -549,7 +551,7 @@ export default function CollectionTransferSettlementsPage() {
         </DialogContent>
       </Dialog>
       <Dialog open={confirmReceiptSettlement} onOpenChange={setConfirmReceiptSettlement}>
-        <DialogContent dir="rtl">
+        <DialogContent dir="rtl" className="collection-settlements-dialog">
           <DialogHeader>
             <DialogTitle>تأكيد تسوية الإيصالات المختارة</DialogTitle>
           </DialogHeader>

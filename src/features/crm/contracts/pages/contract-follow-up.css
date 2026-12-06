@@ -1,0 +1,20 @@
+.contract-follow-up input,
+.contract-follow-up-dialog input,
+.contract-follow-up-popover input {
+  min-height: 40px;
+  box-sizing: border-box;
+}
+
+.contract-follow-up button,
+.contract-follow-up-dialog button:not(.absolute) {
+  min-height: 36px;
+}
+
+.contract-follow-up button[role='combobox'],
+.contract-follow-up-dialog button[role='combobox'] {
+  min-height: 44px;
+}
+
+.contract-follow-up-dialog textarea {
+  min-height: 96px;
+}

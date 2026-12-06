@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from 'src/components/ui/dialog';
 import { Check, ChevronsUpDown, Landmark, RefreshCw, Send, WalletCards } from 'lucide-react';
+import './collection-transfers.css';
 
 const money = (value: any) =>
   `${Number(value || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} EGP`;
@@ -55,12 +56,12 @@ function BankSelect({ banks, value, onChange }: { banks: any[]; value: string; o
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" role="combobox" aria-expanded={open} className="h-10 w-full justify-between font-normal">
+        <Button type="button" variant="outline" role="combobox" aria-label="البنك" aria-expanded={open} className="h-10 w-full justify-between font-normal">
           <span className="truncate">{selectedBank ? bankName(selectedBank) : 'اختر البنك'}</span>
           <ChevronsUpDown className="mr-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+      <PopoverContent className="collection-transfers-picker w-[var(--radix-popover-trigger-width)] p-0" align="start">
         <Command>
           <CommandInput placeholder="ابحث باسم البنك..." />
           <CommandList>
@@ -196,7 +197,7 @@ export default function CollectionTransfersPage() {
     setConfirm(true);
   };
   return (
-    <div dir="rtl" className="space-y-6 p-4 md:p-6">
+    <div dir="rtl" className="collection-transfers space-y-6 p-4 md:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold">المبالغ المطلوب سدادها للشركة</h1>
@@ -217,13 +218,13 @@ export default function CollectionTransfersPage() {
       <div className="grid gap-4 lg:grid-cols-[1fr_330px]">
         <Card className="min-w-0">
           <CardHeader>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              <Input value={receipt} onChange={(e) => setReceipt(e.target.value)} placeholder="رقم الإيصال" />
-              <Input value={contractId} onChange={(e) => setContractId(e.target.value)} placeholder="كود العميل" />
-              <Input value={customer} onChange={(e) => setCustomer(e.target.value)} placeholder="اسم العميل / الصيدلية" />
+            <div className="collection-transfers-filters">
+              <Input value={receipt} onChange={(e) => setReceipt(e.target.value)} aria-label="رقم الإيصال" placeholder="رقم الإيصال" />
+              <Input value={contractId} onChange={(e) => setContractId(e.target.value)} aria-label="كود العميل" placeholder="كود العميل" />
+              <Input value={customer} onChange={(e) => setCustomer(e.target.value)} aria-label="اسم العميل أو الصيدلية" placeholder="اسم العميل / الصيدلية" />
               <label className="grid gap-1 text-xs text-muted-foreground"><span>من تاريخ التحصيل</span><Input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} /></label>
               <label className="grid gap-1 text-xs text-muted-foreground"><span>إلى تاريخ التحصيل</span><Input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} /></label>
-              <div className="flex gap-2 xl:col-span-3">
+              <div className="collection-transfers-filter-actions">
                 <Button variant="secondary" onClick={() => void load()}>بحث</Button>
                 <Button variant="outline" onClick={() => { const reset = { receipt: '', customer: '', customerCode: '', contractId: '', fromDate: '', toDate: '' }; setReceipt(''); setCustomer(''); setCustomerCode(''); setContractId(''); setFromDate(''); setToDate(''); void load(reset); }}>إعادة تعيين</Button>
               </div>
@@ -299,6 +300,7 @@ export default function CollectionTransfersPage() {
               <p className="mt-1 text-xl font-bold text-primary">{money(total)}</p>
             </div>
             <Textarea
+              aria-label="ملاحظات اختيارية"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="ملاحظات اختيارية"
@@ -323,7 +325,7 @@ export default function CollectionTransfersPage() {
                   <Input id="collection-transfer-date" type="date" value={transferDate} onChange={(e) => setTransferDate(e.target.value)} />
                 </div>
                 <BankSelect banks={banks} value={bankId} onChange={setBankId} />
-                <Input value={referenceNumber} onChange={(e) => setReferenceNumber(e.target.value)} placeholder="الرقم المرجعي للحوالة" />
+                <Input value={referenceNumber} onChange={(e) => setReferenceNumber(e.target.value)} aria-label="الرقم المرجعي للحوالة" placeholder="الرقم المرجعي للحوالة" />
               </div>
             )}
             {transferMethod === 'CASH' && (
@@ -381,7 +383,7 @@ export default function CollectionTransfersPage() {
         </CardContent>
       </Card> */}
       <Dialog open={confirm} onOpenChange={setConfirm}>
-        <DialogContent dir="rtl">
+        <DialogContent dir="rtl" className="collection-transfers-dialog">
           <DialogHeader>
             <DialogTitle>تأكيد إرسال التوريدة</DialogTitle>
           </DialogHeader>

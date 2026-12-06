@@ -21,6 +21,7 @@ import {
 import { Input } from 'src/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from 'src/components/ui/popover';
 import { cn } from 'src/lib/utils';
+import './ticket-workflow.css';
 import { api } from 'src/shared/api/axios';
 import {
   assignTicketTechnician,
@@ -108,6 +109,7 @@ function SearchPicker({
         <Button
           variant="outline"
           role="combobox"
+          aria-label={placeholder}
           aria-expanded={open}
           className="w-full justify-between font-normal"
         >
@@ -115,7 +117,7 @@ function SearchPicker({
           <ChevronsUpDown className="h-4 w-4 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" dir="rtl">
+      <PopoverContent className="ticket-workflow-picker w-[var(--radix-popover-trigger-width)] p-0" dir="rtl">
         <Command>
           <CommandInput placeholder="اكتب للبحث..." />
           <CommandList>
@@ -167,6 +169,7 @@ function FilterPicker({
           type="button"
           variant="outline"
           role="combobox"
+          aria-label={placeholder}
           aria-expanded={open}
           className="h-10 min-w-36 justify-between font-normal"
         >
@@ -174,7 +177,7 @@ function FilterPicker({
           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" dir="rtl" align="start">
+      <PopoverContent className="ticket-workflow-picker w-[var(--radix-popover-trigger-width)] p-0" dir="rtl" align="start">
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
@@ -443,22 +446,23 @@ export default function TicketWorkflowSearchablePage() {
     'الإجراء',
   ];
   return (
-    <div dir="rtl" className="space-y-5 text-right">
+    <div dir="rtl" className="ticket-workflow space-y-5 text-right">
       <div className="flex justify-between">
         <h1 className="text-2xl font-bold">متابعة التذاكر</h1>
       </div>
       <Card>
-        <CardContent className="flex flex-wrap gap-3 p-4">
-          <label className="flex items-center gap-2">من تاريخ الإنشاء <Input type="date" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(1); }} /></label>
-          <label className="flex items-center gap-2">إلى تاريخ الإنشاء <Input type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(1); }} /></label>
+        <CardContent className="ticket-workflow-filters p-4">
+          <label className="ticket-workflow-date">من تاريخ الإنشاء <Input type="date" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(1); }} /></label>
+          <label className="ticket-workflow-date">إلى تاريخ الإنشاء <Input type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(1); }} /></label>
           <Input
             className="min-w-52 flex-1"
             value={ticketNumber}
             onChange={(e) => { setTicketNumber(e.target.value); setPage(1); }}
+            aria-label="البحث برقم التذكرة"
             placeholder="البحث برقم التذكرة"
           />
-          <Input className="min-w-52 flex-1" value={customerCode} onChange={(e) => { setCustomerCode(e.target.value); setPage(1); }} placeholder="البحث بكود العميل" />
-          <Input className="min-w-52 flex-1" value={customerName} onChange={(e) => { setCustomerName(e.target.value); setPage(1); }} placeholder="البحث باسم العميل" />
+          <Input className="min-w-52 flex-1" value={customerCode} onChange={(e) => { setCustomerCode(e.target.value); setPage(1); }} aria-label="البحث بكود العميل" placeholder="البحث بكود العميل" />
+          <Input className="min-w-52 flex-1" value={customerName} onChange={(e) => { setCustomerName(e.target.value); setPage(1); }} aria-label="البحث باسم العميل" placeholder="البحث باسم العميل" />
           <FilterPicker
             value={statusFilter}
             items={Object.entries(statusLabel).filter(([value]) => value !== 'NEW')}
@@ -480,7 +484,7 @@ export default function TicketWorkflowSearchablePage() {
             searchPlaceholder="ابحث عن الأولوية..."
             onChange={setPriorityFilter}
           />
-          <Button onClick={() => void load()} variant="outline">
+          <Button onClick={() => void load()} className="ticket-workflow-apply">
             تطبيق
           </Button>
           <Button onClick={clearFilters} variant="ghost">مسح الفلاتر</Button>
@@ -590,7 +594,7 @@ export default function TicketWorkflowSearchablePage() {
         </CardContent>
       </Card>
       <Dialog open={!!ticket} onOpenChange={(o) => !o && setTicket(null)}>
-        <DialogContent dir="rtl">
+        <DialogContent dir="rtl" className="ticket-workflow-dialog">
           <DialogHeader>
             <DialogTitle>تعيين الفني</DialogTitle>
           </DialogHeader>
@@ -625,7 +629,7 @@ export default function TicketWorkflowSearchablePage() {
         </DialogContent>
       </Dialog>
       <Dialog open={!!resolutionTicket} onOpenChange={(open) => { if (!open && !saving) setResolutionTicket(null); }}>
-        <DialogContent dir="rtl">
+        <DialogContent dir="rtl" className="ticket-workflow-dialog">
           <DialogHeader><DialogTitle>حل التذكرة {resolutionTicket?.ticket_number}</DialogTitle></DialogHeader>
           <label className="grid gap-2 text-sm font-medium">كيفية حل المشكلة <span className="text-red-600">*</span>
             <textarea className="min-h-28 w-full rounded-md border bg-background p-3" value={resolutionNote} onChange={(e) => setResolutionNote(e.target.value)} placeholder="اكتب الخطوات التي اتبعتها لحل المشكلة" />
@@ -638,7 +642,7 @@ export default function TicketWorkflowSearchablePage() {
         </DialogContent>
       </Dialog>
       <Dialog open={!!solutionDocuments} onOpenChange={(open) => !open && setSolutionDocuments(null)}>
-        <DialogContent dir="rtl" className="max-w-2xl">
+        <DialogContent dir="rtl" className="ticket-workflow-dialog max-w-2xl">
           <DialogHeader><DialogTitle>مرفقات حل التذكرة</DialogTitle></DialogHeader>
           {solutionDocuments?.attachments.filter((item) => item.is_resolution).length ? (
             <div className="grid max-h-96 gap-2 overflow-y-auto">{solutionDocuments.attachments.filter((item) => item.is_resolution).map((item) => (
@@ -648,7 +652,7 @@ export default function TicketWorkflowSearchablePage() {
         </DialogContent>
       </Dialog>
       <Dialog open={!!documents} onOpenChange={(open) => !open && setDocuments(null)}>
-        <DialogContent dir="rtl" className="max-w-2xl">
+        <DialogContent dir="rtl" className="ticket-workflow-dialog max-w-2xl">
           <DialogHeader>
             <DialogTitle>مستندات وأدلة التذكرة</DialogTitle>
           </DialogHeader>

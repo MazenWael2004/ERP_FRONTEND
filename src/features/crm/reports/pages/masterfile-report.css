@@ -1,0 +1,13 @@
+.masterfile-report input,
+.masterfile-report-popover input {
+  min-height: 40px;
+  box-sizing: border-box;
+}
+
+.masterfile-report button {
+  min-height: 40px;
+}
+
+.masterfile-report button:not([role='combobox']) {
+  padding-inline: 16px;
+}

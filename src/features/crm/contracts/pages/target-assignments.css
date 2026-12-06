@@ -1,0 +1,14 @@
+.target-assignments input,
+.target-assignments select,
+.target-assignments-popover input {
+  min-height: 40px;
+  box-sizing: border-box;
+}
+
+.target-assignments button {
+  min-height: 36px;
+}
+
+.target-assignments button[role='combobox'] {
+  min-height: 40px;
+}

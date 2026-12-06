@@ -28,6 +28,7 @@ import {
 } from 'src/components/ui/table';
 import { useAuth } from 'src/features/auth/hooks/useAuth';
 import { cn } from 'src/lib/utils';
+import './additional-service-approvals.css';
 import {
   approveServiceRequest,
   fetchPendingServiceRequests,
@@ -107,7 +108,7 @@ function SearchableFilterSelect({
   const [open, setOpen] = useState(false);
   const selected = options.find((option) => option.value === value);
 
-  return <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><Button type="button" variant="outline" role="combobox" aria-expanded={open} className={cn('relative h-10 w-full justify-start bg-background py-0 pl-10 pr-3 text-right font-normal', !selected && 'text-muted-foreground')}><span className="truncate">{selected?.label || placeholder}</span><ChevronsUpDown className="absolute left-3 h-4 w-4 text-muted-foreground" /></Button></PopoverTrigger><PopoverContent dir="rtl" align="start" className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="ابحث في الخيارات..." /><CommandList><CommandEmpty>لا توجد نتائج مطابقة</CommandEmpty><CommandGroup>{options.map((option) => <CommandItem key={option.value} value={`${option.label} ${option.value}`} onSelect={() => { onValueChange(option.value); setOpen(false); }}><Check className={cn('ml-2 h-4 w-4', value === option.value ? 'opacity-100' : 'opacity-0')} /><span className="min-w-0 flex-1 truncate">{option.label}</span></CommandItem>)}</CommandGroup></CommandList></Command></PopoverContent></Popover>;
+  return <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><Button type="button" variant="outline" role="combobox" aria-label={placeholder} aria-expanded={open} className={cn('relative h-10 w-full justify-start bg-background py-0 pl-10 pr-3 text-right font-normal', !selected && 'text-muted-foreground')}><span className="truncate">{selected?.label || placeholder}</span><ChevronsUpDown className="absolute left-3 h-4 w-4 text-muted-foreground" /></Button></PopoverTrigger><PopoverContent dir="rtl" align="start" className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="ابحث في الخيارات..." /><CommandList><CommandEmpty>لا توجد نتائج مطابقة</CommandEmpty><CommandGroup>{options.map((option) => <CommandItem key={option.value} value={`${option.label} ${option.value}`} onSelect={() => { onValueChange(option.value); setOpen(false); }}><Check className={cn('ml-2 h-4 w-4', value === option.value ? 'opacity-100' : 'opacity-0')} /><span className="min-w-0 flex-1 truncate">{option.label}</span></CommandItem>)}</CommandGroup></CommandList></Command></PopoverContent></Popover>;
 }
 
 export default function AdditionalServiceApprovalsPage() {
@@ -233,7 +234,7 @@ export default function AdditionalServiceApprovalsPage() {
             تحديث
           </Button>
         </div>
-        <div className="mb-5 grid gap-3 rounded-xl border bg-muted/20 p-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_150px_150px_auto]">
+        <div className="additional-service-filters mb-5 rounded-xl border bg-muted/20 p-4">
           <div className="space-y-2">
             <Label htmlFor="contract-search">كود العميل</Label>
             <Input
@@ -270,7 +271,7 @@ export default function AdditionalServiceApprovalsPage() {
               onChange={(event) => setEndDate(event.target.value)}
             />
           </div>
-          <Button type="button" variant="outline" className="self-end" onClick={clearFilters}>
+          <Button type="button" variant="outline" className="additional-service-filters__clear" onClick={clearFilters}>
             مسح الفلاتر
           </Button>
         </div>

@@ -9,6 +9,7 @@ import { io } from 'socket.io-client';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from 'src/components/ui/dropdown-menu';
 import { Badge } from 'src/components/ui/badge';
 import { api } from 'src/shared/api/axios';
+import './notifications.css';
 
 type Notification = {
   id: number;
@@ -98,12 +99,12 @@ const Messages = () => {
             {unreadCount > 0 && <span className="absolute -end-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white shadow-sm">{unreadCount > 99 ? '99+' : unreadCount}</span>}
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-screen rounded-sm border border-ld py-5 sm:w-[360px]" dir="rtl">
+        <DropdownMenuContent align="end" className="notifications-menu w-screen rounded-sm border border-ld py-5 sm:w-[360px]" dir="rtl">
           <div className="flex items-center justify-between px-5"><h3 className="mb-0 text-lg font-semibold text-ld">الإشعارات</h3><Badge color="primary">{unreadCount} جديد</Badge></div>
           <div className="px-5 pt-3"><button type="button" onClick={() => void markAllAsRead()} disabled={markingAll} className="text-sm font-semibold text-primary disabled:opacity-50">{markingAll ? 'جارٍ التحديث...' : 'تحديد الكل كمقروء'}</button>{readError && <p role="alert" className="mt-1 text-xs text-destructive">{readError}</p>}</div>
           <SimpleBar className="mt-3 max-h-80">
             {notifications.length ? notifications.map((notification) => (
-              <DropdownMenuItem className={`w-full cursor-pointer px-5 py-3 ${!notification.is_read ? 'bg-lightprimary/40' : 'bg-hover'}`} key={notification.id} onSelect={(event) => { event.preventDefault(); void openNotification(notification); }}>
+              <DropdownMenuItem className={`notification-item w-full cursor-pointer px-5 py-3 ${!notification.is_read ? 'notification-item-unread' : ''}`} key={notification.id} onSelect={(event) => { event.preventDefault(); void openNotification(notification); }}>
                 <div className="flex w-full gap-3 text-right"><span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${notification.is_read ? 'bg-muted-foreground/30' : 'bg-primary'}`} /><div className="min-w-0 flex-1"><h5 className="mb-1 truncate text-sm font-semibold text-foreground">{notification.title}</h5><p className="line-clamp-2 text-xs text-muted-foreground">{notification.message}</p><time className="mt-1 block text-[11px] text-muted-foreground" dir="ltr">{notificationTime(notification.created_at)}</time></div></div>
               </DropdownMenuItem>
             )) : <p className="px-5 py-10 text-center text-sm text-muted-foreground">لا توجد إشعارات.</p>}

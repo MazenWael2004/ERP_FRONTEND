@@ -1,0 +1,25 @@
+.notifications-menu {
+  background-color: #ffffff;
+  color: #1c2536;
+}
+
+.notifications-menu .notification-item-unread {
+  background-color: #eef3ff;
+}
+
+.notifications-menu .notification-item[data-highlighted] {
+  background-color: #e3ebff;
+}
+
+.dark .notifications-menu {
+  background-color: #1c2536;
+  color: #ffffff;
+}
+
+.dark .notifications-menu .notification-item-unread {
+  background-color: #283b60;
+}
+
+.dark .notifications-menu .notification-item[data-highlighted] {
+  background-color: #344a70;
+}

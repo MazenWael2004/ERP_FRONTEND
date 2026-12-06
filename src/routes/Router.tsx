@@ -42,6 +42,7 @@ import SubscriptionDuesReport from 'src/features/crm/reports/pages/SubscriptionD
 import RefundedCollectionsReport from 'src/features/crm/reports/pages/RefundedCollectionsReport';
 import AdditionalServiceRequestsReport from 'src/features/crm/reports/pages/AdditionalServiceRequestsReport';
 import ActionHistoryReport from 'src/features/crm/reports/pages/ActionHistoryReport';
+import ContractChangeHistoryReport from 'src/features/crm/reports/pages/ContractChangeHistoryReport';
 import TargetAssignmentHistoryReport from 'src/features/crm/reports/pages/TargetAssignmentHistoryReport';
 import TicketHistoryAuditReport from 'src/features/crm/reports/pages/TicketHistoryAuditReport';
 import RejectedContractsReport from 'src/features/crm/reports/pages/RejectedContractsReport';
@@ -428,6 +429,7 @@ const Router = [
         path: '/target-assignment-history-report',
         element: <ProtectedRoute route="/target-assignment-history-report" action_code="READ"><TargetAssignmentHistoryReport /></ProtectedRoute>,
       },
+      { path: '/contract-change-history-report', element: <ProtectedRoute route="/contract-change-history-report" action_code="READ"><ContractChangeHistoryReport /></ProtectedRoute> },
       {
         path: '/action-history-report',
         element: <ActionHistoryReport />,

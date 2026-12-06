@@ -1,0 +1,62 @@
+.ticket-workflow-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.ticket-workflow-date {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ticket-workflow-filters input,
+.ticket-workflow-filters button,
+.ticket-workflow-dialog input,
+.ticket-workflow-dialog button:not(.absolute),
+.ticket-workflow-picker input,
+.ticket-workflow table button,
+.ticket-workflow table + div button {
+  box-sizing: border-box;
+  min-height: 42px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.ticket-workflow-filters input,
+.ticket-workflow-filters button[role='combobox'],
+.ticket-workflow-dialog input,
+.ticket-workflow-dialog button[role='combobox'] {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-card);
+  color: var(--color-foreground);
+  padding: 8px 12px;
+}
+
+.ticket-workflow-filters button,
+.ticket-workflow-dialog button:not(.absolute),
+.ticket-workflow table button,
+.ticket-workflow table + div button {
+  padding: 8px 16px;
+}
+
+.ticket-workflow-dialog textarea {
+  box-sizing: border-box;
+  min-height: 112px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-card);
+  color: var(--color-foreground);
+}
+
+.ticket-workflow-filters :is(input, button):focus-visible,
+.ticket-workflow-dialog :is(input, textarea, button):focus-visible,
+.ticket-workflow-picker input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

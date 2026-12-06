@@ -38,6 +38,7 @@ import { Label } from 'src/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from 'src/components/ui/popover';
 import { Textarea } from 'src/components/ui/textarea';
 import { cn } from 'src/lib/utils';
+import './contract-follow-up.css';
 import { useAuth } from 'src/features/auth/hooks/useAuth';
 import { api } from 'src/shared/api/axios';
 import {
@@ -206,7 +207,7 @@ function SearchableSelect({
           <ChevronsUpDown className="absolute left-3 h-4 w-4 shrink-0 text-muted-foreground" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent dir="rtl" align="start" className="w-[--radix-popover-trigger-width] p-0">
+      <PopoverContent dir="rtl" align="start" className="contract-follow-up-popover w-[--radix-popover-trigger-width] p-0">
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
@@ -884,7 +885,7 @@ export default function ContractFollowUp() {
     [],
   );
   return (
-    <div dir="rtl" className="space-y-6">
+    <div dir="rtl" className="contract-follow-up space-y-6">
       <BreadcrumbComp
         title="متابعة العقود"
         items={[{ title: 'CRM' }, { title: 'متابعة العقود' }]}
@@ -1499,7 +1500,7 @@ export default function ContractFollowUp() {
         </CardContent>
       </Card>
       <Dialog open={Boolean(documentsContract)} onOpenChange={(open) => !open && setDocumentsContract(null)}>
-        <DialogContent dir="rtl" className="max-h-[80vh] overflow-y-auto">
+        <DialogContent dir="rtl" className="contract-follow-up-dialog max-h-[80vh] overflow-y-auto">
           <DialogHeader><DialogTitle>مستندات العقد #{documentsContract?.id}</DialogTitle></DialogHeader>
           {documentsQuery.isFetching ? (
             <p>جارٍ تحميل المستندات...</p>
@@ -1522,7 +1523,7 @@ export default function ContractFollowUp() {
         </DialogContent>
       </Dialog>
       <Dialog open={Boolean(auditDetails)} onOpenChange={(open) => !open && setAuditDetails(null)}>
-        <DialogContent dir="rtl" className="max-h-[85vh] max-w-3xl overflow-y-auto">
+        <DialogContent dir="rtl" className="contract-follow-up-dialog max-h-[85vh] max-w-3xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>تفاصيل تعديل بيانات العميل</DialogTitle>
             <p className="text-sm font-normal text-muted-foreground">
@@ -1566,7 +1567,7 @@ export default function ContractFollowUp() {
           if (!open && busyId !== assignment?.contract?.id) setAssignment(null);
         }}
       >
-        <DialogContent dir="rtl" className="max-w-xl">
+        <DialogContent dir="rtl" className="contract-follow-up-dialog max-w-xl">
           <DialogHeader>
             <DialogTitle>تعيين فني للعقد #{assignment?.contract?.id}</DialogTitle>
             <p className="text-sm font-normal text-muted-foreground">

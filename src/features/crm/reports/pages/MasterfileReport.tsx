@@ -26,6 +26,7 @@ import { Popover, PopoverContent, PopoverTrigger } from 'src/components/ui/popov
 import { cn } from 'src/lib/utils';
 import { fetchMasterfileReport } from '../api/reportsService';
 import { excelDate } from '../excelDate';
+import './masterfile-report.css';
 
 const workflowLabels: Record<string, string> = {
   UNDER_CHECKING: 'تحت المراجعة',
@@ -55,7 +56,7 @@ function SearchableSelect({ value, onValueChange, options, placeholder }: any) {
           <ChevronsUpDown className="absolute left-3 h-4 w-4 text-muted-foreground" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent dir="rtl" align="start" className="w-[--radix-popover-trigger-width] p-0">
+      <PopoverContent dir="rtl" align="start" className="masterfile-report-popover w-[--radix-popover-trigger-width] p-0">
         <Command>
           <CommandInput placeholder="اكتب للبحث..." />
           <CommandList>
@@ -390,7 +391,7 @@ export default function MasterfileReport() {
   };
 
   return (
-    <div dir="rtl" className="space-y-6 text-right">
+    <div dir="rtl" className="masterfile-report space-y-6 text-right">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold">الملف الرئيسي للعقود والعملاء</h1>
@@ -496,11 +497,10 @@ export default function MasterfileReport() {
               إعادة تعيين
             </Button>
             <Button
-              className="mr-auto"
               variant="outline"
               onClick={exportToExcel}
               disabled={!rows.length || loading}
-              className="bg-emerald-600 font-bold text-white hover:bg-emerald-700"
+              className="mr-auto bg-emerald-600 font-bold text-white hover:bg-emerald-700"
             >
               <Download className="ml-2 h-4 w-4" />
               تصدير Excel

@@ -115,7 +115,7 @@ function SearchableSelect({
           aria-expanded={open}
           disabled={disabled}
           className={cn(
-            'relative h-11 w-full justify-start rounded-xl bg-background py-0 pl-10 pr-3 text-right font-normal hover:bg-background',
+            'relative h-11 w-full justify-start rounded-lg border-border bg-card py-0 pl-10 pr-3 text-right font-normal text-foreground shadow-sm hover:border-primary hover:bg-card hover:text-foreground focus-visible:ring-primary',
             !selected && 'text-muted-foreground',
           )}
         >
@@ -325,7 +325,7 @@ export default function AdditionalServiceRequestPage({ hardware = false }: { har
                   <TableCell className="text-center">
                     {item.isQuantityBased ? (
                       <Input
-                        className="mx-auto h-9 w-20 text-center"
+                        className="mx-auto h-10 w-20 rounded-lg border-border bg-card text-center focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
                         type="number"
                         min={1}
                         value={item.quantity}
@@ -395,7 +395,7 @@ export default function AdditionalServiceRequestPage({ hardware = false }: { har
                 <Label htmlFor="request-contract-id" className="font-bold text-foreground">
                   كود العميل <span className="text-destructive">*</span>
                 </Label>
-                <div className="flex gap-3">
+                <div className="flex flex-wrap gap-3 sm:flex-nowrap">
                   <Input
                     id="request-contract-id"
                     inputMode="numeric"
@@ -412,11 +412,11 @@ export default function AdditionalServiceRequestPage({ hardware = false }: { har
                       }
                     }}
                     placeholder="مثال: 123"
-                    className="h-11 rounded-xl text-right"
+                    className="h-11 min-w-0 flex-1 rounded-lg border-border bg-card text-right shadow-sm focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
                   />
                   <Button
                     type="button"
-                    className="h-11 shrink-0 rounded-xl bg-black px-5 font-bold text-white shadow-sm hover:bg-black/85 focus-visible:ring-black dark:bg-white dark:text-black dark:hover:bg-white/85"
+                    className="h-11 shrink-0 rounded-lg px-5 font-bold shadow-sm focus-visible:ring-primary"
                     onClick={() => void searchContract()}
                     disabled={loadingContract || loadingCatalog}
                   >
@@ -513,8 +513,7 @@ export default function AdditionalServiceRequestPage({ hardware = false }: { har
                     </div>
                     <Button
                       type="button"
-                      variant="info"
-                      className="h-11 rounded-xl font-bold shadow-sm"
+                      className="h-11 rounded-lg font-bold shadow-sm focus-visible:ring-primary"
                       onClick={addItem}
                       disabled={!selectedContract || !selectedServiceId}
                     >
@@ -537,8 +536,7 @@ export default function AdditionalServiceRequestPage({ hardware = false }: { har
                     </div>
                     <Button
                       type="button"
-                      variant="info"
-                      className="h-11 rounded-xl font-bold shadow-sm"
+                      className="h-11 rounded-lg font-bold shadow-sm focus-visible:ring-primary"
                       onClick={addItem}
                       disabled={!selectedContract || !selectedServiceId}
                     >
@@ -594,8 +592,10 @@ export default function AdditionalServiceRequestPage({ hardware = false }: { har
               </div>}
             </div>
             <div className="space-y-2">
-              <Label className="font-bold text-foreground">ملاحظات إضافية</Label>
+              <Label htmlFor="request-notes" className="font-bold text-foreground">ملاحظات إضافية</Label>
               <Textarea
+                id="request-notes"
+                className="mt-0 min-h-24 rounded-lg border-border bg-card shadow-sm focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
                 maxLength={1000}
@@ -606,8 +606,7 @@ export default function AdditionalServiceRequestPage({ hardware = false }: { har
             <div className="flex justify-end border-t pt-5">
               <Button
                 type="button"
-                variant="success"
-                className="min-w-40 font-bold shadow-sm"
+                className="h-11 min-w-40 rounded-lg font-bold shadow-sm focus-visible:ring-primary"
                 onClick={submit}
                 disabled={saving}
               >

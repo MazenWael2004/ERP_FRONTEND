@@ -1,0 +1,9 @@
+.financial-history input {
+  min-height: 40px;
+  box-sizing: border-box;
+}
+
+.financial-history button {
+  min-height: 40px;
+  padding-inline: 16px;
+}

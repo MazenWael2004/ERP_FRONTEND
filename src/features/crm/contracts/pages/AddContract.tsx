@@ -354,6 +354,7 @@ export default function AddCustomerContract() {
   const [locationError, setLocationError] = useState('');
   const [inactiveCustomers, setInactiveCustomers] = useState<any[]>([]);
   const [inactiveContractsError, setInactiveContractsError] = useState('');
+  const [inactiveContractsRetry, setInactiveContractsRetry] = useState(0);
 
   useEffect(() => {
     const loadZones = async () => {
@@ -744,9 +745,21 @@ export default function AddCustomerContract() {
         structure: row.customer_structure || '', licenseNumber: row.license_number || '',
         taxNumber: row.tax_number || '', registrationNumber: row.registration_number || '',
       })));
-    }).catch(() => { if (!cancelled) { setInactiveCustomers([]); setInactiveContractsError('تعذر تحميل العقود غير النشطة. تحقق من الصلاحيات والاتصال.'); } });
+    }).catch((error: unknown) => {
+      if (cancelled) return;
+      setInactiveCustomers([]);
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      setInactiveContractsError(
+        status === 401 ? 'انتهت الجلسة. سجل الدخول مرة أخرى.'
+          : status === 403 ? 'ليس لديك صلاحية عرض العقود غير النشطة. تحقق من صلاحية قراءة صفحة إضافة العقد ودور المستخدم.'
+          : status === 404 ? 'خدمة العقود غير النشطة غير متاحة على الخادم (404). تحقق من نشر تحديث الخادم وإعادة تشغيله.'
+          : status ? `تعذر تحميل العقود غير النشطة من الخادم (${status}).`
+          : axios.isAxiosError(error) ? 'تعذر الاتصال بالخادم. تحقق من الاتصال ثم أعد المحاولة.'
+          : 'استجاب الخادم ببيانات عقود غير متوقعة.',
+      );
+    });
     return () => { cancelled = true; };
-  }, [customerMode]);
+  }, [customerMode, inactiveContractsRetry]);
 
   useEffect(() => {
     if (customerMode === 'new') {
@@ -2766,7 +2779,7 @@ export default function AddCustomerContract() {
                     <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30">
                       <Label>{text('اختر عقداً غير نشط', 'Select an inactive contract')}</Label>
                       <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">{text('يمكن عرض العقد، لكن حفظ إعادة التفعيل غير متاح بعد.', 'You can select a contract, but saving reactivation is not available yet.')}</p>
-                      {inactiveContractsError && <p role="alert" className="mt-2 text-sm text-destructive">{inactiveContractsError}</p>}
+                      {inactiveContractsError && <div role="alert" className="mt-2 text-sm text-destructive">{inactiveContractsError} <button type="button" className="underline" onClick={() => setInactiveContractsRetry((value) => value + 1)}>إعادة المحاولة</button></div>}
 
                       <div>
                         {' '}
@@ -3074,6 +3087,7 @@ export default function AddCustomerContract() {
                                     <InputOTPSlot
                                       key={index}
                                       index={index}
+                                      style={{ minHeight: '44px', boxSizing: 'border-box' }}
                                       className={cn(
                                         'h-10 w-full min-w-0 rounded-xl border border-input bg-background text-sm shadow-sm first:rounded-xl last:rounded-xl sm:h-11 sm:text-base',
                                         fieldState.error && 'border-error bg-error/10 text-error',
