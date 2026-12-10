@@ -61,6 +61,7 @@ const labels: any = {
   UNDER_INSTALLATION: 'تحت التركيب',
   INSTALLED: 'تم التركيب - بانتظار التأكيد',
   ACTIVATED: 'مفعل',
+  SUSPENDED: 'موقوف',
   REJECTED_PENDING_REFUND: 'مرفوض - بانتظار رد المبالغ',
   REJECTED: 'مرفوض',
 };
@@ -73,6 +74,8 @@ const contractStatusBadgeClass = (status: string) =>
     UNDER_INSTALLATION:
       'bg-violet-100 text-violet-900 hover:bg-violet-100 dark:bg-violet-500/20 dark:text-violet-300',
     INSTALLED: 'bg-sky-100 text-sky-900 hover:bg-sky-100 dark:bg-sky-500/20 dark:text-sky-300',
+    SUSPENDED:
+      'bg-red-100 text-red-900 hover:bg-red-100 dark:bg-red-500/20 dark:text-red-300',
     ACTIVATED:
       'bg-emerald-100 text-emerald-900 hover:bg-emerald-100 dark:bg-emerald-500/20 dark:text-emerald-300',
     REJECTED_PENDING_REFUND:
@@ -366,7 +369,7 @@ const ContractWorkflowRow = memo(function ContractWorkflowRow({
   const editHistory = useMemo(() => customerEditHistory(historyItems), [historyItems]);
   // A manager approval moves the contract to the technical workflow. Do not
   // leave stale Call Center edit actions visible after that transition.
-  const isApprovedOrPastTechnicalStage = ['UNDER_INSTALLATION', 'INSTALLED', 'ACTIVATED'].includes(
+  const isApprovedOrPastTechnicalStage = ['UNDER_INSTALLATION', 'INSTALLED', 'ACTIVATED', 'SUSPENDED'].includes(
     contract.workflow_status,
   );
 

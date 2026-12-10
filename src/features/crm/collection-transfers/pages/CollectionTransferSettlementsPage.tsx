@@ -303,7 +303,7 @@ export default function CollectionTransferSettlementsPage() {
         </CardHeader>
         <CardContent className="overflow-x-auto p-0">
           <table className="w-full min-w-[2700px] text-right text-sm">
-            <thead className="border-y bg-muted text-muted-foreground">
+            <thead className="border-y bg-muted text-black">
               <tr>
                 <th className="p-3">
                   <Checkbox
