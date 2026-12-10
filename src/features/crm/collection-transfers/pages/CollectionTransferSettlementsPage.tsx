@@ -14,6 +14,16 @@ import { CheckCircle2, Eye, RefreshCw, Search, X, XCircle } from 'lucide-react';
 import { Checkbox } from 'src/components/ui/checkbox';
 import { Input } from 'src/components/ui/input';
 import './collection-transfer-settlements.css';
+const defaultFilters = () => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const value = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return {
+    search: '', receiptNumber: '', transferNumber: '', customerName: '', collectorName: '', transferMethod: '',
+    fromDate: `${value.year}-${value.month}-01`, toDate: `${value.year}-${value.month}-${value.day}`,
+  };
+};
 const money = (v: any) =>
   `${Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 })} ج.م`;
 const moneyEnglish = (v: any) =>
@@ -43,16 +53,7 @@ export default function CollectionTransferSettlementsPage() {
     [selectedReceiptIds, setSelectedReceiptIds] = useState<Set<number>>(new Set()),
     [settlingReceipts, setSettlingReceipts] = useState(false),
     [confirmReceiptSettlement, setConfirmReceiptSettlement] = useState(false),
-    [filters, setFilters] = useState({
-      search: '',
-      receiptNumber: '',
-      transferNumber: '',
-      customerName: '',
-      collectorName: '',
-      transferMethod: '',
-      fromDate: '',
-      toDate: '',
-    }),
+    [filters, setFilters] = useState(defaultFilters),
     [error, setError] = useState('');
   const load = async (requestedFilters = filters) => {
     setLoading(true);
@@ -277,16 +278,7 @@ export default function CollectionTransferSettlementsPage() {
             <Button
               variant="outline"
               onClick={() => {
-                const reset = {
-                  search: '',
-                  receiptNumber: '',
-                  transferNumber: '',
-                  customerName: '',
-                  collectorName: '',
-                  transferMethod: '',
-                  fromDate: '',
-                  toDate: '',
-                };
+                const reset = defaultFilters();
                 setFilters(reset);
                 void load(reset);
               }}

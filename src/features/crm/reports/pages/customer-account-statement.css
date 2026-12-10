@@ -1,0 +1,38 @@
+.customer-statement-search input,
+.customer-statement-filters input,
+.customer-statement-filters select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-card);
+  color: var(--color-foreground);
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.customer-statement-search input.customer-statement-search-input {
+  padding-right: 36px;
+}
+
+.customer-statement-filters select {
+  background-color: var(--color-card) !important;
+  padding-right: 32px;
+}
+
+.customer-statement-search button,
+.customer-statement-filters button {
+  box-sizing: border-box;
+  min-height: 42px;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+
+.customer-statement-search :is(input, button):focus-visible,
+.customer-statement-filters :is(input, select, button):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

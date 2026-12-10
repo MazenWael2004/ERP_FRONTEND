@@ -1,15 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CartesianGrid, Cell, Label, Legend, Line, LineChart, Pie, PieChart, XAxis, YAxis } from 'recharts';
+import {
+  CartesianGrid,
+  Cell,
+  Label,
+  Legend,
+  Line,
+  LineChart,
+  Pie,
+  PieChart,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import {
   BadgeDollarSign,
   BellRing,
   Building2,
-  CircleDollarSign,
   CircleCheck,
   Clock3,
   Landmark,
   Loader2,
-  Percent,
   RefreshCw,
   TicketCheck,
   TrendingDown,
@@ -45,7 +54,8 @@ const monthOverMonth = (current: number, previous: number) => {
       : { direction: 'neutral' as const, label: 'لا توجد بيانات مقارنة' };
   }
   const percentage = ((current - previous) / previous) * 100;
-  if (Math.abs(percentage) < 0.05) return { direction: 'neutral' as const, label: 'دون تغيير عن الشهر السابق' };
+  if (Math.abs(percentage) < 0.05)
+    return { direction: 'neutral' as const, label: 'دون تغيير عن الشهر السابق' };
   return {
     direction: percentage > 0 ? ('up' as const) : ('down' as const),
     label: `${percentage > 0 ? '↑' : '↓'} ${Math.abs(percentage).toLocaleString('en-US', { maximumFractionDigits: 1 })}% عن الشهر السابق`,
@@ -184,13 +194,17 @@ function TechnicianPerformance({
             const assigned = Number(row.assigned_ticket_count || 0);
             const resolved = Number(row.resolved_ticket_count || 0);
             const completionRate = assigned ? Math.round((resolved / assigned) * 100) : 0;
-            const progressVariant = completionRate >= 80 ? 'success' : completionRate >= 50 ? 'warning' : 'error';
+            const progressVariant =
+              completionRate >= 80 ? 'success' : completionRate >= 50 ? 'warning' : 'error';
             return (
               <div key={row.user_id} className="rounded-xl border bg-muted/20 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-                      {String(row.user_name || '—').trim().charAt(0).toUpperCase()}
+                      {String(row.user_name || '—')
+                        .trim()
+                        .charAt(0)
+                        .toUpperCase()}
                     </span>
                     <div className="min-w-0">
                       <p className="truncate font-bold text-foreground">{row.user_name}</p>
@@ -247,13 +261,41 @@ export default function TopManagementDashboard() {
   }, [load]);
 
   const activeContractsTrend = summary
-    ? monthOverMonth(Number(summary.activated_contracts), Number(summary.activated_contracts_last_month))
+    ? monthOverMonth(
+        Number(summary.activated_contracts),
+        Number(summary.activated_contracts_last_month),
+      )
     : null;
   const collectionsTrend = summary
-    ? monthOverMonth(Number(summary.total_collected_this_month), Number(summary.total_collected_last_month))
+    ? monthOverMonth(
+        Number(summary.total_collected_this_month),
+        Number(summary.total_collected_last_month),
+      )
     : null;
   const cards = summary
     ? [
+        {
+          title: 'التعاقدات الجديدة',
+          value: number(summary.new_contracts_this_month),
+          detail: 'العقود الجديدة التي أُنشئت خلال الشهر الحالي.',
+          trend: monthOverMonth(
+            Number(summary.new_contracts_this_month || 0),
+            Number(summary.new_contracts_last_month || 0),
+          ),
+          icon: Building2,
+          accent: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300',
+        },
+        {
+          title: 'إعادة تفعيل العقود',
+          value: number(summary.reactivations_this_month),
+          detail: 'عمليات إعادة التفعيل المُرسلة للمراجعة خلال الشهر الحالي.',
+          trend: monthOverMonth(
+            Number(summary.reactivations_this_month || 0),
+            Number(summary.reactivations_last_month || 0),
+          ),
+          icon: RefreshCw,
+          accent: 'bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300',
+        },
         {
           title: 'العقود المفعّلة',
           value: number(summary.activated_contracts),
@@ -269,20 +311,6 @@ export default function TopManagementDashboard() {
           trend: collectionsTrend,
           icon: BadgeDollarSign,
           accent: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
-        },
-        {
-          title: 'نسبة التحصيل',
-          value: `${Number(summary.collection_rate || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`,
-          detail: 'إجمالي المحصل ÷ إجمالي الفواتير المالية الصادرة.',
-          icon: Percent,
-          accent: 'bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300',
-        },
-        {
-          title: 'إجمالي المديونية',
-          value: money(summary.total_debt),
-          detail: 'إجمالي الفواتير المالية − إجمالي التحصيلات.',
-          icon: CircleDollarSign,
-          accent: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
         },
         {
           title: 'متوسط وقت حل التذاكر',
@@ -321,7 +349,7 @@ export default function TopManagementDashboard() {
         {
           id: 'unremitted-collections',
           title: 'تحصيلات متأخرة في التوريد',
-          description: `${money(Number(summary.alerts.unremitted_collections_amount || 0))} لم يتم توريدها للحسابات، منها ${number(Number(summary.alerts.overdue_remittance_count || 0))} تحصيلات تجاوزت ${overdueThresholdLabel}.`,
+          description: `${money(Number(summary.alerts.unremitted_collections_amount || 0))} لم يتم توريدها للحسابات`,
           icon: Landmark,
           accent: 'bg-lighterror text-error',
           border: 'border-error/20',
@@ -339,7 +367,7 @@ export default function TopManagementDashboard() {
         {
           id: 'overdue-tickets',
           title: 'تذاكر دعم فني متأخرة',
-          description: `${number(Number(summary.alerts.overdue_ticket_count || 0))} تذاكر تجاوزت ${overdueThresholdLabel} دون حل.`,
+          description: `${number(Number(summary.alerts.overdue_ticket_count || 0))} تذاكر تجاوزت ${overdueThresholdLabel} دون حل من تاريخ فتح التذكرة.`,
           icon: TicketCheck,
           accent: 'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300',
           border: 'border-violet-200 dark:border-violet-900',
@@ -379,7 +407,9 @@ export default function TopManagementDashboard() {
               </span>
               <div>
                 <CardTitle className="text-base font-bold">تنبيهات الإدارة</CardTitle>
-                <CardDescription className="mt-1">المؤشرات التي تحتاج متابعة مباشرة.</CardDescription>
+                <CardDescription className="mt-1">
+                  المؤشرات التي تحتاج متابعة مباشرة.
+                </CardDescription>
               </div>
             </CardHeader>
             <CardContent className="p-0">
@@ -521,11 +551,7 @@ export default function TopManagementDashboard() {
                     tickFormatter={compactMoney}
                   />
                   <ChartTooltip
-                    content={
-                      <ChartTooltipContent
-                        formatter={(value) => money(Number(value))}
-                      />
-                    }
+                    content={<ChartTooltipContent formatter={(value) => money(Number(value))} />}
                   />
                   <Legend
                     verticalAlign="top"
@@ -533,7 +559,8 @@ export default function TopManagementDashboard() {
                     iconType="circle"
                     formatter={(value) => (
                       <span className="text-muted-foreground">
-                        {monthlyChartConfig[String(value) as keyof typeof monthlyChartConfig]?.label || value}
+                        {monthlyChartConfig[String(value) as keyof typeof monthlyChartConfig]
+                          ?.label || value}
                       </span>
                     )}
                   />
@@ -560,9 +587,10 @@ export default function TopManagementDashboard() {
           {updatedAt && (
             <p className="text-xs text-muted-foreground">
               آخر تحديث:{' '}
-              {new Intl.DateTimeFormat('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }).format(
-                updatedAt,
-              )}
+              {new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              }).format(updatedAt)}
             </p>
           )}
         </>

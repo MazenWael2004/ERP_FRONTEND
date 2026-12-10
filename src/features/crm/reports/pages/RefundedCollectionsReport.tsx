@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from 'src/components/ui/card
 import { Input } from 'src/components/ui/input';
 import { fetchRefundedCollectionsReport } from '../api/reportsService';
 import { excelDate } from '../excelDate';
+import './refunded-collections-report.css';
 
 const money = (value: unknown) => `${Number(value || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 })} ج.م`;
 const date = (value: unknown) => {
@@ -42,9 +43,17 @@ const columns = [
   { header: 'المحصّل الأصلي', value: (row: any) => text(row.collector_name_ar || row.collector_name) },
 ];
 
+const defaultDateRange = () => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value || '';
+  const month = `${part('year')}-${part('month')}`;
+  return { startDate: `${month}-01`, endDate: `${month}-${part('day')}` };
+};
+
 export default function RefundedCollectionsReport() {
-  const today = new Date().toISOString().slice(0, 10);
-  const [filters, setFilters] = useState({ startDate: '', endDate: today });
+  const [filters, setFilters] = useState(defaultDateRange);
   const [data, setData] = useState<any>({ rows: [], summary: {} });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -66,7 +75,7 @@ export default function RefundedCollectionsReport() {
   const rows = data?.rows || [];
   const summary = data?.summary || {};
   const reset = () => {
-    const next = { startDate: '', endDate: today };
+    const next = defaultDateRange();
     setFilters(next);
     void load(next);
   };
@@ -82,7 +91,7 @@ export default function RefundedCollectionsReport() {
     worksheet['!cols'] = columns.map((column) => ({ wch: Math.max(column.header.length + 5, 18) }));
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'تحصيلات مرتجعة');
-    XLSX.writeFile(workbook, `refunded-collections-${today}.xlsx`);
+    XLSX.writeFile(workbook, `refunded-collections-${defaultDateRange().endDate}.xlsx`);
   };
 
   return (
@@ -92,7 +101,7 @@ export default function RefundedCollectionsReport() {
         <p className="mt-1 text-sm text-muted-foreground">يوثق الإيصالات التي تم ردّ قيمتها بالكامل، مع طريقة وسبب وتاريخ الرد.</p>
       </div>
       <Card>
-        <CardContent className="flex flex-wrap items-end gap-3 p-4">
+        <CardContent className="refunded-collections-filters p-4">
           <label className="grid gap-1 text-sm"><span className="font-semibold">من تاريخ الرد</span><Input dir="ltr" type="date" value={filters.startDate} onChange={(event) => setFilters({ ...filters, startDate: event.target.value })} /></label>
           <label className="grid gap-1 text-sm"><span className="font-semibold">إلى تاريخ الرد</span><Input dir="ltr" type="date" value={filters.endDate} onChange={(event) => setFilters({ ...filters, endDate: event.target.value })} /></label>
           <Button className="bg-black font-bold text-white shadow-sm hover:bg-black/85 focus-visible:ring-black dark:bg-white dark:text-black dark:hover:bg-white/85" onClick={() => void load()} disabled={loading}><RefreshCw className={`ml-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />تطبيق الفلاتر</Button>

@@ -32,7 +32,7 @@ export default function AssignedContracts() {
   return (
     <main dir="rtl" className="space-y-5 p-4 md:p-6">
       <div>
-        <h1 className="text-2xl font-bold">العقود المعينة</h1>
+        <h1 className="text-2xl font-bold">أهدافي</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           العقود المفعلة المعينة لمندوبي الدعم الفني.
         </p>

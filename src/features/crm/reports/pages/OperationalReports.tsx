@@ -31,6 +31,7 @@ import {
   fetchSalesReport,
 } from '../api/reportsService';
 import { excelDate } from '../excelDate';
+import './operational-reports.css';
 
 const money = (value: unknown) =>
   new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(value || 0)) + ' ج.م';
@@ -244,6 +245,11 @@ export default function OperationalReports() {
 
     if (active === 'units' || active === 'replication') {
       const isReplicationReport = active === 'replication';
+      const contractorRole = (value: unknown) => {
+        const role = String(value || '').toUpperCase();
+        return role === 'OWNER' ? 'مالك' : ['TENANT', 'RENTER', 'LESSEE'].includes(role) ? 'مستأجر' : String(value || '');
+      };
+      const paymentStatus = (value: string) => ({ PAID: 'مسدد بالكامل', PARTIAL: 'مسدد جزئياً', UNPAID: 'غير مسدد', NO_INVOICE: 'لم تصدر فاتورة' } as Record<string, string>)[value] || '—';
       const rows = (data?.rows || []).map((unit: any) => {
         const values = [
           date(unit.requested_at),
@@ -263,7 +269,7 @@ export default function OperationalReports() {
           unit.supervisor_name_ar || unit.supervisor_name_en || '—',
           unit.manager_name_ar || unit.manager_name_en || '—',
         ];
-        return [values[8], values[1], values[7], values[6], values[5], values[4], values[3], values[10], values[9], values[2], values[0]];
+        return [values[8], values[1], ...(!isReplicationReport ? [paymentStatus(unit.payment_status)] : []), values[7], values[6], ...(!isReplicationReport ? [unit.new_subscription_total == null ? '—' : money(unit.new_subscription_total), unit.current_subscription_amount == null ? '—' : money(unit.current_subscription_amount)] : []), values[5], ...(!isReplicationReport ? [unit.contractor_landline || '—', unit.contractor_mobile || '—', contractorRole(unit.contractor_contact_type) || '—', unit.contractor_name_ar || unit.contractor_name_en || '—'] : []), values[4], values[3], values[10], values[9], values[2], values[0]];
       });
 
       const exportRows = (data?.rows || []).map((unit: any) => {
@@ -280,7 +286,7 @@ export default function OperationalReports() {
           unit.supervisor_name_ar || unit.supervisor_name_en || '',
           unit.manager_name_ar || unit.manager_name_en || '',
         ];
-        return [values[8], values[1], values[7], values[6], values[5], values[4], values[3], values[10], values[9], values[2], values[0]];
+        return [values[8], values[1], ...(!isReplicationReport ? [paymentStatus(unit.payment_status)] : []), values[7], values[6], ...(!isReplicationReport ? [unit.new_subscription_total == null ? '' : toNumber(unit.new_subscription_total), unit.current_subscription_amount == null ? '' : toNumber(unit.current_subscription_amount)] : []), values[5], ...(!isReplicationReport ? [unit.contractor_landline || '', unit.contractor_mobile || '', contractorRole(unit.contractor_contact_type), unit.contractor_name_ar || unit.contractor_name_en || ''] : []), values[4], values[3], values[10], values[9], values[2], values[0]];
       });
 
       return {
@@ -291,9 +297,12 @@ export default function OperationalReports() {
         headers: [
           'إجمالي البند',
           'حالة الطلب',
+          ...(!isReplicationReport ? ['السداد'] : []),
           'سعر الوحدة',
           'الكمية',
+          ...(!isReplicationReport ? ['الاشتراك الجديد', 'الاشتراك الحالي'] : []),
           'الخدمة',
+          ...(!isReplicationReport ? ['الهاتف الأرضي', 'محمول المتعاقد', 'صفة المتعاقد', 'اسم المتعاقد'] : []),
           'اسم العميل',
           'كود العميل',
           'المدير',
@@ -485,6 +494,7 @@ export default function OperationalReports() {
   }, [active, data, salesCustomerCode]);
 
   const exportToExcel = () => {
+    const reverseExportColumns = active === 'sales' || active === 'units';
     const worksheet = XLSX.utils.aoa_to_sheet([
       [table.title],
 
@@ -494,12 +504,12 @@ export default function OperationalReports() {
 
       [],
 
-      active === 'sales' ? [...table.headers].reverse() : table.headers,
+      reverseExportColumns ? [...table.headers].reverse() : table.headers,
 
-      ...table.exportRows.map((row) => active === 'sales' ? [...row].reverse() : row),
+      ...table.exportRows.map((row) => reverseExportColumns ? [...row].reverse() : row),
     ]);
 
-    worksheet['!cols'] = (active === 'sales' ? [...table.headers].reverse() : table.headers)
+    worksheet['!cols'] = (reverseExportColumns ? [...table.headers].reverse() : table.headers)
       .map((header) => ({ wch: Math.max(header.length + 4, 16) }));
 
     const workbook = XLSX.utils.book_new();
@@ -631,7 +641,7 @@ export default function OperationalReports() {
       </div>
 
       <Card>
-        <CardContent className="flex flex-wrap items-end gap-3 p-4">
+        <CardContent className="operational-reports-filters p-4">
           <label className="grid gap-1 text-sm">
             <span className="font-bold">{active === 'hardware' ? 'من تاريخ التنفيذ' : 'من تاريخ'}</span>
 
@@ -786,12 +796,12 @@ function SearchableStatusSelect({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" className="min-w-44 justify-between font-normal">
+        <Button type="button" variant="outline" role="combobox" aria-label="الحالة" aria-expanded={open} className="min-w-44 justify-between font-normal">
           <span>{selected?.label}</span>
           <ChevronsUpDown className="mr-2 h-4 w-4 text-muted-foreground" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent dir="rtl" align="start" className="w-[--radix-popover-trigger-width] p-0">
+      <PopoverContent dir="rtl" align="start" className="operational-reports-picker w-[--radix-popover-trigger-width] p-0">
         <Command>
           <CommandInput placeholder="ابحث في الحالات..." />
           <CommandList>

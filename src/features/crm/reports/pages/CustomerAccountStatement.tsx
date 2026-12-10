@@ -11,6 +11,7 @@ import {
   type CustomerStatementCustomer,
 } from '../api/customerStatementService';
 import { excelDate } from '../excelDate';
+import './customer-account-statement.css';
 
 const pageSize = 25;
 
@@ -347,13 +348,13 @@ export default function CustomerAccountStatement() {
           <CardTitle>اختيار الصيدلية</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <form className="flex flex-col gap-2 sm:flex-row" onSubmit={searchCustomers}>
+          <form className="customer-statement-search flex flex-col gap-2 sm:flex-row" onSubmit={searchCustomers}>
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={searchValue}
                 onChange={(event) => setSearchValue(event.target.value)}
-                className="pr-9"
+                className="customer-statement-search-input"
                 inputMode="numeric"
                 placeholder="رقم العقد"
                 aria-label="البحث برقم العقد"
@@ -395,7 +396,7 @@ export default function CustomerAccountStatement() {
       {selectedCustomer && (
         <>
           <Card>
-            <CardContent className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-5">
+            <CardContent className="customer-statement-filters grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-5">
               <div className="rounded-md bg-muted/50 p-3 xl:col-span-2">
                 <p className="text-xs text-muted-foreground">العميل / الصيدلية</p>
                 <p className="mt-1 font-semibold">{customerName(selectedCustomer)}</p>
@@ -438,7 +439,7 @@ export default function CustomerAccountStatement() {
                   <option value="COLLECTION">تحصيلات (دائن)</option>
                 </select>
               </label>
-              <div className="flex items-end gap-2 md:col-span-2 xl:col-span-5">
+              <div className="flex flex-wrap items-end gap-2 md:col-span-2 xl:col-span-5">
                 <Button
                   className="bg-black font-bold text-white hover:bg-gray-800"
                   onClick={() => void loadStatement(selectedCustomer.contract_id, filters, 1)}

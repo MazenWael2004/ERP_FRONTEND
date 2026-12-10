@@ -1,6 +1,10 @@
 import { api } from 'src/shared/api/axios';
 
 export type DashboardSummary = {
+  new_contracts_this_month: number;
+  new_contracts_last_month: number;
+  reactivations_this_month: number;
+  reactivations_last_month: number;
   activated_contracts: number;
   activated_contracts_last_month: number;
   total_collected_this_month: number;

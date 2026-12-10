@@ -3,6 +3,23 @@
   box-sizing: border-box;
 }
 
+.financial-history select {
+  box-sizing: border-box;
+  min-height: 40px;
+  min-width: 175px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-card) !important;
+  color: var(--color-foreground);
+  padding: 8px 32px 8px 12px;
+  font-size: 14px;
+}
+
+.financial-history select:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 .financial-history button {
   min-height: 40px;
   padding-inline: 16px;

@@ -69,12 +69,12 @@ const TicketListing = () => {
     return ticket.Status === 'Open'
       ? 'bg-lightsuccess text-success dark:bg-lightsuccess dark:text-success'
       : ticket.Status === 'Closed'
-      ? 'bg-lighterror text-error dark:bg-lighterror dark:text-error'
-      : ticket.Status === 'Pending'
-      ? 'bg-lightwarning text-warning dark:bg-lightwarning dark:text-warning'
-      : ticket.Status === 'Moderate'
-      ? 'bg-lightprimary text-primary dark:bg-lightprimary dark:text-primary'
-      : 'bg-lightprimary text-primary dark:bg-lightprimary dark:text-primary';
+        ? 'bg-lighterror text-error dark:bg-lighterror dark:text-error'
+        : ticket.Status === 'Pending'
+          ? 'bg-lightwarning text-warning dark:bg-lightwarning dark:text-warning'
+          : ticket.Status === 'Moderate'
+            ? 'bg-lightprimary text-primary dark:bg-lightprimary dark:text-primary'
+            : 'bg-lightprimary text-primary dark:bg-lightprimary dark:text-primary';
   };
 
   return (

@@ -1,3 +1,22 @@
+.notification-count {
+  position: absolute;
+  inset-block-start: -8px;
+  inset-inline-end: -8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background-color: #dc2626;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .notifications-menu {
   background-color: #ffffff;
   color: #1c2536;

@@ -20,6 +20,7 @@ type Row = {
 };
 const labels: Record<string, string> = {
   WORKFLOW_CUSTOMER_EDITED: 'تعديل بيانات العميل',
+  PENDING_CONTRACT_BILLING_EDITED: 'تعديل بيانات العقد',
 };
 // SQL Server datetime2 values are stored as Cairo wall-clock time.
 const formatDate = (value: string) =>
@@ -81,8 +82,7 @@ export default function ContractChangeHistoryReport() {
       <div>
         <h1 className="text-2xl font-bold">سجل تعديلات بيانات العميل بالعقد</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          يعرض التعديلات المسجلة على بيانات العميل والعنوان وجهة الاتصال في التبويب الأول. لا يمكن
-          استعادة قيم لم تُسجل سابقًا.
+          يعرض التعديلات المسجلة على بيانات العميل والعنوان وجهة الاتصال. لا يمكن استعادة قيم لم تُسجل سابقًا.
         </p>
       </div>
       <Card>
@@ -164,7 +164,7 @@ export default function ContractChangeHistoryReport() {
                         <td className="p-3">{labels[row.action_code] || row.action_code}</td>
                         <td className="p-3">{row.actor_name || 'النظام'}</td>
                         <td className="p-3">
-                          {change?.label || change?.field || 'لم تُسجل تفاصيل الحقول'}
+                          {({ programId: 'اسم البرنامج', contractTypeId: 'نوع التعاقد', mainSubscriptionServiceId: 'نوع الاشتراك' } as Record<string, string>)[change?.field || ''] || change?.label || change?.field || 'لم تُسجل تفاصيل الحقول'}
                         </td>
                         <td className="max-w-xs break-words p-3">
                           {change ? (change.before ?? '—') : 'غير مسجل'}

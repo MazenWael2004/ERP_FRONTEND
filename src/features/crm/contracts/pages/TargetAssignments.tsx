@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { useNavigate } from 'react-router';
 import { api } from 'src/shared/api/axios';
+import { useAuth } from 'src/features/auth/hooks/useAuth';
 import { Button } from 'src/components/ui/button';
 import { Card, CardContent } from 'src/components/ui/card';
 import { Input } from 'src/components/ui/input';
@@ -73,6 +74,8 @@ function RepresentativeSelect({ contractId, value, representatives, onChange }: 
 
 export default function TargetAssignments() {
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
+  const canWrite = hasPermission('/contract-target-assignment', 'WRITE');
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [representatives, setRepresentatives] = useState<Representative[]>([]);
   const [selected, setSelected] = useState<Record<number, string>>({});
@@ -156,7 +159,7 @@ export default function TargetAssignments() {
     if (!contract.target_representative_id) return;
     const confirmation = await Swal.fire({
       title: 'وقف الصيدلية',
-      text: `سيتم وقف ${contract.customer_name_ar} وإزالة الصيدلية من أهداف المندوب الحالي. سيظهر العقد ضمن العقود غير النشطة للمستخدمين المصرح لهم.`,
+      text: `سيتم وقف ${contract.customer_name_ar} وإزالة الصيدلية من أهداف المندوب الحالي. سيظهر العقد ضمن العقود غير النشطة .`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'وقف الصيدلية',
@@ -189,9 +192,9 @@ export default function TargetAssignments() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => navigate('/contract-follow-up')}>
+          {/* <Button variant="outline" onClick={() => navigate('/contract-follow-up')}>
             متابعة العقود
-          </Button>
+          </Button> */}
           <Button variant="outline" onClick={() => void load()} disabled={loading}>
             تحديث
           </Button>
@@ -303,7 +306,7 @@ export default function TargetAssignments() {
                           size="sm"
                           className="bg-emerald-700 text-white hover:bg-emerald-800"
                           disabled={
-                            saving !== null ||
+                            !canWrite || saving !== null ||
                             !selected[contract.id] ||
                             (!contract.is_inactive && Number(selected[contract.id]) === contract.target_representative_id)
                           }
@@ -314,7 +317,7 @@ export default function TargetAssignments() {
                         <Button
                           size="sm"
                           variant="destructive"
-                          disabled={saving !== null || Boolean(contract.is_inactive) || !contract.target_representative_id}
+                          disabled={!canWrite || saving !== null || Boolean(contract.is_inactive) || !contract.target_representative_id}
                           onClick={() => void stopAssignment(contract)}
                         >
                           وقف الصيدلية

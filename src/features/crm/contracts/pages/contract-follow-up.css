@@ -1,3 +1,20 @@
+.contract-follow-up .contract-status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+
+.contract-follow-up .contract-status-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
 .contract-follow-up input,
 .contract-follow-up-dialog input,
 .contract-follow-up-popover input {

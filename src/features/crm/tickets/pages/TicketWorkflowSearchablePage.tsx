@@ -564,7 +564,7 @@ export default function TicketWorkflowSearchablePage() {
                     <div className="flex flex-nowrap items-center gap-2">
                       {action(t)}
                       <Button size="sm" variant="outline" onClick={() => void getTicket(t.id).then(setSolutionDocuments).catch(() => Swal.fire('تعذر التحميل', 'لم نتمكن من تحميل مرفقات الحل.', 'error'))}>
-                        مرفقات الحل
+                        مستندات الحل
                       </Button>
                       <Button
                         size="sm"

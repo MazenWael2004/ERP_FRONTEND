@@ -1,0 +1,39 @@
+.additional-collection-page input,
+.additional-collection-dialog input,
+.additional-collection-dialog button[role='combobox'] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-card);
+  color: var(--color-foreground);
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.additional-collection-page input.additional-collection-search {
+  padding-right: 36px;
+}
+
+.additional-collection-page button,
+.additional-collection-dialog button:not(.absolute),
+.additional-collection-picker input {
+  box-sizing: border-box;
+  min-height: 42px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.additional-collection-page button,
+.additional-collection-dialog button:not(.absolute):not([role='combobox']) {
+  padding: 8px 12px;
+}
+
+.additional-collection-page :is(input, button):focus-visible,
+.additional-collection-dialog :is(input, button):focus-visible,
+.additional-collection-picker input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

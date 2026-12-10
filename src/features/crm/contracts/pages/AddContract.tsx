@@ -65,11 +65,11 @@ import {
   fetchPaymentMethods,
 } from '../api/contractService';
 
-function generateMonthOptions(locale: string) {
+function generateMonthOptions(locale: string, startOffset = 0) {
   const now = new Date();
 
   return Array.from({ length: 12 }, (_, offset) => {
-    const date = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+    const date = new Date(now.getFullYear(), now.getMonth() + startOffset + offset, 1);
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
 
@@ -354,6 +354,11 @@ export default function AddCustomerContract() {
   const [locationError, setLocationError] = useState('');
   const [inactiveCustomers, setInactiveCustomers] = useState<any[]>([]);
   const [inactiveContractsError, setInactiveContractsError] = useState('');
+  const [inactiveDetailsId, setInactiveDetailsId] = useState('');
+  const [inactiveContract, setInactiveContract] = useState<any>(null);
+  const [reactivationBilledMonths, setReactivationBilledMonths] = useState<string[]>([]);
+  const [reactivationPlan, setReactivationPlan] = useState({ programId: '', serviceId: '', contractTypeId: '', installationDate: '', notes: '' });
+  const [reactivating, setReactivating] = useState(false);
   const [inactiveContractsRetry, setInactiveContractsRetry] = useState(0);
 
   useEffect(() => {
@@ -735,16 +740,25 @@ export default function AddCustomerContract() {
 
   useEffect(() => {
     if (customerMode !== 'reactivate') return;
+    const offer = contractTypes.find((item) => String(item.id) === reactivationPlan.contractTypeId);
+    setValue('contractType', offer?.code || '');
+  }, [customerMode, reactivationPlan.contractTypeId, contractTypes, setValue]);
+
+  useEffect(() => {
+    if (customerMode !== 'reactivate') return;
     let cancelled = false;
     setInactiveContractsError('');
     api.get('/customers/inactive-contracts').then((response) => {
       if (!Array.isArray(response.data?.data)) throw new Error('Invalid inactive contracts response');
-      if (!cancelled) setInactiveCustomers(response.data.data.map((row: any) => ({
-        ...row, id: String(row.id), code: String(row.customer_code || row.id), nameAr: row.customer_name_ar || '',
-        type: Number(row.customer_type_id) === 1 ? 'PHARMACEUTICAL' : 'COMMERCIAL',
-        structure: row.customer_structure || '', licenseNumber: row.license_number || '',
-        taxNumber: row.tax_number || '', registrationNumber: row.registration_number || '',
-      })));
+      if (!cancelled) setInactiveCustomers(response.data.data.map((row: any) => {
+        const payload = row.reactivationPayload || {};
+        return {
+          ...row, id: String(row.id), code: String(row.id), nameAr: payload.customerNameAr || '',
+          type: Number(payload.customerTypeId) === 1 ? 'PHARMACEUTICAL' : 'COMMERCIAL',
+          structure: payload.structure || '', licenseNumber: payload.licenseNumber || '',
+          taxNumber: payload.taxNumber || '', registrationNumber: payload.registrationNumber || '',
+        };
+      }));
     }).catch((error: unknown) => {
       if (cancelled) return;
       setInactiveCustomers([]);
@@ -810,9 +824,9 @@ export default function AddCustomerContract() {
 
   useEffect(() => {
     if (Number(customerTypeId) !== 2 && commercialActivityId) {
-      setValue('commercialActivityId', '', { shouldDirty: true, shouldValidate: true });
+      setValue('commercialActivityId', '', { shouldDirty: true, shouldValidate: customerMode !== 'reactivate' });
     }
-  }, [commercialActivityId, customerTypeId, setValue]);
+  }, [commercialActivityId, customerTypeId, customerMode, setValue]);
 
   useEffect(() => {
     let isActive = true;
@@ -836,9 +850,9 @@ export default function AddCustomerContract() {
 
   useEffect(() => {
     if (structure !== 'BRANCH' && parentCustomerId) {
-      setValue('parentCustomerId', '', { shouldDirty: true, shouldValidate: true });
+      setValue('parentCustomerId', '', { shouldDirty: true, shouldValidate: customerMode !== 'reactivate' });
     }
-  }, [parentCustomerId, setValue, structure]);
+  }, [parentCustomerId, setValue, structure, customerMode]);
 
   useEffect(() => {
     if (structure !== 'CHAIN') {
@@ -1007,9 +1021,9 @@ export default function AddCustomerContract() {
       String(selectedZoneForGovernorate.geographic_governorate_source_id ?? '') !==
         String(governorateId)
     ) {
-      setValue('zoneId', '', { shouldDirty: true, shouldValidate: true });
+      setValue('zoneId', '', { shouldDirty: true, shouldValidate: customerMode !== 'reactivate' });
     }
-  }, [governorateId, setValue, zoneId, zones]);
+  }, [governorateId, setValue, zoneId, zones, customerMode]);
 
   useEffect(() => {
     let isActive = true;
@@ -1129,7 +1143,16 @@ export default function AddCustomerContract() {
         : false,
   );
 
-  const monthOptions = useMemo(() => generateMonthOptions(languageLocale), [languageLocale]);
+  const monthOptions = useMemo(() => {
+    if (customerMode !== 'reactivate' || !reactivationBilledMonths.length) return generateMonthOptions(languageLocale);
+    const sortedBilledMonths = [...reactivationBilledMonths].sort();
+    const latest = sortedBilledMonths[sortedBilledMonths.length - 1];
+    if (!latest || !/^\d{4}-(0[1-9]|1[0-2])$/.test(latest)) return generateMonthOptions(languageLocale);
+    const [year, month] = latest.split('-').map(Number);
+    const now = new Date();
+    const offset = Math.max(0, (year - now.getFullYear()) * 12 + month - 1 - now.getMonth() + 1);
+    return generateMonthOptions(languageLocale, offset);
+  }, [languageLocale, customerMode, reactivationBilledMonths]);
 
   const mainSubscriptionServices = availableServices.filter(
     (service) =>
@@ -1511,7 +1534,7 @@ export default function AddCustomerContract() {
     }
 
     const replacedDocument = documentFields[replaceDocumentIndex] as any;
-    if (workflowEdit && replacedDocument?.existing && Number.isInteger(Number(replacedDocument.documentId))) {
+    if ((workflowEdit || customerMode === 'reactivate') && replacedDocument?.existing && Number.isInteger(Number(replacedDocument.documentId))) {
       setDeletedWorkflowDocumentIds((ids) => [...new Set([...ids, Number(replacedDocument.documentId)])]);
     }
     updateDocument(replaceDocumentIndex, {
@@ -1531,6 +1554,12 @@ export default function AddCustomerContract() {
   ========================================================= */
 
   const handleInactiveCustomer = async (selectedId: string) => {
+    setInactiveDetailsId('');
+    setInactiveContract(null);
+    setReactivationBilledMonths([]);
+    clearErrors(['customerId', 'customerNameAr', 'customerCode', 'customerTypeId', 'commercialActivityId', 'structure', 'parentCustomerId', 'zoneId', 'licenseNumber', 'taxNumber', 'taxExemptionNationalId', 'taxExemptionComment', 'registrationNumber', 'contacts', 'address']);
+    setDeletedWorkflowDocumentIds([]);
+    setWorkflowDocumentsDirty(false);
     const customer = inactiveCustomers.find((item) => item.id === selectedId);
 
     if (!customer) {
@@ -1540,51 +1569,56 @@ export default function AddCustomerContract() {
 
     setValue('customerId', customer.id, {
       shouldDirty: true,
-      shouldValidate: true,
+      shouldValidate: false,
     });
 
     setValue('customerNameAr', customer.nameAr, {
       shouldDirty: true,
-      shouldValidate: true,
+      shouldValidate: false,
     });
 
     setValue('customerCode', customer.code, {
       shouldDirty: true,
-      shouldValidate: true,
+      shouldValidate: false,
     });
 
     setValue('customerTypeId', customer.type === 'PHARMACEUTICAL' ? 1 : 2, {
       shouldDirty: true,
-      shouldValidate: true,
+      shouldValidate: false,
     });
 
     setValue('structure', customer.structure, {
       shouldDirty: true,
-      shouldValidate: true,
+      shouldValidate: false,
     });
 
     setValue('licenseNumber', customer.licenseNumber, {
       shouldDirty: true,
-      shouldValidate: true,
+      shouldValidate: false,
     });
 
     setValue('taxNumber', customer.taxNumber, {
       shouldDirty: true,
-      shouldValidate: true,
+      shouldValidate: false,
     });
 
     setValue('registrationNumber', customer.registrationNumber, {
       shouldDirty: true,
-      shouldValidate: true,
+      shouldValidate: false,
     });
     try {
       const response = await api.get(`/customers/inactive-contracts/${selectedId}`);
       if (String(getValues('customerId')) !== selectedId) return;
       const detail = response.data?.data;
       const contract = detail?.contract;
+      if (detail?.reactivationBillingVersion !== 3) {
+        setValue('customerId', '');
+        void Swal.fire({ icon: 'error', title: 'تحديث الخادم مطلوب', text: 'يجب نشر تحديث الخادم قبل تعديل الاشتراك وإعادة التفعيل.' });
+        return;
+      }
       if (!contract || !Array.isArray(detail.contacts) || !Array.isArray(detail.documents)) throw new Error('Invalid response');
       const selectedGov = governorates.find((entry: any) => String(entry.id) === String(contract.governorate_source_id));
-      const landlineCode = getLandlineTelephoneCode(selectedGov?.nameAr || '')?.code || '';
+      const landlineCode = getLandlineTelephoneCode(selectedGov?.nameAr || customer.governorate_name_ar || '')?.code || '';
       const contacts = detail.contacts.map((contact: any) => ({
         contactId: contact.id,
         type: contact.contact_type,
@@ -1608,10 +1642,19 @@ export default function AddCustomerContract() {
         street: contract.street || '', buildingNumber: contract.building_number || '', glnCode: contract.gln_code || '',
         googleMapsUrl: contract.google_maps_url || '', latitude: contract.latitude ?? '', longitude: contract.longitude ?? '',
       });
-      if (contacts.length) setValue('contacts', contacts);
+      setValue('contacts', contacts.length ? contacts : [{ type: 'OWNER', nameEn: '', nameAr: '', nationalId: '', email: '', phones: [] }]);
       replaceDocuments(detail.documents.map((document: any) => ({
         documentId: document.id, existing: true, name: document.file_name || 'مستند', type: document.type || 'ملف', filePath: document.file_path,
       })));
+      clearErrors(['customerId', 'customerNameAr', 'customerCode', 'customerTypeId', 'commercialActivityId', 'structure', 'parentCustomerId', 'zoneId', 'licenseNumber', 'taxNumber', 'taxExemptionNationalId', 'taxExemptionComment', 'registrationNumber', 'contacts', 'address']);
+      setReactivationBilledMonths(Array.isArray(detail.billedMonths) ? detail.billedMonths : []);
+      setReactivationPlan({ programId: String(contract.program_id || ''), serviceId: String(contract.main_subscription_service_id || ''), contractTypeId: String(contract.contract_type_id || ''), installationDate: String(contract.installation_date || '').slice(0, 10), notes: contract.notes || '' });
+      setValue('mainSubscriptionServiceId', contract.main_subscription_service_id || null);
+      setValue('selectedMonths', []);
+      setValue('initialPayments', [{ amount: 0, paymentMethodId: null, paymentDetails: { transferDate: '', bankId: '', bankName: '', referenceNumber: '', chequeNumber: '', chequeDueDate: '', transactionDate: '', receiptNumber: '' } }]);
+      hasManuallyEditedInitialPayments.current = false;
+      setInactiveContract(contract);
+      setInactiveDetailsId(selectedId);
     } catch {
       if (String(getValues('customerId')) === selectedId) {
         setValue('customerId', '');
@@ -1964,7 +2007,8 @@ export default function AddCustomerContract() {
 
   const openExistingDocument = (document: any) => {
     if (!document.filePath) return;
-    window.open(new URL(document.filePath, 'http://localhost:3000').toString(), '_blank', 'noopener,noreferrer');
+    const apiOrigin = new URL(api.defaults.baseURL || '/', window.location.origin).origin;
+    window.open(new URL(document.filePath, `${apiOrigin}/`).toString(), '_blank', 'noopener,noreferrer');
   };
 
   const saveWorkflowDocuments = async () => {
@@ -2027,6 +2071,79 @@ export default function AddCustomerContract() {
         text: error?.response?.data?.message || 'حاول مرة أخرى.',
       });
     }
+  };
+
+  const saveReactivation = async () => {
+    if (reactivating || !customerId || inactiveDetailsId !== customerId) return;
+    const data = getValues();
+    const landlineCode = getLandlineTelephoneCode(selectedGovernorate?.nameAr || '')?.code || '';
+    const invalidLandline = (data.contacts || []).some((contact: any) =>
+      (contact.phones || []).some((phone: any) =>
+        phone.type === 'هاتف أرضي' && (!landlineCode || !new RegExp(`^\\d{${10 - landlineCode.length}}$`).test(String(phone.number || ''))),
+      ),
+    );
+    if (invalidLandline) {
+      setActiveStep(1);
+      await Swal.fire({ icon: 'warning', title: 'تحقق من رقم الهاتف الأرضي', text: landlineCode ? `يجب أن يتكون الرقم من 10 أرقام شاملًا كود المحافظة ${landlineCode}، أي ${10 - landlineCode.length} أرقام بعد الكود.` : 'اختر المحافظة وتحقق من رقم الهاتف الأرضي.' });
+      return;
+    }
+    const payload = {
+      plan: { programId: Number(reactivationPlan.programId), mainSubscriptionServiceId: Number(reactivationPlan.serviceId), contractTypeId: Number(reactivationPlan.contractTypeId), installationDate: reactivationPlan.installationDate || null, notes: reactivationPlan.notes },
+      selectedMonths: (data.selectedMonths || []).map((month: any) => month.value.slice(0, 7)),
+      payments: (data.initialPayments || []).map((payment: any) => ({ amount: Number(payment.amount), paymentMethodId: Number(payment.paymentMethodId), paymentDetails: payment.paymentDetails || {} })),
+      customerNameAr: data.customerNameAr, customerTypeId: Number(data.customerTypeId),
+      commercialActivityId: Number(data.customerTypeId) === 2 ? Number(data.commercialActivityId) || null : null,
+      structure: data.structure, parentCustomerId: data.structure === 'BRANCH' ? Number(data.parentCustomerId) || null : null,
+      taxRegistrationType: data.taxRegistrationType,
+      taxNumber: data.taxRegistrationType === 'TAX_NUMBER' ? data.taxNumber : null,
+      taxExemptionNationalId: data.taxRegistrationType === 'NATIONAL_ID' ? data.taxExemptionNationalId : null,
+      taxExemptionComment: data.taxRegistrationType === 'NATIONAL_ID' ? data.taxExemptionComment : null,
+      registrationNumber: data.registrationNumber, licenseNumber: data.licenseNumber,
+      zoneId: Number(data.zoneId), address: data.address,
+      contacts: (data.contacts || []).map((contact: any) => ({ ...contact, phones: (contact.phones || [])
+        .filter((phone: any) => String(phone.number || '').trim())
+        .map((phone: any) => ({ ...phone, number: phone.type === 'هاتف أرضي' ? `${landlineCode}${String(phone.number || '').replace(/\D/g, '')}` : phone.number })) })),
+      deletedDocumentIds: [...new Set(deletedWorkflowDocumentIds)],
+      documentNames: (data.documents || []).filter((document: any) => document.existing && Number.isInteger(Number(document.documentId)))
+        .map((document: any) => ({ id: Number(document.documentId), name: document.name })),
+    };
+    const valid = await trigger([
+      'customerId', 'customerNameAr', 'customerTypeId', 'structure', 'parentCustomerId',
+      'zoneId', 'licenseNumber', 'registrationNumber',
+      ...(taxRegistrationType === 'TAX_NUMBER' ? ['taxNumber'] : ['taxExemptionNationalId', 'taxExemptionComment']),
+      'contacts', 'address',
+    ] as any);
+    if (!valid) { setActiveStep(1); window.setTimeout(scrollToFirstValidationError, 0); return; }
+    if (!reactivationPlan.programId || !reactivationPlan.serviceId || !reactivationPlan.contractTypeId || !joiningFeeService) {
+      setActiveStep(2);
+      await Swal.fire({ icon: 'warning', title: 'تحقق من بيانات الاشتراك', text: 'اختر البرنامج وخدمة الاشتراك ونوع العقد وتحقق من تحميل الأسعار.' });
+      return;
+    }
+    if (!(await trigger(['selectedMonths', 'initialPayments'] as any)) || paymentAmount <= 0 || paymentAmount > totalContractValue + 0.001) {
+      setActiveStep(3);
+      await Swal.fire({ icon: 'warning', title: 'تحقق من الشهور وبيانات التحصيل', text: 'اختر الأشهر المطلوبة وأدخل دفعة صحيحة لا تتجاوز الإجمالي.' });
+      return;
+    }
+    const confirmation = await Swal.fire({
+      icon: 'question', title: 'إعادة تفعيل العقد',
+      text: `سيتم إرسال العقد للمراجعة وإنشاء فاتورة جديدة برسوم الانضمام والأشهر المختارة، وتسجيل تحصيل بقيمة ${paymentAmount} جنيه.`,
+      showCancelButton: true, confirmButtonText: 'حفظ وإعادة التفعيل', cancelButtonText: 'إلغاء',
+    });
+    if (!confirmation.isConfirmed) return;
+    setReactivating(true);
+    try {
+      const formData = new FormData();
+      formData.append('payload', JSON.stringify(payload));
+      (data.documents || []).forEach((document: any) => {
+        if (document.file instanceof File) formData.append('documents', document.file, normaliseDocumentName(document.name, document.file.name));
+      });
+      await api.patch(`/customers/inactive-contracts/${customerId}/reactivate`, formData);
+      await queryClient.invalidateQueries({ queryKey: ['contract-workflow'] });
+      await Swal.fire({ icon: 'success', title: 'تم حفظ البيانات وإرسال العقد للمراجعة' });
+      nav('/contract-follow-up');
+    } catch (error: any) {
+      await Swal.fire({ icon: 'error', title: 'تعذر إعادة تفعيل العقد', text: error?.response?.data?.message || error?.response?.data?.error?.message || 'حاول مرة أخرى.' });
+    } finally { setReactivating(false); }
   };
 
   const saveWorkflowBilling = async (data: any) => {
@@ -2100,15 +2217,6 @@ export default function AddCustomerContract() {
       if (activeStep !== 3) {
         goToAddOnsStep();
       }
-      return;
-    }
-
-    if (data.customerMode === 'reactivate') {
-      await Swal.fire({
-        icon: 'info',
-        title: 'إعادة التفعيل غير متاحة بعد',
-        text: 'عرض العقود غير النشطة متاح، لكن حفظ عقد جديد للعميل نفسه لم يُفعّل بعد.',
-      });
       return;
     }
 
@@ -2410,6 +2518,12 @@ export default function AddCustomerContract() {
       <form
         className="add-contract-form"
         onSubmit={(event) => {
+          if (customerMode === 'reactivate' && !workflowEdit) {
+            event.preventDefault();
+            if (activeStep < 3) setActiveStep(activeStep + 1);
+            else void saveReactivation();
+            return;
+          }
           if (activeStep === 2) {
             event.preventDefault();
             void handlePlanNext();
@@ -2435,7 +2549,7 @@ export default function AddCustomerContract() {
             type="hidden"
             {...register('customerId', {
               validate: (value) =>
-                customerMode !== 'reactivate' || value || 'يجب اختيار العميل غير النشط',
+                customerMode !== 'reactivate' || Boolean(value) || 'يجب اختيار العميل غير النشط',
             })}
           />
 
@@ -2491,7 +2605,7 @@ export default function AddCustomerContract() {
                       key={step.id}
                       type="button"
                       onClick={() => {
-                        if (step.id === 1 || activeStep > step.id) {
+                        if (step.id === 1 || activeStep > step.id || (customerMode === 'reactivate' && inactiveDetailsId === customerId && Boolean(customerId))) {
                           setActiveStep(step.id);
                         }
                       }}
@@ -2778,13 +2892,14 @@ export default function AddCustomerContract() {
                   {customerMode === 'reactivate' && (
                     <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30">
                       <Label>{text('اختر عقداً غير نشط', 'Select an inactive contract')}</Label>
-                      <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">{text('يمكن عرض العقد، لكن حفظ إعادة التفعيل غير متاح بعد.', 'You can select a contract, but saving reactivation is not available yet.')}</p>
+                      <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">{text('سيُرسل العقد للمراجعة مع إنشاء فاتورة جديدة لرسوم الانضمام والأشهر المختارة.', 'The contract will be sent for review with a new invoice for the joining fee and selected months.')}</p>
                       {inactiveContractsError && <div role="alert" className="mt-2 text-sm text-destructive">{inactiveContractsError} <button type="button" className="underline" onClick={() => setInactiveContractsRetry((value) => value + 1)}>إعادة المحاولة</button></div>}
 
                       <div>
                         {' '}
                         <SearchableSelect
                           value={customerId}
+                          disabled={reactivating}
                           onValueChange={handleInactiveCustomer}
                           options={[
                             ['', text('اختر العميل...', 'Select customer...')],
@@ -2804,7 +2919,7 @@ export default function AddCustomerContract() {
                       {customerId && (
                         <div className="mt-3 flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
                           <Check className="h-4 w-4" />
-                          {text('تم تحميل بيانات العميل ويمكنك تعديلها قبل المتابعة.', 'Customer details are loaded and can be edited before continuing.')}
+                          {text('تم تحميل بيانات العميل ويمكنك تعديلها قبل إعادة التفعيل.', 'Customer details are loaded and can be edited before reactivation.')}
                         </div>
                       )}
                     </div>
@@ -3354,7 +3469,7 @@ export default function AddCustomerContract() {
                                 size="icon"
                                 className="rounded-xl text-destructive hover:bg-destructive/10"
                                 onClick={() => {
-                                  if (workflowEdit && document.existing && Number.isInteger(Number(document.documentId))) {
+                                  if ((workflowEdit || customerMode === 'reactivate') && document.existing && Number.isInteger(Number(document.documentId))) {
                                     setDeletedWorkflowDocumentIds((ids) => [...new Set([...ids, Number(document.documentId)])]);
                                     setWorkflowDocumentsDirty(true);
                                   }
@@ -4029,6 +4144,7 @@ export default function AddCustomerContract() {
                           register={register}
                           contactIndex={contactIndex}
                           governorate={selectedGovernorate?.nameAr || ''}
+                          suppressMissingCodeWarning={customerMode === 'reactivate'}
                           errors={errors}
                         />
                       </div>
@@ -4043,7 +4159,7 @@ export default function AddCustomerContract() {
               STEP 2
           ================================================= */}
 
-          {(activeStep === 2 || activeStep === 3) && (
+          {customerMode !== 'reactivate' && (activeStep === 2 || activeStep === 3) && (
             <div className="space-y-6">
               {activeStep === 2 && (
                 <>
@@ -5533,6 +5649,38 @@ export default function AddCustomerContract() {
             </div>
           )}
 
+          {customerMode === 'reactivate' && activeStep > 1 && inactiveContract && (() => {
+            return (
+              <Card className="border-border bg-card shadow-sm">
+                <CardHeader>
+                  <CardTitle>{activeStep === 2 ? 'بيانات العقد والاشتراك الحالية' : 'الفاتورة والتحصيل الجديد'}</CardTitle>
+                  <p className="text-sm text-muted-foreground">يمكن تعديل بيانات الاشتراك وتسجيل تحصيل جديد. تظل البيانات المالية السابقة محفوظة.</p>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {activeStep === 2 && <>
+                    <div><Label>البرنامج</Label><select value={reactivationPlan.programId} onChange={(e) => setReactivationPlan((v) => ({ ...v, programId: e.target.value }))} className="mt-2 h-11 w-full rounded-xl border bg-background px-3"><option value="">اختر البرنامج</option>{programs.map((item: any) => <option key={item.id} value={item.id}>{item.name_en}</option>)}</select></div>
+                    <div><Label>خدمة الاشتراك</Label><select value={reactivationPlan.serviceId} onChange={(e) => { setReactivationPlan((v) => ({ ...v, serviceId: e.target.value })); setValue('mainSubscriptionServiceId', Number(e.target.value) || null); }} className="mt-2 h-11 w-full rounded-xl border bg-background px-3"><option value="">اختر الخدمة</option>{mainSubscriptionServices.map((item) => <option key={item.id} value={item.id}>{item.nameAr}</option>)}</select></div>
+                    <div><Label>نوع العقد</Label><select value={reactivationPlan.contractTypeId} onChange={(e) => { setReactivationPlan((v) => ({ ...v, contractTypeId: e.target.value })); setValue('selectedMonths', []); }} className="mt-2 h-11 w-full rounded-xl border bg-background px-3"><option value="">اختر نوع العقد</option>{contractTypes.map((item) => <option key={item.id} value={item.id}>{item.name_ar || item.name_en}</option>)}</select></div>
+                    <div><Label>تاريخ التركيب</Label><Input type="date" value={reactivationPlan.installationDate} onChange={(e) => setReactivationPlan((v) => ({ ...v, installationDate: e.target.value }))} className="mt-2 h-11" /></div>
+                    <div><Label>ملاحظات العقد</Label><Input value={reactivationPlan.notes} maxLength={1000} onChange={(e) => setReactivationPlan((v) => ({ ...v, notes: e.target.value }))} className="mt-2 h-11" /></div>
+                  </>}
+                  {activeStep === 2 && <div className="rounded-xl border p-4 md:col-span-2 lg:col-span-3">
+                    <div className="font-semibold">الشهور المطلوب سدادها</div>
+                    <p className="mt-1 text-xs text-muted-foreground">تبدأ الخيارات بعد آخر شهر مسجل على العقد لتجنب تكرار الفواتير، مع تطبيق شروط العرض.</p>
+                    <div className="mt-3 flex flex-wrap gap-2 text-xs"><Badge variant="outline">خصم الاشتراك {subscriptionDiscountPercentage}%</Badge><Badge variant="outline">خصم رسوم الانضمام {joiningFeeDiscountPercentage}%</Badge><Badge variant="secondary">{selectedMonths.length} / {currentContractTypeRule.maxMonths} شهور</Badge></div>
+                    <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">{visibleMonthOptions.map((month) => { const checked = selectedMonths.some((item: any) => item.value === month.value); return <label key={month.value} className={cn('flex cursor-pointer items-center gap-3 rounded-xl border p-3', checked && 'border-foreground bg-foreground text-background')}><Checkbox checked={checked} onCheckedChange={() => toggleMonth(month)} /><span className="text-sm">{month.label}</span></label>; })}</div>
+                    {errors.selectedMonths && <ErrorText>{errors.selectedMonths.message}</ErrorText>}
+                  </div>}
+                  {activeStep === 3 && <div className="space-y-4 rounded-xl border p-4 md:col-span-2 lg:col-span-3">
+                    <div className="font-semibold">الفاتورة والتحصيل الجديد</div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"><MoneyCard label="رسوم الانضمام بعد الخصم" value={joiningFeeAfterContractTypeDiscount} /><MoneyCard label="الاشتراك بعد الخصم" value={subscriptionPriceAfterDiscount} /><MoneyCard label="الإجمالي" value={totalContractValue} /><MoneyCard label="المتبقي" value={remainingAmount} /></div>
+                    <InitialPaymentsSection total={totalContractValue} paymentMethods={paymentMethods} banks={banks} isBanksLoading={isBanksLoading} register={register} control={control} setValue={setValue} errors={errors} onAmountInput={() => { hasManuallyEditedInitialPayments.current = true; }} />
+                  </div>}
+                </CardContent>
+              </Card>
+            );
+          })()}
+
           {/* =================================================
               FOOTER
           ================================================= */}
@@ -5540,7 +5688,7 @@ export default function AddCustomerContract() {
           <Card className="sticky bottom-4 border-border bg-card shadow-lg">
             <CardContent className="flex flex-col-reverse gap-3 p-4 md:flex-row md:items-center md:justify-between">
               <div className="text-xs text-muted-foreground">
-                {t('CONTRACT.STEP_PROGRESS', { current: activeStep, total: 3 })}
+                {customerMode === 'reactivate' ? 'حفظ البيانات وإرسال العقد للمراجعة' : t('CONTRACT.STEP_PROGRESS', { current: activeStep, total: 3 })}
               </div>
 
               <div className="flex w-full items-center gap-3 md:w-auto">
@@ -5564,6 +5712,13 @@ export default function AddCustomerContract() {
                   >
                     {t('CONTRACT.SAVE_CUSTOMER')}
                   </Button>
+                ) : customerMode === 'reactivate' ? (
+                  <>
+                  {activeStep < 3 && <Button type="button" variant="outline" disabled={!customerId || inactiveDetailsId !== customerId} onClick={() => { setActiveStep(activeStep + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="h-11 flex-1 rounded-xl md:flex-none">{t('NEXT')}<ArrowLeft className="mr-2 h-4 w-4" /></Button>}
+                  {activeStep === 3 && <Button type="button" disabled={reactivating || !customerId || inactiveDetailsId !== customerId} onClick={() => void saveReactivation()} className="h-11 flex-1 rounded-xl md:flex-none">
+                    {reactivating ? 'جارٍ حفظ البيانات وإرسال العقد للمراجعة...' : 'حفظ البيانات وإرسال العقد للمراجعة'}
+                  </Button>}
+                  </>
                 ) : activeStep === 1 ? (
                   <Button
                     type="button"
@@ -5635,7 +5790,7 @@ export default function AddCustomerContract() {
    CONTACT PHONES
 ========================================================= */
 
-function ContactPhones({ control, register, contactIndex, governorate, errors }: any) {
+function ContactPhones({ control, register, contactIndex, governorate, errors, suppressMissingCodeWarning = false }: any) {
   const {
     fields: phoneFields,
     append,
@@ -5714,9 +5869,9 @@ function ContactPhones({ control, register, contactIndex, governorate, errors }:
                         readOnly
                         dir="ltr"
                         aria-label="كود المحافظة"
-                        aria-invalid={Boolean(fieldError) || !landlineCode}
+                        aria-invalid={Boolean(fieldError) || (!landlineCode && !suppressMissingCodeWarning)}
                         title={landlineCode ? `كود ${landlineCode.region}` : 'اختر المحافظة أولاً'}
-                        variant={fieldError || !landlineCode ? 'failure' : 'default'}
+                        variant={fieldError || (!landlineCode && !suppressMissingCodeWarning) ? 'failure' : 'default'}
                         className="h-10 w-12 shrink-0 rounded-lg bg-muted px-1 text-center font-mono text-xs font-semibold tracking-wide tabular-nums"
                       />
                     )}

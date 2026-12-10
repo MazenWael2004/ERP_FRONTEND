@@ -1,0 +1,44 @@
+.target-history-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+}
+
+.target-history-filters label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.target-history-filters input,
+.target-history-filters select,
+.target-history-report button {
+  box-sizing: border-box;
+  min-height: 42px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.target-history-filters input,
+.target-history-filters select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-card);
+  color: var(--color-foreground);
+  padding: 8px 12px;
+}
+
+.target-history-filters select {
+  background-color: var(--color-card) !important;
+  padding-right: 32px;
+}
+
+.target-history-report button {
+  padding: 8px 16px;
+}
+
+.target-history-report :is(input, select, button):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

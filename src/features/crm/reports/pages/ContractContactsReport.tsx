@@ -16,6 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from 'src/components/ui/popov
 import { cn } from 'src/lib/utils';
 import { fetchContractContactsReport } from '../api/reportsService';
 import { excelDate } from '../excelDate';
+import './contract-contacts-report.css';
 
 const workflowLabels: Record<string, string> = {
   UNDER_CHECKING: 'تحت المراجعة',
@@ -145,7 +146,7 @@ export default function ContractContactsReport() {
   };
 
   return (
-    <div dir="rtl" className="space-y-6 text-right">
+    <div dir="rtl" className="contract-contacts-report space-y-6 text-right">
       <div>
         <h1 className="text-2xl font-bold">تقرير جهات اتصال العقود</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -154,8 +155,8 @@ export default function ContractContactsReport() {
       </div>
 
       <Card>
-        <CardContent className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-5">
-          <label className="grid gap-1 text-sm xl:col-span-2">
+        <CardContent className="contract-contacts-filters p-4">
+          <label className="grid gap-1 text-sm">
             <span>بحث</span>
             <div className="relative">
               <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -164,7 +165,7 @@ export default function ContractContactsReport() {
                 value={filters.search}
                 onChange={(event) => setFilters({ ...filters, search: event.target.value })}
                 onKeyDown={(event) => event.key === 'Enter' && void load(filters, 1)}
-                className="pr-9"
+                className="contract-contacts-search"
                 placeholder="كود العميل"
               />
             </div>
@@ -199,7 +200,7 @@ export default function ContractContactsReport() {
               workflowLabels[status] || status,
             ])}
           />
-          <div className="flex items-end gap-2 md:col-span-2 xl:col-span-5">
+          <div className="contract-contacts-actions">
             <Button onClick={() => void load(filters, 1)} disabled={loading}>
               <RefreshCw className={`ml-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> تطبيق
             </Button>
@@ -207,11 +208,10 @@ export default function ContractContactsReport() {
               إعادة تعيين
             </Button>
             <Button
-              className="mr-auto"
+              className="mr-auto bg-emerald-600 font-bold text-white hover:bg-emerald-700"
               variant="outline"
               onClick={exportToExcel}
               disabled={loading || !rows.length}
-               className="bg-emerald-600 font-bold text-white hover:bg-emerald-700"
             >
               <Download className="ml-2 h-4 w-4" /> تصدير Excel
             </Button>
@@ -376,6 +376,8 @@ function FilterSelect({
             type="button"
             variant="outline"
             role="combobox"
+            aria-label={label}
+            aria-expanded={open}
             className={cn(
               'relative h-10 w-full justify-start bg-background py-0 pl-9 pr-3 text-right font-normal',
               !value && 'text-muted-foreground',
@@ -385,7 +387,7 @@ function FilterSelect({
             <ChevronsUpDown className="absolute left-3 h-4 w-4 text-muted-foreground" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent dir="rtl" align="start" className="w-[--radix-popover-trigger-width] p-0">
+        <PopoverContent dir="rtl" align="start" className="contract-contacts-picker w-[--radix-popover-trigger-width] p-0">
           <Command>
             <CommandInput placeholder="اكتب للبحث..." />
             <CommandList>

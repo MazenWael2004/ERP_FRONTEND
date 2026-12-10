@@ -7,6 +7,7 @@ import { Input } from 'src/components/ui/input';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from 'src/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from 'src/components/ui/popover';
 import { fetchTicketHistoryAuditReport } from '../api/reportsService';
+import './ticket-history-audit-report.css';
 
 const actionLabels: Record<string, string> = {
   CREATED: 'إنشاء التذكرة',
@@ -28,24 +29,19 @@ const statusLabels: Record<string, string> = {
   CLOSED: 'مغلقة',
   CANCELLED: 'ملغاة',
 };
-const auditDate = (value?: string) =>
-  value
-    ? new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Africa/Cairo',
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      }).format(new Date(value))
-    : '—';
-const auditTime = (value?: string) =>
-  value
-    ? new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Africa/Cairo',
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true,
-      }).format(new Date(value))
-    : '—';
+// Ticket history timestamps use the SQL server's local wall clock.
+const auditParts = (value?: string) =>
+  String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+const auditDate = (value?: string) => {
+  const parts = auditParts(value);
+  return parts ? `${parts[3]}/${parts[2]}/${parts[1]}` : '—';
+};
+const auditTime = (value?: string) => {
+  const parts = auditParts(value);
+  if (!parts || Number(parts[4]) > 23 || Number(parts[5]) > 59) return '—';
+  const hour = Number(parts[4]);
+  return `${String(hour % 12 || 12).padStart(2, '0')}:${parts[5]} ${hour >= 12 ? 'PM' : 'AM'}`;
+};
 const name = (row: any, prefix = 'actor') =>
   row[`${prefix}_name_ar`] || row[`${prefix}_name_en`] || row[`${prefix}_username`] || '—';
 
@@ -62,7 +58,7 @@ function SearchableFilter({ value, options, placeholder, label, onChange }: { va
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild><Button type="button" variant="outline" role="combobox" aria-label={label} aria-expanded={open} className="w-full justify-between font-normal"><span className="truncate">{selected?.label || placeholder}</span><ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" /></Button></PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" dir="rtl" align="start">
+      <PopoverContent className="ticket-audit-picker w-[var(--radix-popover-trigger-width)] p-0" dir="rtl" align="start">
         <Command><CommandInput placeholder={`ابحث في ${label}...`} /><CommandList><CommandEmpty>لا توجد نتائج.</CommandEmpty><CommandGroup>
           {[{ value: '', label: placeholder }, ...options].map((option) => <CommandItem key={option.value || 'all'} value={`${option.label} ${option.value}`} onSelect={() => { onChange(option.value); setOpen(false); }}><Check className={`ml-2 h-4 w-4 ${value === option.value ? 'opacity-100' : 'opacity-0'}`} />{option.label}</CommandItem>)}
         </CommandGroup></CommandList></Command>
@@ -155,7 +151,7 @@ export default function TicketHistoryAuditReport() {
     XLSX.writeFile(book, `ticket-history-audit-${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
   return (
-    <div dir="rtl" className="space-y-6 text-right">
+    <div dir="rtl" className="ticket-audit-report space-y-6 text-right">
       <div>
         <h1 className="text-2xl font-bold">تقرير تدقيق سجل التذاكر</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -163,7 +159,7 @@ export default function TicketHistoryAuditReport() {
         </p>
       </div>
       <Card>
-        <CardContent className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-6">
+        <CardContent className="ticket-audit-filters p-4">
           <label className="grid gap-1 text-sm">
             <span>من تاريخ</span>
             <Input
@@ -199,7 +195,7 @@ export default function TicketHistoryAuditReport() {
             <span>الإجراء</span>
             <SearchableFilter label="الإجراء" placeholder="كل الإجراءات" value={filters.actionCode} onChange={(actionCode) => setFilters({ ...filters, actionCode })} options={actionCodes.map((code) => ({ value: code, label: actionLabels[code] || code }))} />
           </div>
-          <div className="flex items-end gap-2">
+          <div className="ticket-audit-actions">
             <Button className="flex-1" onClick={() => void load(1)} disabled={loading}>
               <RefreshCw className={`ml-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               تحديث

@@ -394,14 +394,14 @@ const ContractWorkflowRow = memo(function ContractWorkflowRow({
               عرض المستندات
             </Button>
           )}
-          <Button
+          {/* <Button
             size="sm"
             className={`shrink-0 font-bold ${actionButtonClass('HISTORY')}`}
             onClick={() => void onToggleHistory(contract.id)}
           >
             <History className="ml-2 h-4 w-4" />
             السجل
-          </Button>
+          </Button> */}
           {contract.availableActions.includes('EDIT_CUSTOMER') &&
             !isApprovedOrPastTechnicalStage && (
               <Button
@@ -504,7 +504,7 @@ const ContractWorkflowRow = memo(function ContractWorkflowRow({
 });
 
 export default function ContractFollowUp() {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const canReadDocuments = Array.isArray(user?.roles) && user.roles.some(
     (role: { code?: string }) => ['CALL_CENTER', 'OPERATIONAL_MANAGER', 'SYSTEM_ADMIN'].includes(role.code || ''),
   );
@@ -897,7 +897,7 @@ export default function ContractFollowUp() {
             <Card key={state}>
               <CardContent className="flex h-full min-h-28 flex-col justify-between gap-3 p-4">
                 <div className="flex items-start gap-3">
-                  <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', color)}>
+                  <span className={cn('contract-status-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', color)}>
                     <Icon className="h-5 w-5" />
                   </span>
                   <p className="min-w-0 pt-1 text-base font-semibold leading-snug">{labels[state]}</p>
@@ -917,9 +917,9 @@ export default function ContractFollowUp() {
               الكول سنتر ← التفعيل
             </p>
           </div>
-          {Array.isArray(user?.roles) && user.roles.some((role: { code?: string }) => ['CALL_CENTER', 'SYSTEM_ADMIN'].includes(role.code || '')) && (
+          {/* {hasPermission('/contract-target-assignment', 'READ') && (
             <Button variant="outline" onClick={() => navigate('/contract-target-assignment')}>تعيين العقود للمندوبين</Button>
-          )}
+          )} */}
           <Button variant="outline" onClick={() => void refreshContracts()} disabled={loading}>
             <RefreshCw className={`ml-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             تحديث

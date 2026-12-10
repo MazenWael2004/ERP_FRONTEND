@@ -67,6 +67,13 @@ const errorMessage = (error: any) =>
   error?.response?.data?.error?.message ||
   error?.response?.data?.message ||
   'تعذر إتمام العملية. حاول مرة أخرى.';
+const currentMonthRange = () => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const value = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return { start: `${value.year}-${value.month}-01`, end: `${value.year}-${value.month}-${value.day}` };
+};
 const formatDate = (value: string) =>
   value ? new Intl.DateTimeFormat('en-GB').format(new Date(value)) : '—';
 const safeAmount = (value: unknown) => {
@@ -126,8 +133,9 @@ export default function AdditionalServiceApprovalsPage() {
   const [itemTypeFilter, setItemTypeFilter] = useState<'ALL' | 'ADDITIONAL_SERVICE' | 'HARDWARE'>(
     'ALL',
   );
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [initialDateRange] = useState(currentMonthRange);
+  const [startDate, setStartDate] = useState(initialDateRange.start);
+  const [endDate, setEndDate] = useState(initialDateRange.end);
   const load = useCallback(async () => {
     try {
       setLoading(true);
@@ -173,8 +181,9 @@ export default function AdditionalServiceApprovalsPage() {
     setContractSearch('');
     setZoneFilter('ALL');
     setItemTypeFilter('ALL');
-    setStartDate('');
-    setEndDate('');
+    const range = currentMonthRange();
+    setStartDate(range.start);
+    setEndDate(range.end);
   };
   const openDecision = (request: Request, nextMode: 'approve' | 'reject') => {
     if (!canReviewServiceRequest(request.contractWorkflowStatus)) return;

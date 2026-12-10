@@ -5,6 +5,7 @@ import { api } from 'src/shared/api/axios';
 import { Button } from 'src/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from 'src/components/ui/card';
 import { Input } from 'src/components/ui/input';
+import './subscription-statement.css';
 const money = (v: any) =>
   `${Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} ج.م`;
 const paymentStatusLabel: Record<string, string> = {
@@ -113,7 +114,7 @@ export default function SubscriptionStatement() {
         </p>
       </div>
       <Card className="print:hidden">
-        <CardContent className="flex flex-wrap items-end gap-3 p-4">
+        <CardContent className="subscription-statement-filters p-4">
           <label className="grid gap-1 text-sm">
             <span>كود العميل </span>
             <Input

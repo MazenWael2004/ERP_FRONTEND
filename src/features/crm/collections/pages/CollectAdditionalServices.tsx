@@ -38,6 +38,7 @@ import {
   fetchApprovedServiceRequestsForCollection,
 } from 'src/features/crm/requests/api/serviceRequestService';
 import { cn } from 'src/lib/utils';
+import './collect-additional-services.css';
 
 type RequestItem = {
   invoiceLineId: number;
@@ -127,6 +128,7 @@ function MethodPicker({
           type="button"
           variant="outline"
           role="combobox"
+          aria-label="طريقة الدفع"
           aria-expanded={open}
           className="h-10 w-full justify-between font-normal"
         >
@@ -136,7 +138,7 @@ function MethodPicker({
           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+      <PopoverContent className="additional-collection-picker w-[var(--radix-popover-trigger-width)] p-0" align="start">
         <Command>
           <CommandInput placeholder="ابحث باسم أو كود الطريقة..." />
           <CommandList>
@@ -188,6 +190,7 @@ function BankPicker({
           type="button"
           variant="outline"
           role="combobox"
+          aria-label="اسم البنك"
           aria-expanded={open}
           className="h-10 w-full justify-between font-normal"
         >
@@ -195,7 +198,7 @@ function BankPicker({
           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+      <PopoverContent className="additional-collection-picker w-[var(--radix-popover-trigger-width)] p-0" align="start">
         <Command>
           <CommandInput placeholder="ابحث باسم البنك..." />
           <CommandList>
@@ -245,6 +248,7 @@ function PaymentFields({
       <Label>{label}</Label>
       <Input
         className="mt-1"
+        aria-label={label}
         type={type}
         inputMode={['receiptNumber', 'referenceNumber'].includes(name) ? 'numeric' : undefined}
         disabled={disabled}
@@ -459,7 +463,7 @@ export default function CollectAdditionalServices() {
     updatePayment(key, { amount: amount && requested > maximum ? String(maximum) : amount });
   };
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className="additional-collection-page space-y-6" dir="rtl">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
@@ -492,6 +496,7 @@ export default function CollectAdditionalServices() {
                   void loadRequests();
                 }
               }}
+              aria-label="كود العميل"
               placeholder="كود العميل"
             />
             <Button type="button" onClick={loadRequests} disabled={loading} className="bg-black font-bold text-white hover:bg-gray-800">
@@ -503,7 +508,8 @@ export default function CollectAdditionalServices() {
             <div className="relative mt-3 max-w-lg">
               <Search className="absolute right-3 top-3 h-4 w-4 text-gray-400" />
               <Input
-                className="pr-9"
+                className="additional-collection-search"
+                aria-label="تصفية الطلبات"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="تصفية باسم العميل أو الكود أو الفاتورة"
@@ -567,7 +573,7 @@ export default function CollectAdditionalServices() {
         </CardContent>
       </Card>
       <Dialog open={!!selected} onOpenChange={(open) => !open && closeReview()}>
-        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto" dir="rtl">
+        <DialogContent className="additional-collection-dialog max-h-[90vh] max-w-3xl overflow-y-auto" dir="rtl">
           <DialogHeader>
             <DialogTitle>تحصيل خدمات إضافية</DialogTitle>
             <DialogDescription>

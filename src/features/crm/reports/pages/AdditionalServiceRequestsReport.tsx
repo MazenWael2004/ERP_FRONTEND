@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from 'src/components/ui/card
 import { Input } from 'src/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from 'src/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from 'src/components/ui/command';
+import './additional-service-requests-report.css';
 
 const text = (value: unknown) =>
   value === null || value === undefined || value === '' ? '—' : String(value);
@@ -14,18 +15,19 @@ const money = (value: unknown) =>
   value == null
     ? '—'
     : `${Number(value).toLocaleString('en-GB', { maximumFractionDigits: 2 })} ج.م`;
-// SQL Server stores these workflow timestamps using SYSDATETIME (Cairo local time).
-const formatTimestamp = (value: unknown, options: Intl.DateTimeFormatOptions) => {
-  if (!value) return '—';
-  const date = new Date(String(value));
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options }).format(date);
+// SQL workflow timestamps are stored as Cairo wall-clock values.
+const timestampParts = (value: unknown) =>
+  String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+const date = (value: unknown) => {
+  const parts = timestampParts(value);
+  return parts ? `${parts[3]}/${parts[2]}/${parts[1]}` : '—';
 };
-const date = (value: unknown) =>
-  formatTimestamp(value, { day: '2-digit', month: '2-digit', year: 'numeric' });
-const time = (value: unknown) =>
-  formatTimestamp(value, { hour: '2-digit', minute: '2-digit', hour12: true });
+const time = (value: unknown) => {
+  const parts = timestampParts(value);
+  if (!parts || Number(parts[4]) > 23 || Number(parts[5]) > 59) return '—';
+  const hour = Number(parts[4]);
+  return `${String(hour % 12 || 12).padStart(2, '0')}:${parts[5]} ${hour >= 12 ? 'PM' : 'AM'}`;
+};
 const currentMonthRange = () => {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
   const get = (type: Intl.DateTimeFormatPartTypes) => parts.find(part => part.type === type)?.value || '';
@@ -56,7 +58,7 @@ function SearchableFilter({ value, onChange, options, label }: {
   const selected = options.find(option => option.value === value);
   return <Popover open={open} onOpenChange={setOpen}>
     <PopoverTrigger asChild><Button type="button" variant="outline" role="combobox" aria-label={label} aria-expanded={open} className="h-10 min-w-40 justify-between bg-background font-normal">{selected?.label || label}<ChevronsUpDown className="mr-2 h-4 w-4 text-muted-foreground" /></Button></PopoverTrigger>
-    <PopoverContent dir="rtl" align="start" className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="ابحث في الخيارات..." /><CommandList><CommandEmpty>لا توجد نتائج مطابقة</CommandEmpty><CommandGroup>{options.map(option => <CommandItem key={option.value || '__all'} value={`${option.label} ${option.value}`} onSelect={() => { onChange(option.value); setOpen(false); }}><Check className={`ml-2 h-4 w-4 ${value === option.value ? 'opacity-100' : 'opacity-0'}`} />{option.label}</CommandItem>)}</CommandGroup></CommandList></Command></PopoverContent>
+    <PopoverContent dir="rtl" align="start" className="additional-requests-picker w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="ابحث في الخيارات..." /><CommandList><CommandEmpty>لا توجد نتائج مطابقة</CommandEmpty><CommandGroup>{options.map(option => <CommandItem key={option.value || '__all'} value={`${option.label} ${option.value}`} onSelect={() => { onChange(option.value); setOpen(false); }}><Check className={`ml-2 h-4 w-4 ${value === option.value ? 'opacity-100' : 'opacity-0'}`} />{option.label}</CommandItem>)}</CommandGroup></CommandList></Command></PopoverContent>
   </Popover>;
 }
 const columns = [
@@ -177,7 +179,7 @@ export default function AdditionalServiceRequestsReport() {
     XLSX.writeFile(workbook, 'additional-service-requests.xlsx');
   };
   return (
-    <div dir="rtl" className="space-y-6 text-right">
+    <div dir="rtl" className="additional-requests-report space-y-6 text-right">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">تقرير طلب الخدمات الإضافية</h1>
@@ -191,8 +193,8 @@ export default function AdditionalServiceRequestsReport() {
         </Button>
       </div>
       <Card>
-        <CardContent className="flex flex-wrap items-end gap-3 p-4">
-          <label className="grid min-w-56 flex-1 gap-1 text-sm font-semibold">
+        <CardContent className="additional-requests-filters p-4">
+          <label className="grid gap-1 text-sm font-semibold">
             بحث
             <Input
               value={search}

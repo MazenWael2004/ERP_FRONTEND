@@ -54,6 +54,7 @@ import TicketWorkflowSearchablePage from 'src/features/crm/tickets/pages/TicketW
 import CreateTicketWithAttachmentsPage from 'src/features/crm/tickets/pages/CreateTicketWithAttachmentsPage';
 import AddTargetPlan from 'src/features/crm/targets/pages/AddTargetPlan';
 import TargetAssignments from 'src/features/crm/contracts/pages/TargetAssignments';
+import TargetTransfersPage from 'src/features/crm/contracts/pages/TargetTransfersPage';
 import AssignedContracts from 'src/features/crm/targets/pages/AssignedContracts';
 import OutstandingMonthlySubscriptions from 'src/features/crm/collections/pages/OutstandingMonthlySubscriptions';
 import ToDoList from 'src/features/crm/tasks/pages/ToDoList';
@@ -394,7 +395,11 @@ const Router = [
       },
       {
         path: '/contract-target-assignment',
-        element: <ProtectedRoute route="/contract-follow-up" action_code="READ"><TargetAssignments /></ProtectedRoute>,
+        element: <ProtectedRoute route="/contract-target-assignment" action_code="READ"><TargetAssignments /></ProtectedRoute>,
+      },
+      {
+        path: '/target-transfers',
+        element: <ProtectedRoute route="/target-transfers" action_code="READ"><TargetTransfersPage /></ProtectedRoute>,
       },
       {
         path: '/field-visits-report',

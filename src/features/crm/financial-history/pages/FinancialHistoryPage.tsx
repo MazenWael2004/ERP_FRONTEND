@@ -110,6 +110,7 @@ export default function FinancialHistoryPage() {
   const [summary, setSummary] = useState<any>({});
   const [rows, setRows] = useState<any[]>([]);
   const [contractId, setContractId] = useState('');
+  const [actionFilter, setActionFilter] = useState('');
   const [fromDate, setFromDate] = useState(defaultDateRange.from);
   const [toDate, setToDate] = useState(defaultDateRange.to);
   const [loading, setLoading] = useState(true);
@@ -126,9 +127,18 @@ export default function FinancialHistoryPage() {
       }),
     [rows],
   );
-  const totalPages = Math.max(1, Math.ceil(displayRows.length / 5));
+  const actionOptions = useMemo(() => {
+    const codes = new Set<string>(displayRows.map((row) => row.transaction_type).filter(Boolean));
+    return [...codes].map((code) => ({ code, label: labels[code] || code }));
+  }, [displayRows]);
+  // Filter after combining correction events so the selected action matches the table.
+  const filteredRows = useMemo(
+    () => actionFilter ? displayRows.filter((row) => row.transaction_type === actionFilter) : displayRows,
+    [actionFilter, displayRows],
+  );
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / 5));
   const currentPage = Math.min(page, totalPages);
-  const pageRows = displayRows.slice((currentPage - 1) * 5, currentPage * 5);
+  const pageRows = filteredRows.slice((currentPage - 1) * 5, currentPage * 5);
   const load = async () => {
     setLoading(true);
     setError('');
@@ -144,6 +154,7 @@ export default function FinancialHistoryPage() {
       ]);
       setSummary(s.data?.data || {});
       setRows(h.data?.data || []);
+      setActionFilter('');
       setPage(1);
     } catch (e: any) {
       setError(e?.response?.data?.message || 'تعذر تحميل سجل المراجعة المالي.');
@@ -174,7 +185,7 @@ export default function FinancialHistoryPage() {
   const exportExcel = () => {
     const sheet = XLSX.utils.aoa_to_sheet([
       headers,
-      ...displayRows.map((row) => [
+      ...filteredRows.map((row) => [
         date(row.event_at),
         labels[row.transaction_type] || row.transaction_type,
         row.transfer_number || '—',
@@ -254,6 +265,17 @@ export default function FinancialHistoryPage() {
                 dir="ltr"
               />
             </label>
+            <label className="flex items-center gap-2 text-sm whitespace-nowrap">
+              <span>الإجراء</span>
+              <select
+                value={actionFilter}
+                onChange={(event) => { setActionFilter(event.target.value); setPage(1); }}
+                aria-label="الإجراء"
+              >
+                <option value="">كل الإجراءات</option>
+                {actionOptions.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+              </select>
+            </label>
             <button
               onClick={() => void load()}
               className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
@@ -262,7 +284,7 @@ export default function FinancialHistoryPage() {
             </button>
             <button
               onClick={exportExcel}
-              disabled={loading || !!error || !rows.length}
+              disabled={loading || !!error || !filteredRows.length}
               className="rounded-md bg-emerald-600 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
               تصدير Excel
@@ -326,7 +348,7 @@ export default function FinancialHistoryPage() {
                     <td className="max-w-72 whitespace-pre-wrap p-3">{row.reason || '—'}</td>
                   </tr>
                 ))}
-                {!loading && !rows.length && (
+                {!loading && !error && !filteredRows.length && (
                   <tr>
                     <td colSpan={headers.length} className="p-10 text-center text-muted-foreground">
                       لا توجد حركات مالية مطابقة.
@@ -336,11 +358,11 @@ export default function FinancialHistoryPage() {
               </tbody>
             </table>
           </div>
-          {displayRows.length > 0 && (
+          {filteredRows.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm">
               <span>
-                عرض {(currentPage - 1) * 5 + 1}–{Math.min(currentPage * 5, displayRows.length)} من{' '}
-                {displayRows.length} حركة
+                عرض {(currentPage - 1) * 5 + 1}–{Math.min(currentPage * 5, filteredRows.length)} من{' '}
+                {filteredRows.length} حركة
               </span>
               <div className="flex items-center gap-2">
                 <button

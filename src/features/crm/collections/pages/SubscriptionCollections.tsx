@@ -35,6 +35,7 @@ import {
 } from 'src/components/ui/command';
 import { cn } from 'src/lib/utils';
 import { fetchBanks, fetchPaymentMethods } from 'src/features/crm/contracts/api/contractService';
+import './subscription-collections.css';
 
 type Due = {
   contractId: number;
@@ -136,7 +137,7 @@ function SearchableSelect({
       <PopoverContent
         dir="rtl"
         align="start"
-        className="w-[var(--radix-popover-trigger-width)] p-0"
+        className="subscription-collection-picker w-[var(--radix-popover-trigger-width)] p-0"
       >
         <Command>
           <CommandInput placeholder="اكتب للبحث..." />
@@ -359,7 +360,7 @@ export default function SubscriptionCollections() {
   };
 
   return (
-    <div dir="rtl" className="min-h-screen bg-background p-4 md:p-6">
+    <div dir="rtl" className="subscription-collection-page min-h-screen bg-background p-4 md:p-6">
       <div className="mx-auto max-w-[1500px] space-y-5">
         <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
           <div>
@@ -387,11 +388,12 @@ export default function SubscriptionCollections() {
               <CardTitle>الاشتراكات الشهرية</CardTitle>
               <CardDescription>تظهر جميع العقود المعتمدة.</CardDescription>
             </div>
-            <div className="grid w-full gap-2 sm:grid-cols-2 md:w-[580px]">
+            <div className="subscription-collection-filters grid w-full gap-3 sm:grid-cols-2 md:w-[580px]">
               <div className="relative">
                 <Search className="absolute right-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
-                  className="pr-9"
+                  className="subscription-collection-search pr-9"
+                  aria-label="البحث بكود العميل أو اسمه"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="كود العميل أو اسم العميل"
@@ -471,7 +473,7 @@ export default function SubscriptionCollections() {
         </Card>
       </div>
       <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
-        <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto">
+        <DialogContent dir="rtl" className="subscription-collection-dialog max-h-[92vh] max-w-4xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>تحصيل اشتراكات {selected?.customerName}</DialogTitle>
           </DialogHeader>

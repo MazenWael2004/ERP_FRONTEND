@@ -17,6 +17,14 @@ import {
 import { Check, ChevronsUpDown, Landmark, RefreshCw, Send, WalletCards } from 'lucide-react';
 import './collection-transfers.css';
 
+const defaultDateRange = () => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const value = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return { fromDate: `${value.year}-${value.month}-01`, toDate: `${value.year}-${value.month}-${value.day}` };
+};
+
 const money = (value: any) =>
   `${Number(value || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} EGP`;
 const date = (value: string) =>
@@ -89,6 +97,7 @@ function BankSelect({ banks, value, onChange }: { banks: any[]; value: string; o
 }
 
 export default function CollectionTransfersPage() {
+  const [initialDates] = useState(defaultDateRange);
   const [collections, setCollections] = useState<any[]>([]),
     [transfers, setTransfers] = useState<any[]>([]),
     [selected, setSelected] = useState<number[]>([]),
@@ -107,8 +116,8 @@ export default function CollectionTransfersPage() {
     [customer, setCustomer] = useState(''),
     [customerCode, setCustomerCode] = useState(''),
     [contractId, setContractId] = useState(''),
-    [fromDate, setFromDate] = useState(''),
-    [toDate, setToDate] = useState('');
+    [fromDate, setFromDate] = useState(initialDates.fromDate),
+    [toDate, setToDate] = useState(initialDates.toDate);
   const load = async (filterValues = { receipt, customer, customerCode, contractId, fromDate, toDate }) => {
     setLoading(true);
     setError('');
@@ -226,7 +235,7 @@ export default function CollectionTransfersPage() {
               <label className="grid gap-1 text-xs text-muted-foreground"><span>إلى تاريخ التحصيل</span><Input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} /></label>
               <div className="collection-transfers-filter-actions">
                 <Button variant="secondary" onClick={() => void load()}>بحث</Button>
-                <Button variant="outline" onClick={() => { const reset = { receipt: '', customer: '', customerCode: '', contractId: '', fromDate: '', toDate: '' }; setReceipt(''); setCustomer(''); setCustomerCode(''); setContractId(''); setFromDate(''); setToDate(''); void load(reset); }}>إعادة تعيين</Button>
+                <Button variant="outline" onClick={() => { const reset = { receipt: '', customer: '', customerCode: '', contractId: '', ...defaultDateRange() }; setReceipt(''); setCustomer(''); setCustomerCode(''); setContractId(''); setFromDate(reset.fromDate); setToDate(reset.toDate); void load(reset); }}>إعادة تعيين</Button>
               </div>
             </div>
           </CardHeader>

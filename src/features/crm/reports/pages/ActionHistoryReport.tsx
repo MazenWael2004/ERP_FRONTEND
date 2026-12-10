@@ -14,6 +14,7 @@ const actionLabels: Record<string, string> = {
   CONTRACT_REJECTED: 'رفض العقد',
   CONTRACT_INSTALLED: 'تركيب العقد',
   CONTRACT_ACTIVATED: 'تفعيل العقد',
+  CONTRACT_REACTIVATED: 'إعادة تفعيل العقد الموقوف',
   CONTRACT_RETURNED_TO_MANAGER: 'إعادة للدعم الفني',
   CONTRACT_NOTE_ADDED: 'إضافة ملاحظة',
   CONTRACT_UPDATED: 'تعديل العقد',
