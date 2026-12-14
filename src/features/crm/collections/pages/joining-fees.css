@@ -1,0 +1,72 @@
+.joining-fees-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+.joining-fees-dialog .grid > * {
+  min-width: 0;
+}
+
+:is(.joining-fees-page, .joining-fees-dialog) :is(input, select, button),
+.joining-fees-picker input {
+  box-sizing: border-box;
+  min-height: 46px;
+  flex-shrink: 0;
+  line-height: 22px;
+}
+
+:is(.joining-fees-page, .joining-fees-dialog) :is(input, select, button[role="combobox"]) {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding-block: 0;
+  border-radius: 10px;
+}
+
+:is(.joining-fees-page, .joining-fees-dialog) :is(input, select) {
+  display: block;
+  padding-inline: 12px;
+}
+
+:is(.joining-fees-page, .joining-fees-dialog) button:not([role="combobox"]) {
+  height: auto;
+  min-width: max-content;
+  padding-block: 8px;
+  white-space: nowrap;
+}
+
+:is(.joining-fees-page, .joining-fees-dialog) button svg {
+  flex: none;
+  margin-inline: 0;
+}
+
+.joining-fees-dialog > button.absolute,
+.joining-fees-dialog button[aria-label] {
+  min-width: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.joining-fees-picker [cmdk-input-wrapper] {
+  min-height: 48px;
+  flex: none;
+}
+
+.joining-fees-picker input {
+  flex: 1 1 0%;
+  min-width: 0;
+  height: 46px;
+  padding-block: 0;
+}
+
+@media (max-width: 480px) {
+  .joining-fees-dialog { padding: 16px }
+  .joining-fees-dialog .joining-fees-footer button {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+  .joining-fees-search { grid-template-columns: minmax(0, 1fr) }
+}

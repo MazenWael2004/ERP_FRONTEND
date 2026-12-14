@@ -1,0 +1,66 @@
+.service-order {
+  --edge:#dfe6ef; --paper:#fff; --muted:#61718a; --ink:#182b45; --wash:#f6f8fc;
+  --blue:#315fc7; --tint:#eef4ff;
+  color:var(--ink); font-size:14px; padding:clamp(4px,2vw,24px);
+}
+.dark .service-order {
+  --edge:#38465c; --paper:#172235; --muted:#b3c1d6; --ink:#eff5ff; --wash:#202e43;
+  --blue:#a7c5ff; --tint:#263d61;
+}
+.service-order h1 { font-size:24px; font-weight:750; line-height:1.6 }
+.service-order header p { color:var(--muted); margin:5px 0 22px }
+.order-layout,.order-main { display:grid; gap:20px; align-items:start; min-width:0 }
+.order-layout { grid-template-columns:minmax(0,1fr) minmax(315px,30%) }
+.service-order :is(section,aside) {
+  background:var(--paper); border:1px solid var(--edge); border-radius:18px;
+  box-shadow:0 4px 14px #24355706; padding:22px; min-width:0;
+}
+.service-order h2 { display:flex; gap:10px; align-items:center; font-weight:700; font-size:17px; margin-bottom:18px }
+.service-order h2 svg { color:var(--blue); background:var(--tint); padding:8px; width:36px; height:36px; border-radius:11px }
+.service-order label { font-weight:600; display:block; margin-bottom:8px }
+.order-controls { display:grid; grid-template-columns:minmax(0,1fr) 108px; gap:10px }
+.service-order .order-controls > :is(button,input),.service-order aside button {
+  min-width:0; box-sizing:border-box; height:46px; min-height:46px; border-radius:11px; gap:8px;
+}
+.service-order :is(input,textarea,button[role=combobox]) {
+  color:var(--ink); border:1px solid var(--edge); background:var(--wash);
+  font-size:14px; line-height:22px; box-shadow:none;
+}
+.service-order :is(input,textarea,button[role=combobox]):focus-visible {
+  border-color:var(--blue); background:var(--paper); box-shadow:0 0 0 3px var(--tint); outline:none;
+}
+.service-order textarea { min-height:92px; padding:11px 14px; border-radius:11px; resize:vertical }
+.service-order table input { min-height:40px; width:74px }
+.service-order table :is(td,th) { white-space:nowrap; padding:12px }
+.service-order table th { background:var(--wash); font-size:12px }
+.order-contract { background:var(--wash); border-radius:12px; padding:16px; margin-top:16px }
+.order-contract dl { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:14px }
+.order-contract dt { font-size:12px; color:var(--muted); margin-bottom:4px }
+.order-empty {
+  display:flex; justify-content:center; align-items:center; gap:10px; padding:24px 12px;
+  margin-top:16px; border:1px dashed var(--edge); border-radius:12px; color:var(--muted); font-size:13px;
+}
+.order-notes { display:flex; justify-content:space-between; margin-top:22px }
+.order-notes span,.service-order aside p { color:var(--muted); font-size:12px; font-weight:400 }
+.order-notes label span { margin-inline-start:6px }
+.service-order aside { position:sticky; top:88px }
+.order-upfront { display:grid; gap:6px; padding:18px; border-radius:13px; background:var(--tint); color:var(--blue) }
+.order-upfront strong { font-size:26px; font-weight:750 }
+.order-prices { margin:22px 0 }
+.order-prices div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-top:15px }
+.order-prices dt { color:var(--muted) }
+.order-prices dd { font-weight:650 }
+.order-prices div:last-child { border-top:1px solid var(--edge); padding-top:17px }
+.order-prices div:last-child dt { color:var(--ink); font-weight:700 }
+.order-prices div:last-child dd { color:var(--blue); font-size:16px }
+.service-order aside p { margin-top:12px; line-height:1.9 }
+@media(max-width:1050px) {
+  .order-layout { grid-template-columns:minmax(0,1fr) }
+  .service-order aside { position:static }
+}
+@media(max-width:600px) {
+  .service-order :is(section,aside) { padding:16px }
+  .order-controls { grid-template-columns:minmax(0,1fr) 86px; gap:8px }
+  .order-contract dl { grid-template-columns:1fr 1fr }
+  .service-order :is(input,textarea) { font-size:16px }
+}

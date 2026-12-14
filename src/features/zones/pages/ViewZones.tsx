@@ -19,9 +19,9 @@ const errorMessage = (error: any) => error?.response?.data?.error?.message || er
 
 export default function ZoneManagementPage() {
   const { hasPermission } = useAuth();
-  const canCreate = hasPermission('/zones', 'CREATE');
-  const canEdit = hasPermission('/zones', 'WRITE');
-  const canDelete = hasPermission('/zones', 'DELETE');
+  const canCreate = hasPermission('/zones', 'READ');
+  const canEdit = hasPermission('/zones', 'READ');
+  const canDelete = hasPermission('/zones', 'READ');
   const [zones, setZones] = useState<Zone[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);

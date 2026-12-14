@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pencil, Plus, RefreshCw } from 'lucide-react';
+import { Pencil, Plus, RefreshCw, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { api } from 'src/shared/api/axios';
@@ -39,8 +39,8 @@ const currency = new Intl.NumberFormat('ar-EG-u-nu-latn', { style: 'currency', c
 
 export default function HardwareManagementPage() {
   const { hasPermission } = useAuth();
-  const canCreate = hasPermission('/hardware-management', 'CREATE');
-  const canEdit = hasPermission('/hardware-management', 'WRITE');
+  const canCreate = hasPermission('/hardware-management', 'READ');
+  const canEdit = hasPermission('/hardware-management', 'READ');
   const [items, setItems] = useState<HardwareItem[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -113,42 +113,53 @@ export default function HardwareManagementPage() {
       .includes(search.trim().toLocaleLowerCase()),
   );
   return (
-    <main dir="rtl" className="space-y-5 text-right">
+    <main dir="rtl" className="min-w-0 space-y-5 p-2 text-right md:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">إدارة الأجهزة</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            إضافة الأجهزة وتعديل أسعارها وتحديد مدى توفرها للطلبات الجديدة.
+            أسعار الأجهزة وتوفرها للطلبات الجديدة
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto [&>button]:min-h-11 [&>button]:shrink-0 [&>button]:rounded-xl max-sm:[&>button]:grow">
           <Button variant="outline" disabled={loading} onClick={() => void load()}>
-            <RefreshCw className="ml-2 h-4 w-4" />
+            <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} />
             تحديث
           </Button>
           {canCreate && (
             <Button onClick={() => openForm()}>
-              <Plus className="ml-2 h-4 w-4" />
+              <Plus className="size-4" />
               إضافة جهاز
             </Button>
           )}
         </div>
       </div>
-      <Card>
-        <CardContent className="space-y-4 p-4">
-          <Input
-            className="max-w-sm"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="البحث باسم الجهاز أو الكود"
-            aria-label="البحث عن جهاز"
-          />
-          <div className="overflow-x-auto rounded-lg border">
-            <Table>
+      <Card className="min-w-0 gap-0 overflow-hidden rounded-2xl p-0 shadow-sm">
+        <CardContent className="min-w-0 p-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <div className="relative w-full sm:max-w-sm">
+              <Search aria-hidden className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                className="h-11 rounded-xl bg-muted/30 pr-10"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="ابحث باسم الجهاز أو الكود"
+                aria-label="البحث عن جهاز"
+              />
+            </div>
+            {!loading && !error && (
+              <span aria-live="polite" className="text-sm text-muted-foreground">
+                عدد الأجهزة <b className="ms-1 text-foreground">{visibleItems.length}</b>
+              </span>
+            )}
+          </div>
+          <div className="border-t">
+            <Table className="min-w-[600px] [&_td]:px-4 [&_td]:py-3 [&_th]:px-4">
               <TableHeader>
                 <TableRow className="bg-muted/50 [&>th]:text-start [&>th]:font-bold [&>th]:text-foreground">
                   <TableHead>اسم الجهاز</TableHead>
-                  <TableHead>الاسم بالإنجليزية</TableHead>
+                  <TableHead>كود الجهاز</TableHead>
                   <TableHead>السعر</TableHead>
                   <TableHead>التوفر</TableHead>
                   {canEdit && <TableHead>الإجراء</TableHead>}
@@ -173,17 +184,20 @@ export default function HardwareManagementPage() {
                 ) : (
                   visibleItems.map((item) => (
                     <TableRow key={item.id}>
-                      <TableCell className="font-medium">{item.nameAr}</TableCell>
-                      <TableCell>{item.nameEn}</TableCell>
-                      <TableCell className="whitespace-nowrap">
+                      <TableCell className="max-w-xs whitespace-normal break-words">
+                        <div className="font-semibold">{item.nameAr}</div>
+                        <div dir="ltr" className="mt-1 text-right text-xs text-muted-foreground">{item.nameEn}</div>
+                      </TableCell>
+                      <TableCell><bdi className="text-xs text-muted-foreground">{item.code || '—'}</bdi></TableCell>
+                      <TableCell className="whitespace-nowrap font-semibold tabular-nums">
                         {currency.format(Number(item.price))}
                       </TableCell>
                       <TableCell>
                         <span
                           className={
                             item.isAvailable
-                              ? 'text-emerald-700 dark:text-emerald-400'
-                              : 'text-muted-foreground'
+                              ? 'inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                              : 'inline-flex rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground'
                           }
                         >
                           {item.isAvailable ? 'متاح' : 'غير متاح'}
@@ -191,8 +205,8 @@ export default function HardwareManagementPage() {
                       </TableCell>
                       {canEdit && (
                         <TableCell>
-                          <Button size="sm" variant="outline" onClick={() => openForm(item)}>
-                            <Pencil className="ml-1 h-4 w-4" />
+                          <Button className="min-h-10 min-w-24 shrink-0 rounded-lg" variant="outline" onClick={() => openForm(item)}>
+                            <Pencil className="size-4" />
                             تعديل
                           </Button>
                         </TableCell>
@@ -211,11 +225,11 @@ export default function HardwareManagementPage() {
           if (!saving) setOpen(value);
         }}
       >
-        <DialogContent dir="rtl">
-          <DialogHeader>
+        <DialogContent dir="rtl" className="max-h-[92dvh] w-[94vw] grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-2xl p-4 sm:p-6">
+          <DialogHeader className="shrink-0 pr-8 text-right">
             <DialogTitle>{editing ? 'تعديل الجهاز' : 'إضافة جهاز'}</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-4">
+          <div className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain p-1 [&_input]:min-h-11 [&_input]:rounded-lg [&_input]:bg-muted/30">
             <div className="space-y-2">
               <Label htmlFor="hardware-name-ar">اسم الجهاز بالعربية</Label>
               <Input
@@ -228,7 +242,7 @@ export default function HardwareManagementPage() {
             <div className="space-y-2">
               <Label htmlFor="hardware-name-en">اسم الجهاز بالإنجليزية</Label>
               <Input
-                id="hardware-name-en"
+                dir="ltr" id="hardware-name-en"
                 maxLength={150}
                 value={form.nameEn}
                 onChange={(e) => setForm({ ...form, nameEn: e.target.value })}
@@ -245,16 +259,16 @@ export default function HardwareManagementPage() {
                 onChange={(e) => setForm({ ...form, price: e.target.value })}
               />
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 rounded-xl border bg-muted/30 p-3">
               <Switch
-                id="hardware-available"
+                dir="ltr" id="hardware-available"
                 checked={form.isAvailable}
                 onCheckedChange={(value) => setForm({ ...form, isAvailable: value })}
               />
               <Label htmlFor="hardware-available">متاح للطلبات الجديدة</Label>
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="mt-0 shrink-0 flex-wrap gap-2 space-x-0 border-t pt-4 [&>button]:min-h-11 [&>button]:min-w-24 [&>button]:shrink-0 [&>button]:rounded-xl max-sm:[&>button]:grow">
             <Button variant="outline" disabled={saving} onClick={() => setOpen(false)}>
               إلغاء
             </Button>

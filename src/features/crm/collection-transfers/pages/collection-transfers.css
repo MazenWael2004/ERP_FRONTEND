@@ -1,51 +1,89 @@
-.collection-transfers-filters {
+.collection-transfers { container-type: inline-size; }
+.ct-layout {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-  align-items: end;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) clamp(310px, 30%, 360px);
+  align-items: start;
+  gap: 20px;
 }
-
-.collection-transfers-filter-actions {
+.ct-layout > [data-slot="card"] {
+  min-width: 0;
+  padding: 0;
+  border-radius: 18px;
+  gap: 0;
+  box-shadow: 0 4px 16px #182f5006;
+}
+.ct-layout .ct-list { container-type: inline-size; overflow: hidden; }
+.ct-layout > .ct-summary[data-slot="card"] { padding: 20px; gap: 18px; }
+.ct-total {
+  padding: 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-card));
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+.ct-methods, .collection-transfers-filter-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-
-.collection-transfers input:not([type='checkbox']),
-.collection-transfers button:not([role='checkbox']),
-.collection-transfers-dialog button:not(.absolute),
-.collection-transfers-picker input {
+.ct-methods button, .collection-transfers-filter-actions button { flex: 1 0 auto; }
+.collection-transfers-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.collection-transfers-filters label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.collection-transfers-filter-actions { grid-column: 1 / -1; justify-content: end; }
+.collection-transfers .collection-transfers-filter-actions button { flex: 0 0 auto; }
+.collection-transfers input, .collection-transfers button:not([role="checkbox"]),
+.collection-transfers-dialog button:not(.absolute), .collection-transfers-picker input {
   box-sizing: border-box;
   min-height: 42px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 14px;
+  flex-shrink: 0;
 }
-
-.collection-transfers input:not([type='checkbox']),
-.collection-transfers button[role='combobox'],
-.collection-transfers textarea {
+.collection-transfers input, .collection-transfers button[role="combobox"], .collection-transfers textarea {
   width: 100%;
   min-width: 0;
   border: 1px solid var(--color-border);
-  background-color: var(--color-card);
+  background: color-mix(in srgb, var(--color-muted) 35%, var(--color-card));
   color: var(--color-foreground);
-  padding: 8px 12px;
+  padding: 8px 10px;
+  font-weight: 400;
 }
-
-.collection-transfers textarea {
-  box-sizing: border-box;
-  min-height: 96px;
-  border-radius: 8px;
-}
-
-.collection-transfers button:not([role='checkbox']),
-.collection-transfers-dialog button:not(.absolute) {
-  padding: 8px 16px;
-}
-
+.collection-transfers textarea { box-sizing: border-box; min-height: 76px; resize: vertical; border-radius: 10px; }
 .collection-transfers :is(input, textarea, button):focus-visible,
-.collection-transfers-dialog button:focus-visible,
-.collection-transfers-picker input:focus-visible {
+.collection-transfers-dialog button:focus-visible, .collection-transfers-picker input:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+.ct-scroll { max-height: 65dvh; overflow: auto; }
+.ct-scroll table { min-width: 2450px; border-collapse: separate; border-spacing: 0; }
+.ct-scroll :is(th,td) { padding: 13px 10px; border-bottom: 1px solid var(--color-border); }
+.ct-scroll th { position: sticky; top: 0; z-index: 1; background: var(--color-muted); font-size: 13px; }
+.ct-scroll :is(th,td):first-child:not([colspan]) { width: 46px; padding-inline-start: 18px; }
+.ct-scroll td { overflow-wrap: anywhere; }
+.ct-scroll button[role="checkbox"] { width: 18px; height: 18px; vertical-align: middle; }
+.ct-selected { background: color-mix(in srgb, var(--color-primary) 7%, transparent); }
+.ct-selected td:first-child { box-shadow: inset -3px 0 var(--color-primary); }
+.collection-transfers-dialog { width: min(94vw, 460px); border-radius: 18px; max-height: 92dvh; overflow: auto; }
+@container (max-width: 900px) {
+  .ct-layout { grid-template-columns: minmax(0,1fr); }
+}
+@container (max-width: 550px) {
+  .collection-transfers-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .collection-transfers .collection-transfers-filter-actions button { flex-grow: 1; }
+  .ct-scroll :is(th,td) { padding: 10px 5px; font-size: 12px; }
+  .ct-scroll :is(th,td):first-child { padding-inline-start: 8px; width: 32px; }
+}
+@container (max-width: 345px) {
+  .collection-transfers-filters { grid-template-columns: minmax(0,1fr); }
 }

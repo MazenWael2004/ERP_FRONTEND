@@ -1,0 +1,100 @@
+.hardware-queue .roles-panel { container: hardware / inline-size }
+.hardware-queue :is(input,button) {
+  box-sizing:border-box;
+  min-height:46px;
+  line-height:22px;
+  flex-shrink:0;
+  border-radius:11px;
+}
+.hardware-queue button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  height:auto;
+  gap:7px;
+  min-width:max-content;
+  white-space:nowrap;
+}
+.hardware-queue svg { flex:none }
+.hardware-filters {
+  display:grid;
+  grid-template-columns:1fr 1fr 1.3fr auto;
+  align-items:end;
+  gap:14px;
+  padding:20px;
+}
+.hardware-filters > div { min-width:0 }
+.hardware-filters label { display:block; margin-bottom:8px; font-weight:600; font-size:13px }
+.hardware-filters .relative svg {
+  position:absolute;
+  right:13px;
+  top:50%;
+  transform:translateY(-50%);
+  color:var(--sub);
+  pointer-events:none;
+}
+.hardware-filters input {
+  display:block;
+  width:100%;
+  min-width:0;
+  height:46px;
+  padding:0 38px 0 12px;
+  background:var(--soft);
+  color:var(--ink);
+  border:1px solid color-mix(in srgb,var(--sub) 35%,var(--surface));
+}
+.hardware-filters input:focus {
+  outline:none;
+  background:var(--surface);
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--tint);
+}
+.hardware-banner {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  padding:16px 20px;
+  border-block:1px solid var(--line);
+}
+.hardware-banner h2,.hardware-item,.hardware-actions { display:flex; align-items:center; gap:8px; font-weight:600 }
+.hardware-banner svg,.hardware-item svg,.hardware-total { color:var(--accent) }
+.hardware-banner span,.hardware-notes { font-size:13px; color:var(--sub) }
+.hardware-queue .roles-table :is(th,td) { padding:14px 12px; vertical-align:middle; font-variant-numeric:tabular-nums }
+.hardware-queue .roles-table .hardware-request:hover { background:var(--soft) }
+.hardware-request + .hardware-request { border-top:1px solid var(--line) }
+.hardware-queue .roles-table .hardware-request tr:last-child td { border-bottom:0 }
+.hardware-queue .roles-table .hardware-person,.hardware-item,.hardware-queue .roles-table .hardware-notes {
+  min-width:120px;
+  max-width:210px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.hardware-total { font-weight:700 }
+.hardware-queue .roles-table .hardware-quantity { text-align:center }
+.hardware-pending {
+  display:inline-block;
+  border-radius:20px;
+  padding:5px 10px;
+  background:#fff3d6;
+  color:#914700;
+  font-size:12px;
+  font-weight:600;
+}
+.dark .hardware-pending { background:#49351c; color:#ffda94 }
+.hardware-actions button { padding:8px 12px; font-size:13px }
+.hardware-actions button:first-child { background:#087653; color:white }
+.hardware-actions button:first-child:hover { background:#055c40 }
+.hardware-actions button:last-child { color:#bb3043; border-color:#de495b60; background:transparent }
+.dark .hardware-actions button:last-child { color:#ffa0ac }
+.hardware-actions button:last-child:hover { background:#de495b12 }
+.hardware-queue .roles-empty { gap:10px; white-space:normal }
+@container hardware (max-width:800px) {
+  .hardware-filters { grid-template-columns:repeat(2,minmax(0,1fr)); padding:16px }
+  .hardware-actions { flex-direction:column; align-items:stretch }
+}
+@container hardware (max-width:480px) {
+  .hardware-filters { grid-template-columns:minmax(0,1fr) }
+  .hardware-filters input { font-size:16px }
+}

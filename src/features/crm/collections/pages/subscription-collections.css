@@ -1,7 +1,5 @@
-.subscription-collection-page input,
 .subscription-collection-dialog input,
 .subscription-collection-dialog textarea,
-.subscription-collection-page button[role='combobox'],
 .subscription-collection-dialog button[role='combobox'] {
   box-sizing: border-box;
   width: 100%;
@@ -15,10 +13,6 @@
   font-size: 14px;
 }
 
-.subscription-collection-page input.subscription-collection-search {
-  padding-right: 36px;
-}
-
 .subscription-collection-dialog textarea {
   min-height: 80px;
   margin-top: 0;
@@ -29,7 +23,6 @@
   font-size: 14px;
 }
 
-.subscription-collection-page :is(input, button):focus-visible,
 .subscription-collection-dialog :is(input, textarea, button):focus-visible,
 .subscription-collection-picker :is(input, [cmdk-item]):focus-visible {
   outline: 2px solid var(--color-primary);

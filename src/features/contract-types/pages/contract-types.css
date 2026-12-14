@@ -1,0 +1,35 @@
+.contract-types .roles-table :is(th,td) { padding:13px 14px; font-variant-numeric:tabular-nums }
+.contract-types .roles-table :is(th,td):not(:first-child,:last-child) { text-align:center }
+.contract-types .roles-name code { display:inline-block; font-size:11px; margin-top:3px }
+.contract-types .discount { font-weight:700; color:var(--accent) }
+.contract-types .zero,.contract-types .inactive { color:var(--sub) }
+.contract-types .inactive { background:var(--soft) }
+.contract-types .roles-actions { gap:2px }
+.contract-types .roles-actions button { padding-inline:7px }
+.contract-types .roles-actions .enable { color:#059669 }
+.type-editor form label { font-size:14px; font-weight:600; line-height:1.5 }
+.type-editor form input {
+  display:block; box-sizing:border-box; width:100%; min-width:0;
+  height:46px; min-height:46px; flex-shrink:0; line-height:22px; padding:0 13px; border-radius:11px;
+  color:var(--ink); text-align:start; font-size:14px;
+  background:color-mix(in srgb,var(--soft) 70%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--sub) 40%,var(--surface));
+  transition:border-color .15s,box-shadow .15s;
+}
+.type-editor form input:hover { border-color:var(--sub) }
+.type-editor form input:focus { background:var(--surface); border-color:var(--accent); box-shadow:0 0 0 3px var(--tint); outline:none }
+.type-editor form input[aria-invalid=true] { border-color:#dc4657 }
+.type-editor form p { color:var(--sub); font-size:12px; margin-top:6px }
+.type-editor form p[role=alert] { color:#dc4657 }
+.type-unit { position:relative }
+.type-editor .type-unit input { padding-inline-end:52px }
+.type-unit span { position:absolute; left:13px; top:50%; transform:translateY(-50%); font-size:13px; color:var(--sub); pointer-events:none }
+.type-rules { background:var(--soft); border:1px solid var(--line); border-radius:12px; padding:15px }
+.type-rules > div { display:flex; gap:10px; align-items:center }
+.type-rules > div + div { margin-top:13px; padding-inline-start:26px }
+.type-editor .type-rules label { margin:0; cursor:pointer; font-weight:500 }
+.type-rules button:disabled + label { cursor:default; color:var(--sub) }
+@media(max-width:639px) {
+  .type-editor form input { font-size:16px }
+  .type-editor form > div:first-child { padding:16px }
+}

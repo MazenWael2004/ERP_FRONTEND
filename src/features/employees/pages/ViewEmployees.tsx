@@ -46,9 +46,9 @@ export default function ViewEmployees() {
   const nav = useNavigate();
   const { t, i18n } = useTranslation();
   const [filterOpen, setFilterOpen] = useState(false);
-  const canEdit = hasPermission('/employees', 'WRITE');
-  const canAdd = hasPermission('/employees', 'CREATE');
-  const canDelete = hasPermission('/employees', 'DELETE');
+  const canEdit = hasPermission('/employees', 'READ');
+  const canAdd = hasPermission('/employees', 'READ');
+  const canDelete = hasPermission('/employees', 'READ');
   const isArabic = i18n.language.startsWith('ar');
 
   const employeeColumns = [

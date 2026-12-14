@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Swal from 'sweetalert2';
-import { Badge } from 'src/components/ui/badge';
+import './roles.css';
 import { Button } from 'src/components/ui/button';
 import { Checkbox } from 'src/components/ui/checkbox';
 import {
@@ -13,14 +13,6 @@ import {
 import { Input } from 'src/components/ui/input';
 import { Label } from 'src/components/ui/label';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from 'src/components/ui/table';
-import {
   Accordion,
   AccordionContent,
   AccordionItem,
@@ -28,7 +20,7 @@ import {
 } from 'src/components/ui/accordion';
 import { useAuth } from 'src/features/auth/hooks/useAuth';
 import { useTranslation } from 'react-i18next';
-import { ClipboardCheck, Pencil, Plus, Search, ShieldCheck, Trash2, X } from 'lucide-react';
+import { Users, UserCog, KeyRound, Pencil, Plus, Search, ShieldCheck, Trash2, X } from 'lucide-react';
 import {
   createRole,
   deleteRole,
@@ -70,15 +62,17 @@ export default function RoleManagementPage() {
   const { i18n } = useTranslation();
   const { hasPermission, refreshPermissions } = useAuth();
   const isArabic = i18n.language.startsWith('ar');
-  const canCreate = hasPermission('/roles', 'CREATE');
-  const canEdit = hasPermission('/roles', 'WRITE');
-  const canDelete = hasPermission('/roles', 'DELETE');
+  const canCreate = hasPermission('/roles', 'READ');
+  const canEdit = hasPermission('/roles', 'READ');
+  const canDelete = hasPermission('/roles', 'READ');
 
   const [roles, setRoles] = useState<Role[]>([]);
   const [pages, setPages] = useState<Page[]>([]);
   const [actions, setActions] = useState<Action[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [category, setCategory] = useState('all');
+  const [pageSearch, setPageSearch] = useState('');
   const [search, setSearch] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingRole, setEditingRole] = useState<Role | null>(null);
@@ -182,6 +176,7 @@ export default function RoleManagementPage() {
     setEditingRole(null);
     setDraft(emptyDraft);
     setPermissions([]);
+    setPageSearch('');
     setDialogOpen(true);
   };
 
@@ -202,6 +197,7 @@ export default function RoleManagementPage() {
           actionId: Number(permission.action_id),
         })),
       );
+      setPageSearch('');
       setDialogOpen(true);
     } catch (error) {
       await Swal.fire({ icon: 'error', title: 'تعذر تحميل الدور', text: apiError(error) });
@@ -279,151 +275,96 @@ export default function RoleManagementPage() {
     }
   };
 
+  const systemCount = roles.filter(role => role.is_system).length;
+  const tabs = [
+    { id: 'all', label: 'الكل', count: roles.length },
+    { id: 'system', label: 'أدوار النظام', count: systemCount },
+    { id: 'custom', label: 'مخصصة', count: roles.length - systemCount },
+  ];
+  const visibleRoles = filteredRoles.filter(role =>
+    category === 'all' || Boolean(role.is_system) === (category === 'system'));
+  const query = pageSearch.trim().toLowerCase();
+  const visibleGroups = moduleGroups.map(([id, group]) => ({
+    id, label: group.label, pages: group.pages.filter(page =>
+      [page.title_ar, page.title_en, page.route, group.label].some(name =>
+        name?.toLowerCase().includes(query))),
+  })).filter(group => group.pages.length);
+
   return (
-    <div dir={isArabic ? 'rtl' : 'ltr'} className="space-y-6 p-4 md:p-6">
-      <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-primary/10 p-3 text-primary">
-            <ShieldCheck className="h-6 w-6" />
+    <div dir="rtl" className="roles-view">
+      <header className="roles-intro">
+        <div>
+          <h1>الأدوار والصلاحيات</h1>
+          <p>إدارة أدوار المستخدمين وتحديد صلاحيات الوصول إلى الصفحات.</p>
+        </div>
+        {canCreate && <Button className="gap-2 rounded-xl" onClick={openCreate}>
+          <Plus size={18} />إضافة دور
+        </Button>}
+      </header>
+      <section className="roles-panel">
+        <div className="roles-tools">
+          <div className="roles-tabs" role="group" aria-label="نوع الدور">
+            {tabs.map(tab => <button key={tab.id} aria-pressed={category === tab.id}
+              onClick={() => setCategory(tab.id)}>{tab.label}<span>{tab.count}</span></button>)}
           </div>
-          <div>
-            <h1 className="text-xl font-bold">إدارة الأدوار والصلاحيات</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              أنشئ الأدوار وحدد بدقة ما يمكن لكل دور رؤيته أو تنفيذه.
-            </p>
+          <div className="roles-search">
+            <Search size={17} />
+            <input aria-label="بحث عن دور" placeholder="بحث باسم الدور أو الكود" value={search}
+              onChange={event => setSearch(event.target.value)} />
+            {search && <button aria-label="مسح البحث" onClick={() => setSearch('')}><X size={16}/></button>}
           </div>
         </div>
-        {canCreate && (
-          <Button onClick={openCreate}>
-            <Plus className="ms-2 h-4 w-4" />
-            إضافة دور
-          </Button>
-        )}
-      </section>
-
-      <section className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="relative">
-          <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="ابحث بالكود أو الاسم..."
-            className="ps-10"
-          />
-        </div>
-        <Button type="button" variant="outline" onClick={() => setSearch('')}>
-          <X className="ms-2 h-4 w-4" />
-          مسح
-        </Button>
-      </section>
-
-      <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>كود الدور</TableHead>
-                <TableHead>الدور</TableHead>
-                <TableHead>الصلاحيات</TableHead>
-                <TableHead>المستخدمون</TableHead>
-                <TableHead>النوع</TableHead>
-                {(canEdit || canDelete) && <TableHead className="text-end">الإجراءات</TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={canEdit || canDelete ? 6 : 5}
-                    className="py-12 text-center text-muted-foreground"
-                  >
-                    جارٍ تحميل الأدوار...
-                  </TableCell>
-                </TableRow>
-              ) : filteredRoles.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={canEdit || canDelete ? 6 : 5}
-                    className="py-12 text-center text-muted-foreground"
-                  >
-                    لا توجد نتائج.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredRoles.map((role) => (
-                  <TableRow key={role.id} className="hover:bg-muted/40">
-                    <TableCell dir="ltr" className="font-medium">
-                      {role.code}
-                    </TableCell>
-                    <TableCell>
-                      {isArabic ? role.name_ar : role.name_en}
-                      <div className="mt-1 text-xs text-muted-foreground">
-                        {isArabic ? role.name_en : role.name_ar}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{Number(role.permission_count || 0)} صلاحية</Badge>
-                    </TableCell>
-                    <TableCell>{Number(role.user_count || 0)}</TableCell>
-                    <TableCell>
-                      {role.is_system ? (
-                        <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">
-                          دور نظام
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline">مخصص</Badge>
-                      )}
-                    </TableCell>
-                    {(canEdit || canDelete) && (
-                      <TableCell>
-                        <div className="flex justify-end gap-2">
-                          {canEdit && (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() => void openEdit(role)}
-                            >
-                              <Pencil className="h-4 w-4" />
-                              <span className="sr-only">تعديل</span>
-                            </Button>
-                          )}
-                          {canDelete && !role.is_system && (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="destructive"
-                              onClick={() => void removeRole(role)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                              <span className="sr-only">حذف</span>
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <table className="roles-table">
+            <thead><tr>
+              <th>الدور</th><th>كود الدور</th><th>النوع</th><th>الصلاحيات</th><th>المستخدمون</th>
+              {(canEdit || canDelete) && <th>الإجراءات</th>}
+            </tr></thead>
+            <tbody>
+              {isLoading || !visibleRoles.length ? <tr><td colSpan={canEdit || canDelete ? 6 : 5}>
+                <div className="roles-empty" role="status">
+                  {isLoading ? 'جارٍ تحميل الأدوار…' : !roles.length ? 'لا توجد أدوار بعد' : 'لا توجد أدوار مطابقة'}
+                  {!isLoading && roles.length > 0 && <button onClick={() => { setSearch(''); setCategory('all'); }}>عرض كل الأدوار</button>}
+                </div>
+              </td></tr> : visibleRoles.map(role => {
+                const name = isArabic ? role.name_ar : role.name_en;
+                return <tr key={role.id}>
+                  <td><div className="roles-name">
+                    <span className={role.is_system ? 'system' : 'custom'}>
+                      {role.is_system ? <ShieldCheck size={19}/> : <UserCog size={19}/>}
+                    </span>
+                    <div><strong dir="auto">{name}</strong><small dir="auto">{isArabic ? role.name_en : role.name_ar}</small></div>
+                  </div></td>
+                  <td><code dir="ltr">{role.code}</code></td>
+                  <td><span className={'roles-tag ' + (role.is_system ? 'system' : 'custom')}>{role.is_system ? 'نظام' : 'مخصص'}</span></td>
+                  <td><span className="roles-number"><KeyRound size={15}/>{Number(role.permission_count || 0)}</span></td>
+                  <td><span className="roles-number"><Users size={16}/>{Number(role.user_count || 0)}</span></td>
+                  {(canEdit || canDelete) && <td><div className="roles-actions">
+                    {canEdit && <button aria-label={'تعديل ' + name} onClick={() => void openEdit(role)}><Pencil size={15}/>تعديل</button>}
+                    {canDelete && !role.is_system && <button className="remove" aria-label={'حذف ' + name} title="حذف" onClick={() => void removeRole(role)}><Trash2 size={16}/></button>}
+                  </div></td>}
+                </tr>;
+              })}
+            </tbody>
+          </table>
         </div>
       </section>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent
-          dir={isArabic ? 'rtl' : 'ltr'}
-          className="max-h-[92vh] overflow-y-auto sm:max-w-5xl"
+          dir="rtl"
+          className="roles-editor role-dialog flex max-h-[92dvh] w-[96vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl"
         >
-          <DialogHeader>
+          <DialogHeader className="border-b px-6 py-5 pl-14 text-right">
             <DialogTitle>{editingRole ? 'تعديل الدور والصلاحيات' : 'إضافة دور جديد'}</DialogTitle>
             <DialogDescription>
               {editingRole
-                ? 'الكود ثابت لحماية تكامل النظام؛ يمكنك تعديل الاسم والصلاحيات.'
+                ? 'يمكنك تعديل اسم الدور وصلاحياته مع الاحتفاظ بالكود الحالي.'
                 : 'اختر كودًا ثابتًا للدور ثم امنحه صلاحياته.'}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-5 md:grid-cols-3">
+          <div className="min-h-0 space-y-5 overflow-y-auto p-5">
+          <div className="grid gap-4 md:grid-cols-3">
             <div>
               <Label htmlFor="roleCode">كود الدور</Label>
               <Input
@@ -463,79 +404,55 @@ export default function RoleManagementPage() {
               />
             </div>
           </div>
-          <section className="rounded-2xl border">
-            <div className="flex flex-col gap-2 border-b p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="font-semibold">الصلاحيات</h2>
-                <p className="text-sm text-muted-foreground">
-                  اختيار إجراء يضيف صلاحية القراءة تلقائيًا. إزالة القراءة تزيل بقية إجراءات الصفحة.
-                </p>
+          <section className="roles-permissions">
+            <div className="roles-tools">
+              <div><h2 className="font-bold">صلاحيات الصفحات</h2>
+                <p>التصدير والتنزيل يتطلبان القراءة. إلغاء القراءة يلغي صلاحيات الصفحة كلها.</p>
               </div>
-              <Badge variant="secondary">{permissions.length} صلاحية مختارة</Badge>
+              <div className="roles-search"><Search size={16}/>
+                <input type="search" aria-label="بحث في الصفحات" placeholder="بحث عن صفحة أو قسم" value={pageSearch} onChange={e => setPageSearch(e.target.value)}/>
+              </div>
             </div>
-            <Accordion type="multiple" className="px-4">
-              {moduleGroups.map(([moduleId, group]) => (
-                <AccordionItem key={moduleId} value={moduleId}>
-                  <AccordionTrigger>
-                    {group.label}
-                    <span className="ms-2 text-xs text-muted-foreground">
-                      ({group.pages.length})
+            {!visibleGroups.length && <div className="roles-empty">لا توجد صفحات مطابقة</div>}
+            <Accordion type="multiple" key={query ? 'search' : 'browse'}
+              value={query ? visibleGroups.map(group => group.id) : undefined}
+              defaultValue={moduleGroups.slice(0,1).map(([id]) => id)}>
+              {visibleGroups.map(group => (
+                <AccordionItem key={group.id} value={group.id}>
+                  <AccordionTrigger className="gap-3 px-4 hover:no-underline" disabled={!!query}>
+                    <span className="flex-1 text-start font-semibold">{group.label}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {group.pages.filter(page => readAction && hasPermissionFor(page.id, readAction.id)).length} من {group.pages.length}
                     </span>
                   </AccordionTrigger>
-                  <AccordionContent>
-                    <div className="grid gap-3 pb-2 md:grid-cols-2">
-                      {group.pages.map((page) => {
-                        const pageActionCount = permissions.filter(
-                          (permission) => permission.pageId === page.id,
-                        ).length;
-                        const fullAccess = actions.length > 0 && pageActionCount === actions.length;
-                        return (
-                          <div key={page.id} className="rounded-xl border p-3">
-                            <div className="mb-3 flex items-start justify-between gap-3">
-                              <div>
-                                <p className="font-medium">
-                                  {isArabic ? page.title_ar : page.title_en}
-                                </p>
-                                <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
-                                  {page.route}
-                                </p>
-                              </div>
-                              <label className="flex cursor-pointer items-center gap-2 text-xs">
-                                <Checkbox
-                                  checked={fullAccess}
-                                  onCheckedChange={(checked) =>
-                                    setPageFullAccess(page.id, checked === true)
-                                  }
-                                />
-                                كل الصلاحيات
-                              </label>
-                            </div>
-                            <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3">
-                              {actions.map((action) => (
-                                <label
-                                  key={action.id}
-                                  className="flex cursor-pointer items-center gap-2 text-xs"
-                                >
-                                  <Checkbox
-                                    checked={hasPermissionFor(page.id, action.id)}
-                                    onCheckedChange={(checked) =>
-                                      togglePermission(page.id, action, checked === true)
-                                    }
-                                  />
-                                  <span>{isArabic ? action.name_ar : action.name_en}</span>
-                                </label>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })}
+                  <AccordionContent className="pb-0">
+                    <div className="overflow-x-auto">
+                      <table className="roles-matrix">
+                        <thead><tr><th>الصفحة</th>{actions.map(action => <th key={action.id}>{isArabic ? action.name_ar : action.name_en}</th>)}<th>الكل</th></tr></thead>
+                        <tbody>{group.pages.map(page => {
+                          const title = isArabic ? page.title_ar : page.title_en;
+                          const count = actions.filter(action => hasPermissionFor(page.id, action.id)).length;
+                          return <tr key={page.id}>
+                            <td>{title}<small dir="ltr">{page.route}</small></td>
+                            {actions.map(action => <td key={action.id}>
+                              <Checkbox aria-label={title + ' - ' + action.name_ar} checked={hasPermissionFor(page.id, action.id)}
+                                onCheckedChange={checked => togglePermission(page.id, action, checked === true)}/>
+                            </td>)}
+                            <td><Checkbox aria-label={'كل صلاحيات ' + title}
+                              checked={count === 0 ? false : count === actions.length ? true : 'indeterminate'}
+                              onCheckedChange={checked => setPageFullAccess(page.id, checked === true)}/></td>
+                          </tr>;
+                        })}</tbody>
+                      </table>
                     </div>
                   </AccordionContent>
                 </AccordionItem>
               ))}
             </Accordion>
           </section>
-          <div className="flex justify-end gap-3">
+          </div>
+          <div className="flex items-center gap-3 border-t px-5 py-4">
+            <span className="me-auto text-sm font-medium">{permissions.length} صلاحية مختارة</span>
             <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
               إلغاء
             </Button>

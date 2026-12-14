@@ -61,6 +61,7 @@ const workflowStatusLabels: Record<string, string> = {
   UNDER_INSTALLATION: 'قيد التركيب',
   INSTALLED: 'تم التركيب',
   ACTIVATED: 'مفعل',
+  DELIVERED: 'تم التسليم',
   REJECTED: 'مرفوض',
 };
 
@@ -690,6 +691,7 @@ export default function OperationalReports() {
                   { value: 'UNDER_INSTALLATION', label: 'قيد التركيب' },
                   { value: 'INSTALLED', label: 'تم التركيب' },
                   { value: 'ACTIVATED', label: 'مفعل' },
+                  { value: 'DELIVERED', label: 'تم التسليم' },
                   { value: 'REJECTED', label: 'مرفوض' },
                 ]}
               />

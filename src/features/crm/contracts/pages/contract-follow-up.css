@@ -35,3 +35,35 @@
 .contract-follow-up-dialog textarea {
   min-height: 96px;
 }
+
+.contract-follow-up .contract-status-icon {
+  min-width: 40px;
+  min-height: 40px;
+  aspect-ratio: 1;
+}
+
+:is(.contract-follow-up, .contract-follow-up-dialog, .contract-follow-up-popover) svg.lucide {
+  flex-shrink: 0;
+  min-width: 16px;
+  min-height: 16px;
+  stroke: currentColor;
+}
+
+.contract-follow-up button:not([role='combobox']) {
+  flex-shrink: 0;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.contract-follow-up button:not([role='combobox']) > svg.lucide {
+  width: 17px;
+  height: 17px;
+  margin-inline: 0;
+}
+
+.contract-follow-up button[role='combobox'] > svg.lucide {
+  inset-inline-start: auto;
+  inset-inline-end: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+}

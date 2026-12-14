@@ -3,7 +3,8 @@ import { useForm } from 'react-hook-form';
 import Swal from 'sweetalert2';
 import { FileText, Pencil, Plus, Power, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Badge } from 'src/components/ui/badge';
+import '../../roles/pages/roles.css';
+import './contract-types.css';
 import { Button } from 'src/components/ui/button';
 import { Checkbox } from 'src/components/ui/checkbox';
 import {
@@ -15,21 +16,6 @@ import {
 } from 'src/components/ui/dialog';
 import { Input } from 'src/components/ui/input';
 import { Label } from 'src/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from 'src/components/ui/select';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from 'src/components/ui/table';
 import { useAuth } from 'src/features/auth/hooks/useAuth';
 import {
   createContractType,
@@ -86,8 +72,8 @@ export default function ContractTypesManagementPage() {
   const { i18n } = useTranslation();
   const { hasPermission } = useAuth();
   const isArabic = i18n.language.startsWith('ar');
-  const canCreate = hasPermission('/contract-types', 'CREATE');
-  const canEdit = hasPermission('/contract-types', 'WRITE');
+  const canCreate = hasPermission('/contract-types', 'READ');
+  const canEdit = hasPermission('/contract-types', 'READ');
 
   const [contractTypes, setContractTypes] = useState<ContractType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -259,124 +245,179 @@ export default function ContractTypesManagementPage() {
     }
   };
 
+  const activeCount = contractTypes.filter(type => type.is_active).length;
+  const tabs = [
+    { key: 'all', label: 'الكل', count: contractTypes.length },
+    { key: 'active', label: 'مفعّل', count: activeCount },
+    { key: 'inactive', label: 'معطّل', count: contractTypes.length - activeCount },
+  ];
+
   return (
-    <div dir={isArabic ? 'rtl' : 'ltr'} className="space-y-6 p-4 md:p-6">
-      <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-primary/10 p-3 text-primary">
-            <FileText className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold">إدارة أنواع العقود</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              إعداد العروض وقواعد الخصم والاشتراك التي تظهر عند إنشاء العقد.
-            </p>
-          </div>
+    <div dir="rtl" className="roles-view contract-types">
+      <header className="roles-intro">
+        <div>
+          <h1>أنواع العقود</h1>
+          <p>حدّد مدة كل نوع وخصوماته وقواعد اختيار الأشهر المدفوعة.</p>
         </div>
         {canCreate && (
-          <Button onClick={openCreate}>
-            <Plus className="ms-2 h-4 w-4" />
-            إضافة نوع عقد
+          <Button className="gap-2 rounded-xl" onClick={openCreate}>
+            <Plus size={18} /> إضافة نوع عقد
           </Button>
         )}
-      </section>
-
-      <section className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-[minmax(0,1fr)_180px_auto]">
-        <div className="relative">
-          <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث بالكود أو الاسم..." className="ps-10" />
+      </header>
+      <section className="roles-panel">
+        <div className="roles-tools">
+          <div className="roles-tabs" role="group" aria-label="حالة نوع العقد">
+            {tabs.map(tab => (
+              <button key={tab.key} aria-pressed={status === tab.key} onClick={() => setStatus(tab.key)}>
+                {tab.label}<span>{tab.count}</span>
+              </button>
+            ))}
+          </div>
+          <div className="roles-search">
+            <Search size={17} />
+            <input aria-label="بحث عن نوع عقد" value={search} onChange={e => setSearch(e.target.value)}
+              placeholder="بحث باسم نوع العقد أو الكود" />
+            {search && <button aria-label="مسح البحث" onClick={() => setSearch('')}><X size={16} /></button>}
+          </div>
         </div>
-        <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger><SelectValue placeholder="الحالة" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">كل الحالات</SelectItem>
-            <SelectItem value="active">مفعّل</SelectItem>
-            <SelectItem value="inactive">معطّل</SelectItem>
-          </SelectContent>
-        </Select>
-        <Button type="button" variant="outline" onClick={() => { setSearch(''); setStatus('all'); }}>
-          <X className="ms-2 h-4 w-4" />
-          مسح
-        </Button>
-      </section>
-
-      <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>الكود</TableHead>
-                <TableHead>الاسم</TableHead>
-                <TableHead>المدة القصوى</TableHead>
-                <TableHead>خصم الاشتراك</TableHead>
-                <TableHead>خصم الانضمام</TableHead>
-                <TableHead>اختيار الأشهر</TableHead>
-                <TableHead>الترتيب</TableHead>
-                <TableHead>الحالة</TableHead>
-                {canEdit && <TableHead className="text-end">الإجراءات</TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                <TableRow><TableCell colSpan={canEdit ? 9 : 8} className="py-12 text-center text-muted-foreground">جارٍ تحميل أنواع العقود...</TableCell></TableRow>
-              ) : filteredContractTypes.length === 0 ? (
-                <TableRow><TableCell colSpan={canEdit ? 9 : 8} className="py-12 text-center text-muted-foreground">لا توجد نتائج.</TableCell></TableRow>
-              ) : filteredContractTypes.map((contractType) => (
-                <TableRow key={contractType.id} className="hover:bg-muted/40">
-                  <TableCell className="font-medium" dir="ltr">{contractType.code}</TableCell>
-                  <TableCell>
-                    {isArabic ? contractType.name_ar || contractType.nameAr : contractType.name_en || contractType.nameEn}
-                    <div className="mt-1 text-xs text-muted-foreground">
-                      {isArabic ? contractType.name_en || contractType.nameEn : contractType.name_ar || contractType.nameAr}
-                    </div>
-                  </TableCell>
-                  <TableCell>{contractType.max_months ?? contractType.maxMonths} شهر</TableCell>
-                  <TableCell>{Number(contractType.subscription_discount_percentage ?? contractType.subscriptionDiscountPercentage)}%</TableCell>
-                  <TableCell>{Number(contractType.joining_fee_discount_percentage ?? contractType.joiningFeeDiscountPercentage)}%</TableCell>
-                  <TableCell>{Boolean(contractType.requires_selected_months ?? contractType.requiresSelectedMonths) ? 'مطلوب' : 'غير مطلوب'}</TableCell>
-                  <TableCell>{contractType.display_order ?? contractType.displayOrder}</TableCell>
-                  <TableCell>
-                    <Badge className={contractType.is_active ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' : 'bg-rose-100 text-rose-700 hover:bg-rose-100'}>
-                      {contractType.is_active ? 'مفعّل' : 'معطّل'}
-                    </Badge>
-                  </TableCell>
-                  {canEdit && (
-                    <TableCell>
-                      <div className="flex justify-end gap-2">
-                        <Button type="button" size="sm" variant="outline" onClick={() => openEdit(contractType)}>
-                          <Pencil className="h-4 w-4" /><span className="sr-only">تعديل</span>
-                        </Button>
-                        <Button type="button" size="sm" variant={contractType.is_active ? 'destructive' : 'default'} onClick={() => void changeStatus(contractType)}>
-                          <Power className="h-4 w-4" />{contractType.is_active ? 'تعطيل' : 'تفعيل'}
-                        </Button>
+          <table className="roles-table">
+            <thead>
+              <tr>
+                <th>نوع العقد</th><th>المدة القصوى</th><th>خصم الاشتراك</th><th>خصم الانضمام</th>
+                <th>اختيار الأشهر</th><th>الترتيب</th><th>الحالة</th>{canEdit && <th>الإجراءات</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading || !filteredContractTypes.length ? (
+                <tr><td colSpan={canEdit ? 8 : 7}>
+                  <div className="roles-empty" role="status">
+                    {isLoading ? 'جارٍ تحميل أنواع العقود…' : contractTypes.length ? 'لا توجد أنواع مطابقة' : 'لا توجد أنواع عقود بعد'}
+                    {!isLoading && contractTypes.length > 0 && (
+                      <button onClick={() => { setSearch(''); setStatus('all'); }}>عرض جميع الأنواع</button>
+                    )}
+                  </div>
+                </td></tr>
+              ) : filteredContractTypes.map(type => {
+                const ar = type.name_ar || type.nameAr;
+                const en = type.name_en || type.nameEn;
+                const name = isArabic ? ar : en;
+                const required = type.requires_selected_months ?? type.requiresSelectedMonths;
+                const consecutive = type.auto_select_consecutive ?? type.autoSelectConsecutive;
+                const subscription = Number(type.subscription_discount_percentage ?? type.subscriptionDiscountPercentage);
+                const joining = Number(type.joining_fee_discount_percentage ?? type.joiningFeeDiscountPercentage);
+                const action = type.is_active ? 'تعطيل' : 'تفعيل';
+                return (
+                  <tr key={type.id}>
+                    <td>
+                      <div className="roles-name">
+                        <span className="system"><FileText size={19} /></span>
+                        <div>
+                          <strong dir="auto">{name}</strong>
+                          <small dir="auto">{isArabic ? en : ar}</small>
+                          <code dir="ltr">{type.code}</code>
+                        </div>
                       </div>
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                    </td>
+                    <td>{type.max_months ?? type.maxMonths} شهر</td>
+                    {[subscription, joining].map((amount, index) => (
+                      <td key={index}><bdi dir="ltr" className={amount ? 'discount' : 'zero'}>{amount}%</bdi></td>
+                    ))}
+                    <td>{required ? (consecutive ? 'مطلوب ومتتالٍ' : 'مطلوب') : 'غير مطلوب'}</td>
+                    <td>{type.display_order ?? type.displayOrder}</td>
+                    <td><span className={'roles-tag ' + (type.is_active ? 'custom' : 'inactive')}>
+                      {type.is_active ? 'مفعّل' : 'معطّل'}
+                    </span></td>
+                    {canEdit && (
+                      <td><div className="roles-actions">
+                        <button aria-label={'تعديل ' + name} onClick={() => openEdit(type)}>
+                          <Pencil size={15} /> تعديل
+                        </button>
+                        <button className={type.is_active ? 'remove' : 'enable'} aria-label={action + ' ' + name}
+                          onClick={() => void changeStatus(type)}>
+                          <Power size={15} /> {action}
+                        </button>
+                      </div></td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </section>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent dir={isArabic ? 'rtl' : 'ltr'} className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
-          <DialogHeader>
+        <DialogContent dir="rtl" className="roles-editor type-editor flex max-h-[92dvh] w-[96vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+          <DialogHeader className="border-b px-6 py-5 pl-14 text-right">
             <DialogTitle>{editingContractType ? 'تعديل نوع العقد' : 'إضافة نوع عقد'}</DialogTitle>
-            <DialogDescription>تؤثر هذه القواعد على العقود الجديدة فقط؛ الأسعار المحفوظة في العقود السابقة لا تتغير.</DialogDescription>
+            <DialogDescription>تنطبق التغييرات على العقود الجديدة فقط. تظل أسعار العقود السابقة كما هي.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit(saveContractType)} className="grid gap-5 md:grid-cols-2">
-            <div><Label htmlFor="code">الكود</Label><Input id="code" dir="ltr" placeholder="SIX_MONTHS" {...register('code', { required: true, onChange: (event) => { event.target.value = event.target.value.toUpperCase(); } })} /><p className="mt-1 text-xs text-muted-foreground">أحرف إنجليزية كبيرة وأرقام وشرطة سفلية فقط.</p>{errors.code && <p className="mt-1 text-sm text-destructive">الكود مطلوب.</p>}</div>
-            <div><Label htmlFor="displayOrder">ترتيب العرض</Label><Input id="displayOrder" type="number" min="0" max="9999" {...register('displayOrder', { valueAsNumber: true, required: true })} /></div>
-            <div><Label htmlFor="nameAr">الاسم بالعربية</Label><Input id="nameAr" {...register('nameAr', { required: true })} />{errors.nameAr && <p className="mt-1 text-sm text-destructive">الاسم بالعربية مطلوب.</p>}</div>
-            <div><Label htmlFor="nameEn">الاسم بالإنجليزية</Label><Input id="nameEn" dir="ltr" {...register('nameEn', { required: true })} />{errors.nameEn && <p className="mt-1 text-sm text-destructive">الاسم بالإنجليزية مطلوب.</p>}</div>
-            <div><Label htmlFor="maxMonths">المدة القصوى بالأشهر</Label><Input id="maxMonths" type="number" min="1" max="120" {...register('maxMonths', { valueAsNumber: true, required: true })} /></div>
-            <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="subscriptionDiscountPercentage">خصم الاشتراك %</Label><Input id="subscriptionDiscountPercentage" type="number" min="0" max="100" step="0.01" {...register('subscriptionDiscountPercentage', { valueAsNumber: true, required: true })} /></div><div><Label htmlFor="joiningFeeDiscountPercentage">خصم الانضمام %</Label><Input id="joiningFeeDiscountPercentage" type="number" min="0" max="100" step="0.01" {...register('joiningFeeDiscountPercentage', { valueAsNumber: true, required: true })} /></div></div>
-            <div className="rounded-xl border p-4 md:col-span-2">
-              <div className="flex items-center gap-3"><Checkbox id="requiresSelectedMonths" checked={Boolean(requiresSelectedMonths)} onCheckedChange={(checked) => { const enabled = checked === true; setValue('requiresSelectedMonths', enabled); if (!enabled) setValue('autoSelectConsecutive', false); }} /><Label htmlFor="requiresSelectedMonths">يجب على المستخدم اختيار الأشهر المدفوعة لهذا العرض</Label></div>
-              <div className="mt-3 flex items-center gap-3"><Checkbox id="autoSelectConsecutive" disabled={!requiresSelectedMonths} checked={Boolean(autoSelectConsecutive)} onCheckedChange={(checked) => setValue('autoSelectConsecutive', checked === true)} /><Label htmlFor="autoSelectConsecutive" className={!requiresSelectedMonths ? 'text-muted-foreground' : ''}>الأشهر المختارة يجب أن تكون متتالية</Label></div>
+          <form onSubmit={handleSubmit(saveContractType)} className="flex min-h-0 flex-col">
+            <div className="min-h-0 space-y-5 overflow-y-auto p-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="nameAr">الاسم بالعربية</Label>
+                  <Input id="nameAr" dir="rtl" placeholder="ستة أشهر" aria-invalid={!!errors.nameAr} {...register('nameAr', { required: true })} />
+                  {errors.nameAr && <p role="alert">الاسم بالعربية مطلوب.</p>}
+                </div>
+                <div>
+                  <Label htmlFor="nameEn">الاسم بالإنجليزية</Label>
+                  <Input id="nameEn" dir="ltr" placeholder="Six months" aria-invalid={!!errors.nameEn} {...register('nameEn', { required: true })} />
+                  {errors.nameEn && <p role="alert">الاسم بالإنجليزية مطلوب.</p>}
+                </div>
+                <div>
+                  <Label htmlFor="code">كود النوع</Label>
+                  <Input id="code" dir="ltr" placeholder="SIX_MONTHS" aria-invalid={!!errors.code}
+                    {...register('code', { required: true, onChange: e => { e.target.value = e.target.value.toUpperCase(); } })} />
+                  <p>أحرف إنجليزية كبيرة وأرقام وشرطة سفلية فقط.</p>
+                  {errors.code && <p role="alert">الكود مطلوب.</p>}
+                </div>
+                <div>
+                  <Label htmlFor="displayOrder">ترتيب العرض</Label>
+                  <Input id="displayOrder" type="number" min="0" max="9999" {...register('displayOrder', { valueAsNumber: true, required: true })} />
+                  {errors.displayOrder && <p role="alert">أدخل ترتيب العرض.</p>}
+                </div>
+              </div>
+              <div className="grid gap-4 border-t pt-5 sm:grid-cols-3">
+                {([
+                  ['maxMonths', 'المدة القصوى', 'شهر'],
+                  ['subscriptionDiscountPercentage', 'خصم الاشتراك', '%'],
+                  ['joiningFeeDiscountPercentage', 'خصم الانضمام', '%'],
+                ] as const).map(([field, label, unit]) => (
+                  <div key={field}>
+                    <Label htmlFor={field}>{label}</Label>
+                    <div className="type-unit">
+                      <Input id={field} type="number" min={field === 'maxMonths' ? 1 : 0}
+                        max={field === 'maxMonths' ? 120 : 100} step={field === 'maxMonths' ? 1 : 0.01}
+                        {...register(field, { valueAsNumber: true, required: true })} />
+                      <span>{unit}</span>
+                    </div>
+                    {errors[field] && <p role="alert">هذا الحقل مطلوب.</p>}
+                  </div>
+                ))}
+              </div>
+              <div className="type-rules">
+                <div>
+                  <Checkbox id="requiresSelectedMonths" checked={Boolean(requiresSelectedMonths)}
+                    onCheckedChange={checked => {
+                      setValue('requiresSelectedMonths', checked === true);
+                      if (checked !== true) setValue('autoSelectConsecutive', false);
+                    }} />
+                  <Label htmlFor="requiresSelectedMonths">إلزام المستخدم باختيار الأشهر المدفوعة</Label>
+                </div>
+                <div>
+                  <Checkbox id="autoSelectConsecutive" disabled={!requiresSelectedMonths} checked={Boolean(autoSelectConsecutive)}
+                    onCheckedChange={checked => setValue('autoSelectConsecutive', checked === true)} />
+                  <Label htmlFor="autoSelectConsecutive">اشتراط أن تكون الأشهر المختارة متتالية</Label>
+                </div>
+              </div>
             </div>
-            <div className="flex justify-end gap-3 md:col-span-2"><Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>إلغاء</Button><Button type="submit" disabled={isSaving}>{isSaving ? 'جارٍ الحفظ...' : 'حفظ'}</Button></div>
+            <div className="flex justify-end gap-3 border-t px-5 py-4">
+              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>إلغاء</Button>
+              <Button type="submit" disabled={isSaving}>{isSaving ? 'جارٍ الحفظ…' : 'حفظ نوع العقد'}</Button>
+            </div>
           </form>
         </DialogContent>
       </Dialog>

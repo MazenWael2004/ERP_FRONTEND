@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import Swal from 'sweetalert2';
 import toast from 'react-hot-toast';
-import { Check, ChevronsUpDown, Eye, EyeOff, Pencil, Plus, Power, Search, UserRound, X } from 'lucide-react';
+import { Check, ChevronsUpDown, Eye, EyeOff, Pencil, Plus, Power, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Badge } from 'src/components/ui/badge';
+import '../../roles/pages/roles.css';
+import './users.css';
 import { Button } from 'src/components/ui/button';
 import { Checkbox } from 'src/components/ui/checkbox';
 import {
@@ -32,14 +33,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from 'src/components/ui/select';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from 'src/components/ui/table';
 import { useAuth } from 'src/features/auth/hooks/useAuth';
 import { fetchRolesWithoutAuth } from 'src/features/roles/api/roleService';
 import { createUser, fetchUserList, fetchUsers, setUserStatus, updateUser } from '../api/userService';
@@ -86,8 +79,8 @@ export default function UserManagementPage() {
   const { i18n } = useTranslation();
   const { user: currentUser, hasPermission } = useAuth();
   const isArabic = i18n.language.startsWith('ar');
-  const canCreate = hasPermission('/users', 'CREATE');
-  const canEdit = hasPermission('/users', 'WRITE');
+  const canCreate = hasPermission('/users', 'READ');
+  const canEdit = hasPermission('/users', 'READ');
 
   const [users, setUsers] = useState<User[]>([]);
   const [managerUsers, setManagerUsers] = useState<User[]>([]);
@@ -95,6 +88,7 @@ export default function UserManagementPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [search, setSearch] = useState('');
+  const [roleSearch, setRoleSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [roleId, setRoleId] = useState('all');
   const [page, setPage] = useState(1);
@@ -118,30 +112,35 @@ export default function UserManagementPage() {
   const selectedRoleIds = watch('roles') || [];
   const selectedManagerUserId = watch('managerUserId') || '';
 
+  const requestId = useRef(0);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const loadUsers = async () => {
+    const id = ++requestId.current;
     try {
       setIsLoading(true);
       const response = await fetchUsers({
-        search: search.trim() || undefined,
+        search: debouncedSearch.trim() || undefined,
         status: status === 'all' ? undefined : status,
         roleId: roleId === 'all' ? undefined : Number(roleId),
       });
+      if (id !== requestId.current) return;
       setUsers(response.data || []);
       setPage(1);
     } catch (error) {
+      if (id !== requestId.current) return;
       console.error(error);
       toast.error('تعذر تحميل المستخدمين. تحقق من الاتصال ثم أعد المحاولة.');
     } finally {
-      setIsLoading(false);
+      if (id === requestId.current) setIsLoading(false);
     }
   };
 
   useEffect(() => {
     void loadUsers();
-  }, [status, roleId]);
+  }, [status, roleId, debouncedSearch]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => void loadUsers(), 300);
+    const timer = window.setTimeout(() => setDebouncedSearch(search), 300);
     return () => window.clearTimeout(timer);
   }, [search]);
 
@@ -178,6 +177,7 @@ export default function UserManagementPage() {
     setChangePassword(true);
     setShowPasswords(false);
     reset(emptyValues);
+    setRoleSearch('');
     setDialogOpen(true);
   };
 
@@ -194,6 +194,7 @@ export default function UserManagementPage() {
       password: '',
       confirmPassword: '',
     });
+    setRoleSearch('');
     setDialogOpen(true);
   };
 
@@ -312,185 +313,136 @@ export default function UserManagementPage() {
   const firstVisibleUser = users.length ? (currentPage - 1) * pageSize + 1 : 0;
   const lastVisibleUser = Math.min(currentPage * pageSize, users.length);
 
+  const resetFilters = () => {
+    setSearch('');
+    setDebouncedSearch('');
+    setRoleId('all');
+    setStatus('all');
+  };
+  const filteredRoles = roleOptions.filter(role =>
+    [role.name_ar, role.name_en, role.code].some(text => text?.toLowerCase().includes(roleSearch.trim().toLowerCase())),
+  );
+
   return (
-    <div dir={isArabic ? 'rtl' : 'ltr'} className="space-y-6 p-4 md:p-6">
-      <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-primary/10 p-3 text-primary">
-            <UserRound className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold">إدارة المستخدمين</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              إضافة الحسابات، تعديلها، تعيين الأدوار، وتعطيل أو تفعيل الوصول.
-            </p>
-          </div>
+    <div dir="rtl" className="roles-view users-view">
+      <header className="roles-intro">
+        <div>
+          <h1>إدارة المستخدمين</h1>
+          <p>إدارة حسابات المستخدمين وتعيين الأدوار والمدير المباشر.</p>
         </div>
         {canCreate && (
-          <Button onClick={openCreate}>
-            <Plus className="ms-2 h-4 w-4" />
-            إضافة مستخدم
+          <Button className="gap-2 rounded-xl" onClick={openCreate}>
+            <Plus size={18} /> إضافة مستخدم
           </Button>
         )}
-      </section>
-
-      <section className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-[minmax(0,1fr)_180px_220px_auto]">
-        <div className="relative">
-          <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="ابحث باسم المستخدم أو الاسم..."
-            className="ps-10"
-          />
-        </div>
-        <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger>
-            <SelectValue placeholder="الحالة" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">كل الحالات</SelectItem>
-            <SelectItem value="enabled">مفعّل</SelectItem>
-            <SelectItem value="disabled">معطّل</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={roleId} onValueChange={setRoleId}>
-          <SelectTrigger>
-            <SelectValue placeholder="كل الأدوار" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">كل الأدوار</SelectItem>
-            {roleOptions.map((role) => (
-              <SelectItem key={role.id} value={String(role.id)}>
-                {role.label}
-              </SelectItem>
+      </header>
+      <section className="roles-panel">
+        <div className="roles-tools">
+          <div className="roles-tabs" role="group" aria-label="حالة الحساب">
+            {[['all', 'الكل'], ['enabled', 'مفعّل'], ['disabled', 'معطّل']].map(([key, label]) => (
+              <button key={key} aria-pressed={status === key} onClick={() => setStatus(key)}>
+                {label}
+              </button>
             ))}
-          </SelectContent>
-        </Select>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            setSearch('');
-            setStatus('all');
-            setRoleId('all');
-          }}
-        >
-          <X className="ms-2 h-4 w-4" />
-          مسح
-        </Button>
-      </section>
-
-      <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+          </div>
+          <div className="users-filters">
+            <Select dir="rtl" value={roleId} onValueChange={setRoleId}>
+              <SelectTrigger className="h-10 w-48 rounded-xl" aria-label="تصفية حسب الدور">
+                <SelectValue placeholder="كل الأدوار" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">كل الأدوار</SelectItem>
+                {roleOptions.map(role => (
+                  <SelectItem key={role.id} value={String(role.id)}>{role.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <div className="roles-search">
+              <Search size={17} />
+              <input value={search} aria-label="بحث عن مستخدم" placeholder="بحث بالاسم أو اسم المستخدم"
+                onChange={event => setSearch(event.target.value)} />
+              {search && <button aria-label="مسح البحث" onClick={() => setSearch('')}><X size={16} /></button>}
+            </div>
+            {(roleId !== 'all' || status !== 'all' || search) && (
+              <button className="users-reset" onClick={resetFilters}>مسح الفلاتر</button>
+            )}
+          </div>
+        </div>
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>اسم المستخدم</TableHead>
-                <TableHead>الاسم</TableHead>
-                <TableHead>المدير المباشر</TableHead>
-                <TableHead>الأدوار</TableHead>
-
-                <TableHead>الحالة</TableHead>
-                {canEdit && <TableHead className="text-end">الإجراءات</TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={canEdit ? 6 : 5}
-                    className="py-12 text-center text-muted-foreground"
-                  >
-                    جارٍ تحميل المستخدمين...
-                  </TableCell>
-                </TableRow>
-              ) : users.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={canEdit ? 6 : 5}
-                    className="py-12 text-center text-muted-foreground"
-                  >
-                    لا توجد نتائج.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                paginatedUsers.map((account) => (
-                  <TableRow key={account.id} className="hover:bg-muted/40">
-                    <TableCell className="font-medium" dir="ltr">
-                      {account.username}
-                    </TableCell>
-                    <TableCell>
-                      {isArabic ? account.name_ar : account.name_en}
-                      <div className="mt-1 text-xs text-muted-foreground">
-                        {isArabic ? account.name_en : account.name_ar}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {account.manager_user_id ? (
-                        <>
-                          <span>{isArabic ? account.manager_name_ar : account.manager_name_en}</span>
-                          <div className="mt-1 text-xs text-muted-foreground" dir="ltr">
-                            #{account.manager_user_id} · {account.manager_username}
-                          </div>
-                        </>
-                      ) : '—'}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {(account.roles || []).map((role) => (
-                          <Badge key={role.id} variant="secondary">
-                            {isArabic ? role.name_ar : role.name_en}
-                          </Badge>
-                        ))}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        className={
-                          account.is_enabled
-                            ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100'
-                            : 'bg-rose-100 text-rose-700 hover:bg-rose-100'
-                        }
-                      >
-                        {account.is_enabled ? 'مفعّل' : 'معطّل'}
-                      </Badge>
-                    </TableCell>
-                    {canEdit && (
-                      <TableCell>
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => openEdit(account)}
-                          >
-                            <Pencil className="h-4 w-4" />
-                            <span className="sr-only">تعديل</span>
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={account.is_enabled ? 'destructive' : 'default'}
-                            disabled={Number(account.id) === Number(currentUser?.id)}
-                            title={
-                              Number(account.id) === Number(currentUser?.id)
-                                ? 'لا يمكنك تعطيل حسابك'
-                                : undefined
-                            }
-                            onClick={() => void changeStatus(account)}
-                          >
-                            <Power className="h-4 w-4" />
-                            {account.is_enabled ? 'تعطيل' : 'تفعيل'}
-                          </Button>
-                        </div>
-                      </TableCell>
+          <table className="roles-table">
+            <thead>
+              <tr>
+                <th>الاسم</th><th>اسم المستخدم</th><th>المدير المباشر</th>
+                <th>الأدوار</th><th>الحالة</th>{canEdit && <th>الإجراءات</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading || !users.length ? (
+                <tr><td colSpan={canEdit ? 6 : 5}>
+                  <div className="roles-empty" role="status">
+                    {isLoading ? 'جارٍ تحميل المستخدمين…' : 'لا يوجد مستخدمون مطابقون'}
+                    {!isLoading && (search || status !== 'all' || roleId !== 'all') && (
+                      <button onClick={resetFilters}>عرض كل المستخدمين</button>
                     )}
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                  </div>
+                </td></tr>
+              ) : paginatedUsers.map(account => {
+                const name = (isArabic ? account.name_ar : account.name_en) || account.username;
+                const isSelf = Number(account.id) === Number(currentUser?.id);
+                const action = account.is_enabled ? 'تعطيل' : 'تفعيل';
+                return (
+                  <tr key={account.id}>
+                    <td>
+                      <div className="roles-name">
+                        <span className="system" aria-hidden="true">{name.trim().slice(0, 1).toUpperCase()}</span>
+                        <div>
+                          <strong dir="auto">{name}</strong>
+                          <small dir="auto">{isArabic ? account.name_en : account.name_ar}</small>
+                        </div>
+                      </div>
+                    </td>
+                    <td><code dir="ltr">{account.username}</code></td>
+                    <td>
+                      {account.manager_user_id ? (
+                        <div className="users-manager">
+                          {isArabic ? account.manager_name_ar : account.manager_name_en}
+                          <small dir="ltr">#{account.manager_user_id} · {account.manager_username}</small>
+                        </div>
+                      ) : '—'}
+                    </td>
+                    <td>
+                      <div className="users-badges">
+                        {account.roles?.length ? account.roles.map(role => (
+                          <span className="roles-tag system" key={role.id}>
+                            {isArabic ? role.name_ar : role.name_en}
+                          </span>
+                        )) : '—'}
+                      </div>
+                    </td>
+                    <td>
+                      <span className={'roles-tag users-status ' + (account.is_enabled ? 'custom' : 'off')}>
+                        {account.is_enabled ? 'مفعّل' : 'معطّل'}
+                      </span>
+                    </td>
+                    {canEdit && (
+                      <td>
+                        <div className="roles-actions">
+                          <button aria-label={'تعديل ' + name} onClick={() => openEdit(account)}>
+                            <Pencil size={15} /> تعديل
+                          </button>
+                          <button className={account.is_enabled ? 'remove' : 'enable'} disabled={isSelf}
+                            title={isSelf ? 'لا يمكنك تعطيل حسابك' : action}
+                            aria-label={action + ' ' + name} onClick={() => void changeStatus(account)}>
+                            <Power size={15} /> {action}
+                          </button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
         {!isLoading && users.length > 0 && (
           <div className="flex flex-col gap-3 border-t bg-muted/20 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
@@ -542,22 +494,37 @@ export default function UserManagementPage() {
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent
-          dir={isArabic ? 'rtl' : 'ltr'}
-          className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+          dir="rtl"
+          className="roles-editor users-editor flex max-h-[92dvh] w-[96vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
         >
-          <DialogHeader>
+          <DialogHeader className="border-b px-6 py-5 pl-14 text-right">
             <DialogTitle>{dialogTitle}</DialogTitle>
             <DialogDescription>
               {editingUser
-                ? 'حدّث بيانات الحساب والأدوار. اترك كلمة المرور فارغة للإبقاء عليها.'
+                ? 'عدّل بيانات الحساب والأدوار أو عيّن كلمة مرور جديدة.'
                 : 'أنشئ حسابًا مستقلاً ثم عيّن الأدوار التي تحدد وصوله.'}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit(saveUser)} className="grid gap-5 md:grid-cols-2">
+          <form onSubmit={handleSubmit(saveUser)} className="flex min-h-0 flex-col">
+            <div className="users-fields grid min-h-0 gap-5 overflow-y-auto p-5 md:grid-cols-2">
+            <div>
+              <Label htmlFor="nameAr">الاسم بالعربية</Label>
+              <Input id="nameAr" dir="rtl" placeholder="أحمد محمد" aria-invalid={!!errors.nameAr} className="mt-2" {...register('nameAr', { required: true })} />
+              {errors.nameAr && (
+                <p className="mt-1 text-xs text-destructive">الاسم بالعربية مطلوب.</p>
+              )}
+            </div>
+            <div>
+              <Label htmlFor="nameEn">الاسم بالإنجليزية</Label>
+              <Input id="nameEn" dir="ltr" placeholder="Ahmed Mohamed" aria-invalid={!!errors.nameEn} className="mt-2" {...register('nameEn', { required: true })} />
+              {errors.nameEn && (
+                <p className="mt-1 text-xs text-destructive">الاسم بالإنجليزية مطلوب.</p>
+              )}
+            </div>
             <div>
               <Label htmlFor="userName">اسم المستخدم</Label>
               <Input
-                id="userName"
+                id="userName" placeholder="ahmed.mohamed" aria-invalid={!!errors.userName}
                 dir="ltr"
                 className="mt-2"
                 {...register('userName', { required: true })}
@@ -567,27 +534,13 @@ export default function UserManagementPage() {
               )}
             </div>
             <div>
-              <Label htmlFor="nameEn">الاسم بالإنجليزية</Label>
-              <Input id="nameEn" className="mt-2" {...register('nameEn', { required: true })} />
-              {errors.nameEn && (
-                <p className="mt-1 text-xs text-destructive">الاسم بالإنجليزية مطلوب.</p>
-              )}
-            </div>
-            <div className="md:col-span-2">
-              <Label htmlFor="nameAr">الاسم بالعربية</Label>
-              <Input id="nameAr" className="mt-2" {...register('nameAr', { required: true })} />
-              {errors.nameAr && (
-                <p className="mt-1 text-xs text-destructive">الاسم بالعربية مطلوب.</p>
-              )}
-            </div>
-            <div className="md:col-span-2">
-              <Label>المدير المباشر (رقم المستخدم)</Label>
+              <Label htmlFor="managerUserId">المدير المباشر <span className="text-xs font-normal text-muted-foreground">(اختياري)</span></Label>
               <Popover open={managerPickerOpen} onOpenChange={setManagerPickerOpen}>
                 <PopoverTrigger asChild>
                   <Button
                     type="button"
                     variant="outline"
-                    role="combobox"
+                    id="managerUserId" role="combobox"
                     aria-expanded={managerPickerOpen}
                     className="mt-2 w-full justify-between font-normal"
                   >
@@ -599,7 +552,7 @@ export default function UserManagementPage() {
                     <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                <PopoverContent dir="rtl" className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
                   <Command>
                     <CommandInput placeholder="ابحث بالرقم أو الاسم أو اسم المستخدم..." />
                     <CommandList>
@@ -635,7 +588,6 @@ export default function UserManagementPage() {
                   </Command>
                 </PopoverContent>
               </Popover>
-              <p className="mt-1 text-xs text-muted-foreground">اختياري. يحدد خط التقارير للمستخدم.</p>
             </div>
             {editingUser && (
               <div className="md:col-span-2 flex items-center gap-2 rounded-xl border bg-muted/30 p-3">
@@ -655,7 +607,7 @@ export default function UserManagementPage() {
                   <Label htmlFor="password">كلمة المرور</Label>
                   <div className="relative mt-2">
                     <Input
-                      id="password"
+                      id="password" autoComplete="new-password" placeholder="••••••••"
                       type={showPasswords ? 'text' : 'password'}
                       dir="ltr"
                       className="pr-10"
@@ -677,37 +629,47 @@ export default function UserManagementPage() {
                 <div>
                   <Label htmlFor="confirmPassword">تأكيد كلمة المرور</Label>
                   <Input
-                    id="confirmPassword"
+                    id="confirmPassword" autoComplete="new-password" placeholder="••••••••"
                     type={showPasswords ? 'text' : 'password'}
                     dir="ltr"
                     className="mt-2"
                     {...register('confirmPassword')}
                   />
                 </div>
+                <p className="-mt-3 text-xs text-muted-foreground md:col-span-2">استخدم ٨ أحرف على الأقل، تتضمن حرفًا إنجليزيًا ورقمًا.</p>
               </>
             )}
             <div className="md:col-span-2">
-              <Label>الأدوار</Label>
-              <div className="mt-2 grid max-h-52 gap-2 overflow-y-auto rounded-xl border p-3 sm:grid-cols-2">
-                {roleOptions.map((role) => {
+              <div className="users-role-heading">
+                <h3 className="text-sm font-semibold">الأدوار المختارة ({selectedRoleIds.length})</h3>
+                <div className="roles-search">
+                  <Search size={16} />
+                  <input type="search" aria-label="بحث في الأدوار" placeholder="بحث عن دور"
+                    value={roleSearch} onChange={e => setRoleSearch(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }} />
+                </div>
+              </div>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {!filteredRoles.length && <p className="text-sm text-muted-foreground">لا توجد أدوار مطابقة</p>}
+                {filteredRoles.map((role) => {
                   const checked = selectedRoleIds.map(Number).includes(role.id);
                   return (
                     <label
                       key={role.id}
-                      className="flex cursor-pointer items-center gap-2 rounded-lg p-2 hover:bg-muted"
+                      className={checked ? 'user-option selected' : 'user-option'}
                     >
                       <Checkbox
                         checked={checked}
                         onCheckedChange={(value) => toggleRole(role.id, Boolean(value))}
                       />
                       <span>{role.label}</span>
-                      {checked && <Check className="ms-auto h-4 w-4 text-emerald-600" />}
                     </label>
                   );
                 })}
               </div>
             </div>
-            <div className="flex justify-end gap-2 md:col-span-2">
+            </div>
+            <div className="flex justify-end gap-2 border-t px-5 py-4">
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
                 إلغاء
               </Button>

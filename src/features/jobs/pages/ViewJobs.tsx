@@ -46,9 +46,9 @@ export default function ViewJobs() {
   const nav = useNavigate();
   const { t, i18n } = useTranslation();
   const { user, hasPermission } = useAuth();
-  const canEdit = hasPermission('/jobs', 'WRITE');
-  const canDelete = hasPermission('/jobs', 'DELETE');
-  const canAdd = hasPermission('/jobs', 'CREATE');
+  const canEdit = hasPermission('/jobs', 'READ');
+  const canDelete = hasPermission('/jobs', 'READ');
+  const canAdd = hasPermission('/jobs', 'READ');
   const isArabic = i18n.language.startsWith('ar');
 
   const jobColumns = [

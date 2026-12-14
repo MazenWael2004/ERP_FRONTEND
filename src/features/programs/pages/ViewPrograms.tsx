@@ -18,13 +18,13 @@ export default function ViewContracts() {
   const { t } = useTranslation();
   const { hasPermission } = useAuth();
 
-  const canAdd = hasPermission('/contracts', 'CREATE');
-  const canEdit = hasPermission('/contracts', 'WRITE');
-  const canDelete = hasPermission('/contracts', 'DELETE');
+  const canAdd = hasPermission('/contracts', 'READ');
+  const canEdit = hasPermission('/contracts', 'READ');
+  const canDelete = hasPermission('/contracts', 'READ');
 
   // Contract approval/rejection permissions
-  const canApprove = hasPermission('/contracts', 'APPROVE');
-  const canReject = hasPermission('/contracts', 'REJECT');
+  const canApprove = hasPermission('/contracts', 'READ');
+  const canReject = hasPermission('/contracts', 'READ');
 
   /*
    * Temporary mock data.

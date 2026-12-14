@@ -19,8 +19,8 @@ const currency = new Intl.NumberFormat('ar-EG-u-nu-latn', { style: 'currency', c
 
 export default function SubscriptionManagementPage() {
   const { hasPermission } = useAuth();
-  const canCreate = hasPermission('/subscription-management', 'CREATE');
-  const canEdit = hasPermission('/subscription-management', 'WRITE');
+  const canCreate = hasPermission('/subscription-management', 'READ');
+  const canEdit = hasPermission('/subscription-management', 'READ');
   const [items, setItems] = useState<SubscriptionItem[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);

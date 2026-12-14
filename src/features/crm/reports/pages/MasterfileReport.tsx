@@ -34,6 +34,7 @@ const workflowLabels: Record<string, string> = {
   UNDER_INSTALLATION: 'تحت التركيب',
   INSTALLED: 'تم التركيب - بانتظار التأكيد',
   ACTIVATED: 'مفعل',
+  DELIVERED: 'تم التسليم',
   REJECTED: 'مرفوض',
 };
 
@@ -120,6 +121,7 @@ const labels: any = {
   UNDER_INSTALLATION: 'تحت التركيب',
   INSTALLED: 'تم التركيب - بانتظار التأكيد',
   ACTIVATED: 'مفعل',
+  DELIVERED: 'تم التسليم',
   REJECTED_PENDING_REFUND: 'مرفوض - بانتظار رد المبالغ',
   REJECTED: 'مرفوض',
 };

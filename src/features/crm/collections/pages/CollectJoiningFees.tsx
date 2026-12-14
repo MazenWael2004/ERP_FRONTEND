@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   Check,
@@ -35,6 +35,7 @@ import {
 import { fetchBanks, fetchPaymentMethods } from 'src/features/crm/contracts/api/contractService';
 import { api } from 'src/shared/api/axios';
 import { cn } from 'src/lib/utils';
+import './joining-fees.css';
 
 type JoiningFeeContract = {
   contract_id: number;
@@ -109,7 +110,7 @@ function PaymentMethodPicker({
           <ChevronsUpDown className="h-4 w-4 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] p-0">
+      <PopoverContent dir="rtl" align="start" className="joining-fees-picker w-[var(--radix-popover-trigger-width)] p-0">
         <Command>
           <CommandInput placeholder="ابحث باسم أو كود الطريقة..." />
           <CommandList>
@@ -198,7 +199,7 @@ function PaymentDetails({
     );
   if (code === 'BANKTRANSFER')
     return (
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2">
         {receiptField}
         {bank}
         {field('رقم المرجع', 'referenceNumber')}
@@ -207,7 +208,7 @@ function PaymentDetails({
     );
   if (code === 'CHEQUE')
     return (
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2">
         {receiptField}
         {bank}
         {field('رقم الشيك', 'chequeNumber')}
@@ -264,7 +265,6 @@ export default function CollectJoiningFees() {
   };
   const outstanding = Number(selected?.outstanding_amount || 0);
   const paidTotal = payments.reduce((sum, payment) => sum + value(payment.amount), 0);
-  const remaining = outstanding - paidTotal;
   const fullyAllocated =
     selected !== null && Math.round(paidTotal * 100) === Math.round(outstanding * 100);
   const updatePayment = (key: number, change: Partial<Payment>) =>
@@ -351,7 +351,7 @@ export default function CollectJoiningFees() {
   };
 
   return (
-    <div dir="rtl" className="space-y-6 text-right">
+    <div dir="rtl" className="joining-fees-page space-y-6 text-right">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold">تحصيل الرصيد المتبقي للعقد</h1>
@@ -370,7 +370,7 @@ export default function CollectJoiningFees() {
           <CardDescription>
             تظهر العقود غير المرفوضة التي لها رصيد متبقٍ في فاتورة العقد.
           </CardDescription>
-          <div className="mt-3 flex max-w-xl gap-2">
+          <div className="joining-fees-search mt-3 max-w-xl">
             <Input
               dir="ltr"
               inputMode="numeric"
@@ -433,8 +433,8 @@ export default function CollectJoiningFees() {
         </CardContent>
       </Card>
       <Dialog open={!!selected} onOpenChange={(isOpen) => !isOpen && close()}>
-        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto" dir="rtl">
-          <DialogHeader>
+        <DialogContent className="joining-fees-dialog max-h-[90dvh] w-[96vw] overflow-y-auto sm:max-w-3xl" dir="rtl">
+          <DialogHeader className="pr-10">
             <DialogTitle>تحصيل الرصيد المتبقي للعقد</DialogTitle>
             <DialogDescription>
               {selected
@@ -444,27 +444,6 @@ export default function CollectJoiningFees() {
           </DialogHeader>
           {selected && (
             <div className="space-y-5">
-              <div className="grid gap-3 rounded-xl bg-muted/60 p-4 text-sm sm:grid-cols-3">
-                {/* <div>
-                  <p className="text-muted-foreground">المتبقي بالكامل</p>
-                  <p className="mt-1 font-bold">{money(outstanding)}</p>
-                </div> */}
-                {/* <div>
-                  <p className="text-muted-foreground">مجموع الدفعات</p>
-                  <p className="mt-1 font-bold">{money(paidTotal)}</p>
-                </div> */}
-                {/* <div>
-                  <p className="text-muted-foreground">المتبقي للتوزيع</p>
-                  <p
-                    className={cn(
-                      'mt-1 font-bold',
-                      Math.abs(remaining) < 0.005 ? 'text-emerald-600' : 'text-amber-700',
-                    )}
-                  >
-                    {money(remaining)}
-                  </p>
-                </div> */}
-              </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <Label>تاريخ التحصيل</Label>
@@ -486,7 +465,7 @@ export default function CollectJoiningFees() {
                 </div>
               </div>
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label className="text-base">الدفعات</Label>
                   <Button
                     type="button"
@@ -504,14 +483,14 @@ export default function CollectJoiningFees() {
                   );
                   return (
                     <div key={payment.key} className="space-y-3 rounded-xl border p-4">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-medium">دفعة {index + 1}</p>
                         {payments.length > 1 && (
                           <Button
                             type="button"
                             variant="ghost"
                             size="icon"
-                            className="text-destructive"
+                            aria-label={`حذف الدفعة ${index + 1}`} className="text-destructive"
                             onClick={() =>
                               setPayments((items) =>
                                 items.filter((item) => item.key !== payment.key),
@@ -566,7 +545,7 @@ export default function CollectJoiningFees() {
                   لن يتم التسجيل حتى يصبح المتبقي للتوزيع صفرًا.
                 </p>
               )}
-              <div className="flex justify-end gap-2">
+              <div className="joining-fees-footer flex flex-wrap justify-end gap-2">
                 <Button variant="outline" onClick={close} disabled={saving}>
                   <X className="ml-1 h-4 w-4" />
                   إلغاء

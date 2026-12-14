@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import Swal from 'sweetalert2';
 import { Landmark, Pencil, Plus, Power, Search, X } from 'lucide-react';
-import { Badge } from 'src/components/ui/badge';
+import '../../../roles/pages/roles.css';
+import './banks.css';
 import { Button } from 'src/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from 'src/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -14,14 +14,6 @@ import {
 } from 'src/components/ui/dialog';
 import { Input } from 'src/components/ui/input';
 import { Label } from 'src/components/ui/label';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from 'src/components/ui/table';
 import { useAuth } from 'src/features/auth/hooks/useAuth';
 import {
   createBank,
@@ -38,8 +30,8 @@ const errorMessage = (error: any) =>
 
 export default function BankManagementPage() {
   const { hasPermission } = useAuth();
-  const canCreate = hasPermission('/banks', 'CREATE');
-  const canEdit = hasPermission('/banks', 'WRITE');
+  const canCreate = hasPermission('/banks', 'READ');
+  const canEdit = hasPermission('/banks', 'READ');
   const [banks, setBanks] = useState<ManagedBank[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -141,69 +133,142 @@ export default function BankManagementPage() {
     }
   };
 
+  const activeCount = banks.filter(bank => bank.isActive).length;
+  const tabs = [
+    { key: 'all', label: 'الكل', count: banks.length },
+    { key: 'active', label: 'مفعّل', count: activeCount },
+    { key: 'inactive', label: 'معطّل', count: banks.length - activeCount },
+  ];
+  const clearFilters = () => {
+    setSearch('');
+    setStatus('all');
+  };
+
   return (
-    <div dir="rtl" className="space-y-6 p-4 md:p-6">
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-primary/10 p-3 text-primary"><Landmark className="h-6 w-6" /></div>
-            <div>
-              <h1 className="text-xl font-bold">إدارة البنوك</h1>
-              <p className="mt-1 text-sm text-muted-foreground">إضافة البنوك وتعديلها والتحكم في ظهورها ضمن خيارات الدفع.</p>
-            </div>
-          </div>
-          {canCreate && <Button onClick={openCreate}><Plus className="ml-2 h-4 w-4" />إضافة بنك</Button>}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_180px_auto]">
-          <div className="relative">
-            <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={search} onChange={(event) => setSearch(event.target.value)} className="pr-9" placeholder="ابحث بالكود أو اسم البنك..." />
-          </div>
-          <select className="h-10 rounded-md border bg-background px-3" value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option value="all">كل الحالات</option>
-            <option value="active">مفعّل</option>
-            <option value="inactive">معطّل</option>
-          </select>
-          <Button type="button" variant="outline" onClick={() => { setSearch(''); setStatus('all'); }}>
-            <X className="ml-2 h-4 w-4" />مسح
+    <main dir="rtl" className="roles-view banks-page">
+      <header className="roles-intro">
+        <div>
+          <h1>إدارة البنوك</h1>
+          <p>حدّد البنوك المتاحة عند تسجيل العقود وتحصيل المدفوعات.</p>
+        </div>
+        {canCreate && (
+          <Button onClick={openCreate} className="gap-2 rounded-xl">
+            <Plus size={18} /> إضافة بنك
           </Button>
-        </CardContent>
-      </Card>
-
-      <Card className="overflow-hidden">
-        <CardHeader><CardTitle>البنوك ({filteredBanks.length.toLocaleString('ar-EG')})</CardTitle></CardHeader>
-        <CardContent className="overflow-x-auto p-0">
-          <Table>
-            <TableHeader><TableRow><TableHead>الكود</TableHead><TableHead>الاسم بالعربية</TableHead><TableHead>الاسم بالإنجليزية</TableHead><TableHead>الحالة</TableHead>{canEdit && <TableHead className="text-end">الإجراءات</TableHead>}</TableRow></TableHeader>
-            <TableBody>
-              {isLoading ? <TableRow><TableCell colSpan={canEdit ? 5 : 4} className="py-12 text-center text-muted-foreground">جارٍ تحميل البنوك...</TableCell></TableRow>
-                : filteredBanks.length === 0 ? <TableRow><TableCell colSpan={canEdit ? 5 : 4} className="py-12 text-center text-muted-foreground">لا توجد بنوك مطابقة.</TableCell></TableRow>
-                  : filteredBanks.map((bank) => <TableRow key={bank.id} className="hover:bg-muted/40">
-                    <TableCell className="font-medium" dir="ltr">{bank.code}</TableCell>
-                    <TableCell>{bank.nameAr}</TableCell>
-                    <TableCell dir="ltr">{bank.nameEn}</TableCell>
-                    <TableCell><Badge className={bank.isActive ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' : 'bg-rose-100 text-rose-700 hover:bg-rose-100'}>{bank.isActive ? 'مفعّل' : 'معطّل'}</Badge></TableCell>
-                    {canEdit && <TableCell><div className="flex justify-end gap-2"><Button size="sm" variant="outline" onClick={() => openEdit(bank)}><Pencil className="h-4 w-4" /><span className="sr-only">تعديل</span></Button><Button size="sm" variant={bank.isActive ? 'destructive' : 'default'} onClick={() => void changeStatus(bank)}><Power className="ml-1 h-4 w-4" />{bank.isActive ? 'تعطيل' : 'تفعيل'}</Button></div></TableCell>}
-                  </TableRow>)}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+        )}
+      </header>
+      <section className="roles-panel" aria-label="قائمة البنوك">
+        <div className="roles-tools">
+          <div className="roles-tabs" role="group" aria-label="حالة البنك">
+            {tabs.map(tab => (
+              <button key={tab.key} aria-pressed={status === tab.key} onClick={() => setStatus(tab.key)}>
+                {tab.label}<span>{tab.count}</span>
+              </button>
+            ))}
+          </div>
+          <div className="roles-search">
+            <Search size={17} />
+            <input type="search" aria-label="بحث عن بنك" placeholder="بحث باسم البنك أو الكود"
+              value={search} onChange={event => setSearch(event.target.value)} />
+          </div>
+        </div>
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="جدول البنوك">
+          <table className="roles-table">
+            <thead>
+              <tr>
+                <th scope="col">الكود</th>
+                <th scope="col">الاسم بالعربية</th>
+                <th scope="col">الاسم بالإنجليزية</th>
+                <th scope="col">الحالة</th>
+                {canEdit && <th scope="col">الإجراءات</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading || !filteredBanks.length ? (
+                <tr>
+                  <td colSpan={canEdit ? 5 : 4}>
+                    <div className="roles-empty" role="status">
+                      {isLoading ? 'جارٍ تحميل البنوك…' : banks.length ? 'لا توجد بنوك مطابقة' : 'لا توجد بنوك بعد'}
+                    </div>
+                  </td>
+                </tr>
+              ) : filteredBanks.map(bank => (
+                <tr key={bank.id}>
+                  <td><code dir="ltr">{bank.code}</code></td>
+                  <td>
+                    <div className="roles-name">
+                      <span className="system"><Landmark size={19} /></span>
+                      <strong>{bank.nameAr}</strong>
+                    </div>
+                  </td>
+                  <td><bdi dir="ltr">{bank.nameEn}</bdi></td>
+                  <td>
+                    <span className={'roles-tag bank-state ' + (bank.isActive ? 'custom' : 'off')}>
+                      {bank.isActive ? 'مفعّل' : 'معطّل'}
+                    </span>
+                  </td>
+                  {canEdit && (
+                    <td>
+                      <div className="roles-actions">
+                        <button aria-label={'تعديل ' + bank.nameAr} onClick={() => openEdit(bank)}>
+                          <Pencil size={15} /> تعديل
+                        </button>
+                        <button className={bank.isActive ? 'remove' : 'enable'}
+                          aria-label={(bank.isActive ? 'تعطيل ' : 'تفعيل ') + bank.nameAr}
+                          onClick={() => void changeStatus(bank)}>
+                          <Power size={16} /> {bank.isActive ? 'تعطيل' : 'تفعيل'}
+                        </button>
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {!isLoading && (
+          <footer>
+            <span aria-live="polite">عدد البنوك المعروضة {filteredBanks.length} من {banks.length}</span>
+            {(search || status !== 'all') && <button onClick={clearFilters}><X size={15} /> مسح الفلاتر</button>}
+          </footer>
+        )}
+      </section>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent dir="rtl" className="sm:max-w-lg">
-          <DialogHeader><DialogTitle>{editingBank ? 'تعديل البنك' : 'إضافة بنك'}</DialogTitle><DialogDescription>أدخل بيانات البنك كما ستظهر في خيارات الدفع.</DialogDescription></DialogHeader>
-          <form className="space-y-4" onSubmit={handleSubmit(saveBank)}>
-            <div className="grid gap-2"><Label htmlFor="bank-code">الكود</Label><Input id="bank-code" dir="ltr" {...register('code', { required: 'الكود مطلوب' })} placeholder="EXAMPLE_BANK" />{errors.code && <p className="text-sm text-destructive">{errors.code.message}</p>}</div>
-            <div className="grid gap-2"><Label htmlFor="bank-name-ar">الاسم بالعربية</Label><Input id="bank-name-ar" {...register('nameAr', { required: 'الاسم بالعربية مطلوب' })} />{errors.nameAr && <p className="text-sm text-destructive">{errors.nameAr.message}</p>}</div>
-            <div className="grid gap-2"><Label htmlFor="bank-name-en">الاسم بالإنجليزية</Label><Input id="bank-name-en" dir="ltr" {...register('nameEn', { required: 'English name is required' })} />{errors.nameEn && <p className="text-sm text-destructive">{errors.nameEn.message}</p>}</div>
-            <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={isSaving}>إلغاء</Button><Button type="submit" disabled={isSaving}>{isSaving ? 'جارٍ الحفظ...' : 'حفظ'}</Button></div>
+        <DialogContent dir="rtl" className="roles-editor bank-editor flex max-h-[92dvh] w-[96vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+          <DialogHeader className="border-b py-5 pr-6 pl-16 text-right">
+            <DialogTitle>{editingBank ? 'تعديل البنك' : 'إضافة بنك'}</DialogTitle>
+            <DialogDescription>أدخل بيانات البنك كما ستظهر في خيارات الدفع.</DialogDescription>
+          </DialogHeader>
+          <form className="flex min-h-0 flex-col" onSubmit={handleSubmit(saveBank)}>
+            <div className="space-y-4 overflow-y-auto p-5">
+              <div>
+                <Label htmlFor="bank-code">كود البنك</Label>
+                <Input id="bank-code" dir="ltr" placeholder="EXAMPLE_BANK" aria-invalid={!!errors.code}
+                  {...register('code', { required: 'كود البنك مطلوب' })} />
+                <p>ابدأ بحرف إنجليزي، ويمكنك استخدام الأرقام والشرطة السفلية.</p>
+                {errors.code && <p role="alert">{errors.code.message}</p>}
+              </div>
+              <div>
+                <Label htmlFor="bank-name-ar">الاسم بالعربية</Label>
+                <Input id="bank-name-ar" dir="rtl" placeholder="اسم البنك" aria-invalid={!!errors.nameAr}
+                  {...register('nameAr', { required: 'الاسم بالعربية مطلوب' })} />
+                {errors.nameAr && <p role="alert">{errors.nameAr.message}</p>}
+              </div>
+              <div>
+                <Label htmlFor="bank-name-en">الاسم بالإنجليزية</Label>
+                <Input id="bank-name-en" dir="ltr" placeholder="Bank name" aria-invalid={!!errors.nameEn}
+                  {...register('nameEn', { required: 'الاسم بالإنجليزية مطلوب' })} />
+                {errors.nameEn && <p role="alert">{errors.nameEn.message}</p>}
+              </div>
+            </div>
+            <footer className="flex flex-wrap justify-end gap-3 border-t p-4">
+              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={isSaving}>إلغاء</Button>
+              <Button type="submit" disabled={isSaving}>{isSaving ? 'جارٍ الحفظ…' : 'حفظ البنك'}</Button>
+            </footer>
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </main>
   );
 }

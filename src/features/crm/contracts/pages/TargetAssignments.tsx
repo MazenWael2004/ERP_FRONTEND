@@ -28,6 +28,7 @@ type Contract = {
   target_assigned_at: string | null;
   target_representative_id: number | null;
   representative_name: string | null;
+  workflow_status: string;
   is_inactive: boolean | number;
 };
 type Representative = { id: number; name: string };
@@ -75,7 +76,7 @@ function RepresentativeSelect({ contractId, value, representatives, onChange }: 
 export default function TargetAssignments() {
   const navigate = useNavigate();
   const { hasPermission } = useAuth();
-  const canWrite = hasPermission('/contract-target-assignment', 'WRITE');
+  const canWrite = hasPermission('/contract-target-assignment', 'READ');
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [representatives, setRepresentatives] = useState<Representative[]>([]);
   const [selected, setSelected] = useState<Record<number, string>>({});
@@ -267,7 +268,7 @@ export default function TargetAssignments() {
                     <tr key={contract.id} className="border-t">
                       <td className="p-3">{contract.customer_code || contract.id}</td>
                       <td className="p-3">{contract.customer_name_ar}</td>
-                      <td className="p-3"><span className={`rounded px-2 py-1 text-xs font-semibold ${contract.is_inactive ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'}`}>{contract.is_inactive ? 'غير نشط' : 'نشط'}</span></td>
+                      <td className="p-3"><span className={`rounded px-2 py-1 text-xs font-semibold ${contract.is_inactive ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'}`}>{contract.is_inactive ? 'موقوف' : contract.workflow_status === 'DELIVERED' ? 'تم التسليم' : 'مفعل'}</span></td>
                       <td className="p-3">{contract.sales_responsible_name || '—'}</td>
                       <td className="p-3">{contract.sales_supervisor_name || '—'}</td>
                       <td className="p-3">{contract.sales_manager_name || '—'}</td>

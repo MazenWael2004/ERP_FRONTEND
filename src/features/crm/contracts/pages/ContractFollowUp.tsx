@@ -2,6 +2,19 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import {
+  CalendarCheck,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
+  Clock3,
+  FilePenLine,
+  FileSearch,
+  FolderOpen,
+  MonitorCheck,
+  RotateCcw,
+  Undo2,
+  UserPen,
+  UserPlus,
   CheckCircle2,
   Check,
   ChevronsUpDown,
@@ -61,6 +74,7 @@ const labels: any = {
   UNDER_INSTALLATION: 'تحت التركيب',
   INSTALLED: 'تم التركيب - بانتظار التأكيد',
   ACTIVATED: 'مفعل',
+  DELIVERED: 'تم التسليم',
   SUSPENDED: 'موقوف',
   REJECTED_PENDING_REFUND: 'مرفوض - بانتظار رد المبالغ',
   REJECTED: 'مرفوض',
@@ -76,6 +90,7 @@ const contractStatusBadgeClass = (status: string) =>
     INSTALLED: 'bg-sky-100 text-sky-900 hover:bg-sky-100 dark:bg-sky-500/20 dark:text-sky-300',
     SUSPENDED:
       'bg-red-100 text-red-900 hover:bg-red-100 dark:bg-red-500/20 dark:text-red-300',
+    DELIVERED: 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300',
     ACTIVATED:
       'bg-emerald-100 text-emerald-900 hover:bg-emerald-100 dark:bg-emerald-500/20 dark:text-emerald-300',
     REJECTED_PENDING_REFUND:
@@ -84,12 +99,28 @@ const contractStatusBadgeClass = (status: string) =>
   })[status] ||
   'bg-slate-100 text-slate-900 hover:bg-slate-100 dark:bg-slate-500/20 dark:text-slate-300';
 const summaryCards = [
-  { state: 'UNDER_CHECKING', icon: Search, color: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' },
-  { state: 'PENDING', icon: History, color: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300' },
+  { state: 'UNDER_CHECKING', icon: FileSearch, color: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' },
+  { state: 'PENDING', icon: Clock3, color: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300' },
   { state: 'UNDER_INSTALLATION', icon: Wrench, color: 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300' },
-  { state: 'INSTALLED', icon: ClipboardList, color: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300' },
+  { state: 'INSTALLED', icon: MonitorCheck, color: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300' },
   { state: 'ACTIVATED', icon: CheckCircle2, color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' },
+  { state: 'DELIVERED', icon: CheckCircle2, color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' },
 ];
+const workflowIcons: Record<string, typeof Check> = {
+  CHECK: ClipboardCheck,
+  APPROVE: CheckCircle2,
+  ASSIGN_TECHNICIAN: UserPlus,
+  REJECT: XCircle,
+  INSTALL: MonitorCheck,
+  ACTIVATE: CheckCircle2,
+  RETURN_TO_MANAGER: Undo2,
+};
+
+function WorkflowIcon({ action }: { action: string }) {
+  const Icon = workflowIcons[action] ?? ClipboardList;
+  return <Icon aria-hidden="true" />;
+}
+
 const actionButtonClass = (action: string) =>
   ({
     HISTORY: 'bg-slate-700 text-white hover:bg-slate-800',
@@ -369,7 +400,7 @@ const ContractWorkflowRow = memo(function ContractWorkflowRow({
   const editHistory = useMemo(() => customerEditHistory(historyItems), [historyItems]);
   // A manager approval moves the contract to the technical workflow. Do not
   // leave stale Call Center edit actions visible after that transition.
-  const isApprovedOrPastTechnicalStage = ['UNDER_INSTALLATION', 'INSTALLED', 'ACTIVATED', 'SUSPENDED'].includes(
+  const isApprovedOrPastTechnicalStage = ['UNDER_INSTALLATION', 'INSTALLED', 'ACTIVATED', 'DELIVERED', 'SUSPENDED'].includes(
     contract.workflow_status,
   );
 
@@ -394,7 +425,7 @@ const ContractWorkflowRow = memo(function ContractWorkflowRow({
           {canReadDocuments && (
             <Button size="sm" variant="outline" className="shrink-0 font-bold"
               onClick={() => onShowDocuments(contract)}>
-              عرض المستندات
+              <FolderOpen aria-hidden="true" /> عرض المستندات
             </Button>
           )}
           {/* <Button
@@ -413,7 +444,7 @@ const ContractWorkflowRow = memo(function ContractWorkflowRow({
                 disabled={isBusy}
                 onClick={() => onEditCustomer(contract)}
               >
-                تعديل بيانات العميل
+                <UserPen aria-hidden="true" /> تعديل بيانات العميل
               </Button>
             )}
           {contract.availableActions.includes('EDIT_BILLING') &&
@@ -424,7 +455,7 @@ const ContractWorkflowRow = memo(function ContractWorkflowRow({
                 disabled={isBusy}
                 onClick={() => onEditBilling(contract)}
               >
-                تعديل العقد والاشتراك والإضافات
+                <FilePenLine aria-hidden="true" /> تعديل العقد والاشتراك والإضافات
               </Button>
             )}
           {contract.availableActions
@@ -440,6 +471,7 @@ const ContractWorkflowRow = memo(function ContractWorkflowRow({
                 disabled={isBusy}
                 onClick={() => void onAction(contract, availableAction)}
               >
+                <WorkflowIcon action={availableAction} />
                 {
                   (
                     {
@@ -894,14 +926,14 @@ export default function ContractFollowUp() {
         items={[{ title: 'CRM' }, { title: 'متابعة العقود' }]}
         breadCrumbBg={undefined}
       />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {summaryCards.map(
           ({ state, icon: Icon, color }) => (
             <Card key={state}>
               <CardContent className="flex h-full min-h-28 flex-col justify-between gap-3 p-4">
                 <div className="flex items-start gap-3">
                   <span className={cn('contract-status-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', color)}>
-                    <Icon className="h-5 w-5" />
+                    <Icon size={20} aria-hidden="true" />
                   </span>
                   <p className="min-w-0 pt-1 text-base font-semibold leading-snug">{labels[state]}</p>
                 </div>
@@ -912,7 +944,7 @@ export default function ContractFollowUp() {
         )}
       </div>
       <Card>
-        <CardContent className="flex items-center justify-between gap-4 p-4">
+        <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
           <div>
             <h2 className="font-bold">رحلة العقد</h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -924,7 +956,7 @@ export default function ContractFollowUp() {
             <Button variant="outline" onClick={() => navigate('/contract-target-assignment')}>تعيين العقود للمندوبين</Button>
           )} */}
           <Button variant="outline" onClick={() => void refreshContracts()} disabled={loading}>
-            <RefreshCw className={`ml-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             تحديث
           </Button>
         </CardContent>
@@ -1035,7 +1067,7 @@ export default function ContractFollowUp() {
               }
             />
           </label>
-          <div className="flex items-end gap-2 xl:col-span-7">
+          <div className="flex flex-wrap items-end gap-2 xl:col-span-7">
             <Button
               onClick={() => {
                 setPage(1);
@@ -1051,10 +1083,10 @@ export default function ContractFollowUp() {
               disabled={loading || !dateRange.startDate || !dateRange.endDate}
               className="bg-black font-bold text-white hover:bg-gray-800"
             >
-              تطبيق الفترة
+              <CalendarCheck aria-hidden="true" /> تطبيق الفترة
             </Button>
             <Button variant="outline" onClick={clearFilters} disabled={loading}>
-              إعادة تعيين
+              <RotateCcw aria-hidden="true" /> إعادة تعيين
             </Button>
           </div>
         </CardContent>
@@ -1130,7 +1162,7 @@ export default function ContractFollowUp() {
                       onClick={() => setPage((current) => Math.max(1, current - 1))}
                       disabled={currentPage <= 1}
                     >
-                      السابق
+                      <ChevronRight aria-hidden="true" /> السابق
                     </Button>
                     <span className="min-w-24 text-center text-xs text-muted-foreground">
                       صفحة {currentPage.toLocaleString('ar-EG')} من{' '}
@@ -1142,7 +1174,7 @@ export default function ContractFollowUp() {
                       onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
                       disabled={currentPage >= totalPages}
                     >
-                      التالي
+                      التالي <ChevronLeft aria-hidden="true" />
                     </Button>
                   </div>
                 </div>
@@ -1390,7 +1422,7 @@ export default function ContractFollowUp() {
                             disabled={busyId === contract.id}
                             onClick={() => void action(contract, 'CHECK')}
                           >
-                            <ClipboardList className="ml-2 h-4 w-4" />
+                            <WorkflowIcon action="CHECK" />
                             تمت المراجعة
                           </Button>
                         )}
@@ -1400,7 +1432,7 @@ export default function ContractFollowUp() {
                             disabled={busyId === contract.id}
                             onClick={() => void action(contract, 'APPROVE')}
                           >
-                            <CheckCircle2 className="ml-2 h-4 w-4" />
+                            <WorkflowIcon action="APPROVE" />
                             تكليف
                           </Button>
                         )}
@@ -1411,7 +1443,7 @@ export default function ContractFollowUp() {
                             disabled={busyId === contract.id}
                             onClick={() => void action(contract, 'REJECT')}
                           >
-                            <XCircle className="ml-2 h-4 w-4" />
+                            <WorkflowIcon action="REJECT" />
                             رفض
                           </Button>
                         )}
@@ -1421,7 +1453,7 @@ export default function ContractFollowUp() {
                             disabled={busyId === contract.id}
                             onClick={() => void action(contract, 'INSTALL')}
                           >
-                            <ClipboardList className="ml-2 h-4 w-4" />
+                            <WorkflowIcon action="INSTALL" />
                             تم التركيب
                           </Button>
                         )}
@@ -1431,7 +1463,7 @@ export default function ContractFollowUp() {
                             disabled={busyId === contract.id}
                             onClick={() => void action(contract, 'ACTIVATE')}
                           >
-                            <Wrench className="ml-2 h-4 w-4" />
+                            <WorkflowIcon action="ACTIVATE" />
                             تأكيد التفعيل
                           </Button>
                         )}
@@ -1442,7 +1474,7 @@ export default function ContractFollowUp() {
                             disabled={busyId === contract.id}
                             onClick={() => void action(contract, 'RETURN_TO_MANAGER')}
                           >
-                            <XCircle className="ml-2 h-4 w-4" />
+                            <WorkflowIcon action="RETURN_TO_MANAGER" />
                             إعادة للدعم الفني
                           </Button>
                         )}

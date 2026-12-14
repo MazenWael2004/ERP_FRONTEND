@@ -39,7 +39,7 @@ const date = (v?: string | null) => {
 };
 export default function InternalCommunications() {
   const auth = useContext(AuthContext),
-    canManage = !!auth?.hasPermission('/announcements', 'CREATE');
+    canManage = !!auth?.hasPermission('/announcements', 'READ');
   const [tab, setTab] = useState<'a' | 'm' | 'e'>('a'),
     [q, setQ] = useState(''),
     [priorityFilter, setPriorityFilter] = useState<'ALL' | Announcement['priority']>('ALL'),

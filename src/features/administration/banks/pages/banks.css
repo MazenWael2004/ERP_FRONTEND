@@ -1,0 +1,63 @@
+.banks-page button,.bank-editor button,.bank-editor input,.banks-page .roles-search {
+  box-sizing:border-box;
+  min-height:46px;
+  flex-shrink:0;
+  line-height:22px;
+}
+.banks-page button,.bank-editor button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  white-space:nowrap;
+  height:auto;
+  min-width:max-content;
+}
+.banks-page svg,.bank-editor svg { flex-shrink:0 }
+.banks-page .roles-tabs { flex-wrap:wrap }
+.banks-page .roles-search input {
+  display:block;
+  height:44px;
+  min-height:44px;
+  line-height:22px;
+  padding:0;
+}
+.banks-page .roles-search,.bank-editor input {
+  border:1px solid color-mix(in srgb,var(--sub) 40%,var(--surface));
+  background:var(--soft);
+  border-radius:11px;
+}
+.banks-page .roles-search:focus-within,.bank-editor input:focus {
+  background:var(--surface);
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--tint);
+  outline:none;
+}
+.banks-page .roles-table td { padding-block:10px }
+.banks-page .roles-table code { font-weight:600; color:var(--ink) }
+.bank-state { display:inline-flex; align-items:center; gap:6px }
+.bank-state::before { content:''; width:6px; height:6px; background:currentColor; border-radius:50% }
+.bank-state.off { color:var(--sub); background:var(--soft) }
+.banks-page .roles-actions .enable { color:#047857 }
+.dark .banks-page .roles-actions .enable { color:#60dfbd }
+.banks-page footer {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+  border-top:1px solid var(--line); padding:5px 20px; min-height:56px; font-size:13px; color:var(--sub);
+}
+.banks-page footer button { color:var(--accent); gap:5px; cursor:pointer }
+.bank-editor input {
+  display:block; width:100%; min-width:0; height:46px;
+  padding:0 13px; color:var(--ink); text-align:start; font-size:14px;
+}
+.bank-editor label { font-size:14px; line-height:1.5; font-weight:600 }
+.bank-editor form p { margin-top:6px; font-size:12px; color:var(--sub) }
+.bank-editor input[aria-invalid=true] { border-color:#dc4657 }
+.bank-editor form [role=alert] { color:#dc4657 }
+.bank-editor footer { flex-shrink:0 }
+.bank-editor footer button { border-radius:11px; padding-inline:20px }
+.bank-editor > button:last-child { min-width:46px; left:8px }
+@media(max-width:600px) {
+  .banks-page .roles-search input,.bank-editor input { font-size:16px }
+  .bank-editor footer button { flex:1 0 auto }
+  .banks-page .roles-tabs { width:100% }
+  .banks-page .roles-tabs button { flex:1 0 auto }
+}

@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Swal from 'sweetalert2';
-import { Check, ChevronsUpDown, Loader2, RefreshCw, X } from 'lucide-react';
-import CardBox from 'src/components/shared/CardBox';
-import BreadcrumbComp from 'src/layouts/full/shared/breadcrumb/BreadcrumbComp';
-import { Badge } from 'src/components/ui/badge';
+import { ClipboardList, Search, Check, ChevronsUpDown, Loader2, RefreshCw, X } from 'lucide-react';
+import '../../../roles/pages/roles.css';
 import { Button } from 'src/components/ui/button';
 import { Input } from 'src/components/ui/input';
 import { Label } from 'src/components/ui/label';
@@ -18,14 +16,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from 'src/components/ui/dialog';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from 'src/components/ui/table';
 import { useAuth } from 'src/features/auth/hooks/useAuth';
 import { cn } from 'src/lib/utils';
 import './additional-service-approvals.css';
@@ -81,6 +71,10 @@ const safeAmount = (value: unknown) => {
   return Number.isFinite(amount) ? amount : 0;
 };
 const formatAmount = (value: unknown) => safeAmount(value).toLocaleString('ar-EG');
+const requestTotal = (request: Request) =>
+  request.items.reduce((sum, item) => sum + safeAmount(item.totalAmount), 0);
+const newMonthly = (request: Request) =>
+  safeAmount(request.currentSubscriptionAmount) + safeAmount(request.newSubscriptionAmount);
 const workflowStatusLabel = (status?: string) =>
   ({ PENDING: 'قيد المراجعة', APPROVED: 'تم الاعتماد', REJECTED: 'مرفوض' })[
     String(status || '').toUpperCase()
@@ -93,11 +87,13 @@ const contractWorkflowStatusLabel = (status?: string) =>
     PENDING: 'بانتظار موافقة العقد',
     UNDER_INSTALLATION: 'تم موافقة العقد',
     INSTALLED: 'تم التركيب',
-    ACTIVATED: 'مفعل',
+    ACTIVATED: 'مفعّل',
+    DELIVERED: 'تم التسليم',
+    SUSPENDED: 'موقوف',
     REJECTED: 'العقد مرفوض',
   })[String(status || '').toUpperCase()] || status || '—';
 const canReviewServiceRequest = (contractWorkflowStatus?: string) =>
-  ['UNDER_INSTALLATION', 'INSTALLED', 'ACTIVATED'].includes(
+  ['UNDER_INSTALLATION', 'INSTALLED', 'ACTIVATED', 'DELIVERED'].includes(
     String(contractWorkflowStatus || '').toUpperCase(),
   );
 
@@ -115,17 +111,36 @@ function SearchableFilterSelect({
   const [open, setOpen] = useState(false);
   const selected = options.find((option) => option.value === value);
 
-  return <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><Button type="button" variant="outline" role="combobox" aria-label={placeholder} aria-expanded={open} className={cn('relative h-10 w-full justify-start bg-background py-0 pl-10 pr-3 text-right font-normal', !selected && 'text-muted-foreground')}><span className="truncate">{selected?.label || placeholder}</span><ChevronsUpDown className="absolute left-3 h-4 w-4 text-muted-foreground" /></Button></PopoverTrigger><PopoverContent dir="rtl" align="start" className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="ابحث في الخيارات..." /><CommandList><CommandEmpty>لا توجد نتائج مطابقة</CommandEmpty><CommandGroup>{options.map((option) => <CommandItem key={option.value} value={`${option.label} ${option.value}`} onSelect={() => { onValueChange(option.value); setOpen(false); }}><Check className={cn('ml-2 h-4 w-4', value === option.value ? 'opacity-100' : 'opacity-0')} /><span className="min-w-0 flex-1 truncate">{option.label}</span></CommandItem>)}</CommandGroup></CommandList></Command></PopoverContent></Popover>;
+  return <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><Button type="button" variant="outline" role="combobox" aria-label={placeholder} aria-expanded={open} className={cn('relative h-10 w-full justify-start bg-background py-0 pl-10 pr-3 text-right font-normal', !selected && 'text-muted-foreground')}><span className="truncate">{selected?.label || placeholder}</span><ChevronsUpDown className="absolute left-3 h-4 w-4 text-muted-foreground" /></Button></PopoverTrigger><PopoverContent dir="rtl" align="start" className="approval-picker w-[var(--radix-popover-trigger-width)] p-0"><Command><CommandInput placeholder="ابحث في الخيارات..." /><CommandList><CommandEmpty>لا توجد نتائج مطابقة</CommandEmpty><CommandGroup>{options.map((option) => <CommandItem key={option.value} value={`${option.label} ${option.value}`} onSelect={() => { onValueChange(option.value); setOpen(false); }}><Check className={cn('ml-2 h-4 w-4', value === option.value ? 'opacity-100' : 'opacity-0')} /><span className="min-w-0 flex-1 truncate">{option.label}</span></CommandItem>)}</CommandGroup></CommandList></Command></PopoverContent></Popover>;
 }
 
 export default function AdditionalServiceApprovalsPage() {
   const { hasPermission } = useAuth();
-  const canWrite = hasPermission('/additional-service-requests', 'WRITE');
+  const canWrite = hasPermission('/additional-service-requests', 'READ');
   const [requests, setRequests] = useState<Request[]>([]);
+  const [availability, setAvailability] = useState('all');
+  const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<Request | null>(null);
   const [mode, setMode] = useState<'approve' | 'reject' | null>(null);
+  const [decisionError, setDecisionError] = useState('');
+  const completed = useRef<'approve' | 'reject' | null>(null);
+
+  const showDecisionResult = (event: Event) => {
+    const decision = completed.current;
+    if (!decision) return;
+    completed.current = null;
+    event.preventDefault();
+    void Swal.fire({
+      icon: 'success',
+      title: decision === 'approve' ? 'تمت الموافقة وإصدار الفاتورة' : 'تم رفض الطلب',
+      text: decision === 'approve'
+        ? 'لم يتم إنشاء تحصيل. ستكون الفاتورة جاهزة للتحصيل لاحقًا. وإذا كانت الخدمات المعتمدة تؤثر في الاشتراك الشهري، فسيتم تحديث اشتراك العقد تلقائيًا.'
+        : undefined,
+      confirmButtonText: 'موافق',
+    });
+  };
   const [managerNotes, setManagerNotes] = useState('');
   const [rejectionReason, setRejectionReason] = useState('');
   const [contractSearch, setContractSearch] = useState('');
@@ -139,10 +154,11 @@ export default function AdditionalServiceApprovalsPage() {
   const load = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError('');
       const response = await fetchPendingServiceRequests();
       setRequests(response.data || []);
     } catch (error) {
-      await Swal.fire({ icon: 'error', title: 'تعذر تحميل الطلبات', text: errorMessage(error) });
+      setLoadError(errorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -165,7 +181,9 @@ export default function AdditionalServiceApprovalsPage() {
   const filteredRequests = useMemo(() => {
     const search = contractSearch.trim().toLocaleLowerCase();
     return requests.filter((request) => {
-      const matchesSearch = !search || String(request.contractId || '').includes(search);
+      const matchesSearch = !search || [
+        request.contractId, request.id, request.customerCode, request.customerNameAr, request.customerNameEn,
+      ].some(value => String(value ?? '').toLocaleLowerCase().includes(search));
       const zoneName = String(request.zoneNameAr || request.zoneNameEn || '');
       const matchesZone = zoneFilter === 'ALL' || zoneName === zoneFilter;
       const matchesType =
@@ -178,6 +196,7 @@ export default function AdditionalServiceApprovalsPage() {
     });
   }, [contractSearch, endDate, itemTypeFilter, requests, startDate, zoneFilter]);
   const clearFilters = () => {
+    setAvailability('all');
     setContractSearch('');
     setZoneFilter('ALL');
     setItemTypeFilter('ALL');
@@ -187,72 +206,65 @@ export default function AdditionalServiceApprovalsPage() {
   };
   const openDecision = (request: Request, nextMode: 'approve' | 'reject') => {
     if (!canReviewServiceRequest(request.contractWorkflowStatus)) return;
+    setDecisionError('');
     setSelected(request);
     setMode(nextMode);
     setManagerNotes('');
     setRejectionReason('');
   };
   const decide = async () => {
-    if (!selected || !mode) return;
+    if (!selected || !mode || saving) return;
     if (mode === 'reject' && !rejectionReason.trim()) {
-      await Swal.fire({
-        icon: 'warning',
-        title: 'سبب الرفض مطلوب',
-        text: 'اكتب سبب الرفض قبل الحفظ.',
-      });
+      setDecisionError('اكتب سبب الرفض قبل الحفظ.');
       return;
     }
     try {
+      setDecisionError('');
       setSaving(true);
       if (mode === 'approve') await approveServiceRequest(selected.id, managerNotes.trim());
       else await rejectServiceRequest(selected.id, rejectionReason.trim(), managerNotes.trim());
-      await Swal.fire({
-        icon: 'success',
-        title: mode === 'approve' ? 'تمت الموافقة وإصدار الفاتورة' : 'تم رفض الطلب',
-        text:
-          mode === 'approve'
-            ? 'لم يتم إنشاء تحصيل؛ ستكون الفاتورة جاهزة للتحصيل لاحقًا. وإذا كانت الخدمات المعتمدة تؤثر في الاشتراك الشهري، فسيتم تحديث اشتراك العقد تلقائيًا.'
-            : undefined,
-      });
+      completed.current = mode;
       setSelected(null);
       setMode(null);
       await load();
     } catch (error) {
-      await Swal.fire({ icon: 'error', title: 'تعذر حفظ القرار', text: errorMessage(error) });
+      setDecisionError(errorMessage(error));
     } finally {
       setSaving(false);
     }
   };
 
+  const reviewable = filteredRequests.filter(request => canReviewServiceRequest(request.contractWorkflowStatus));
+  const tabs = [
+    { key: 'all', label: 'الكل', count: filteredRequests.length },
+    { key: 'ready', label: 'جاهز للمراجعة', count: reviewable.length },
+    { key: 'blocked', label: 'غير متاح للمراجعة', count: filteredRequests.length - reviewable.length },
+  ];
+  const visible = filteredRequests.filter(request =>
+    availability === 'all' || canReviewServiceRequest(request.contractWorkflowStatus) === (availability === 'ready'),
+  );
+
   return (
-    <div className="space-y-6">
-      <BreadcrumbComp
-        title="اعتمادات الخدمات الإضافية"
-        items={[{ title: 'CRM', to: '/' }, { title: 'اعتمادات الخدمات الإضافية' }]}
-      />
-      <CardBox>
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-semibold">اعتمادات الخدمات الإضافية</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              يجب اعتماد العقد أولًا. بعدها تُنشئ الموافقة فاتورة فقط، والتحصيل يتم لاحقًا من دورة التحصيل.
-            </p>
-          </div>
-          <Button variant="outline" onClick={() => void load()} disabled={loading}>
-            <RefreshCw className="me-2 h-4 w-4" />
-            تحديث
-          </Button>
+    <main className="roles-view approvals" dir="rtl">
+      <header className="roles-intro">
+        <div>
+          <h1>اعتمادات الخدمات الإضافية</h1>
+          <p>راجع بنود الطلب قبل الاعتماد. الموافقة تُصدر فاتورة، والتحصيل يتم لاحقًا.</p>
         </div>
-        <div className="additional-service-filters mb-5 rounded-xl border bg-muted/20 p-4">
+        <Button variant="outline" className="gap-2 rounded-xl" onClick={() => void load()} disabled={loading}>
+          <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> تحديث
+        </Button>
+      </header>
+      <section className="roles-panel" aria-label="طلبات الخدمات">
+        <div className="additional-service-filters">
           <div className="space-y-2">
-            <Label htmlFor="contract-search">كود العميل</Label>
-            <Input
-              id="contract-search"
-              inputMode="numeric"
-              value={contractSearch}
-              onChange={(event) => setContractSearch(event.target.value)}
-              placeholder="ابحث بكود العميل"
-            />
+            <Label htmlFor="contract-search">البحث</Label>
+            <div className="relative">
+              <Search size={17} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input id="contract-search" type="search" value={contractSearch}
+                onChange={event => setContractSearch(event.target.value)}
+                placeholder="العميل، الكود، رقم الطلب أو العقد" />
+            </div>
           </div>
           <div className="space-y-2">
             <Label>الفرع</Label>
@@ -281,146 +293,100 @@ export default function AdditionalServiceApprovalsPage() {
             />
           </div>
           <Button type="button" variant="outline" className="additional-service-filters__clear" onClick={clearFilters}>
-            مسح الفلاتر
+            إعادة ضبط
           </Button>
         </div>
-        <p className="mb-3 text-sm text-muted-foreground">
-          عرض {filteredRequests.length} من {requests.length} طلبات معلقة.
-        </p>
-        <div className="overflow-x-auto rounded-xl border">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/50 [&>th]:font-bold [&>th]:text-foreground">
-                <TableHead>رقم الطلب</TableHead>
-                <TableHead>كود العميل</TableHead>
-                <TableHead>اسم العميل</TableHead>
-                <TableHead>حالة العقد</TableHead>
-                <TableHead>الفرع</TableHead>
-                <TableHead>بنود الطلب</TableHead>
-                <TableHead className="text-left">الإجمالي</TableHead>
-                <TableHead className="text-left">الاشتراك الشهري الجديد</TableHead>
-                <TableHead>مقدم الطلب</TableHead>
-                <TableHead>تاريخ الطلب</TableHead>
-                <TableHead>حالة الطلب</TableHead>
-                <TableHead className="w-36" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={12} className="py-10 text-center">
-                    <Loader2 className="mx-auto h-5 w-5 animate-spin" />
-                  </TableCell>
-                </TableRow>
-              ) : !requests.length ? (
-                <TableRow>
-                  <TableCell colSpan={12} className="py-10 text-center text-muted-foreground">
-                    لا توجد طلبات بانتظار المراجعة.
-                  </TableCell>
-                </TableRow>
-              ) : !filteredRequests.length ? (
-                <TableRow>
-                  <TableCell colSpan={12} className="py-10 text-center text-muted-foreground">
-                    لا توجد طلبات مطابقة للفلاتر المحددة.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredRequests.map((request) => {
-                  const total = request.items.reduce(
-                    (sum, item) => sum + safeAmount(item.totalAmount),
-                    0,
-                  );
-                  const newMonthlySubscription =
-                    safeAmount(request.currentSubscriptionAmount) +
-                    safeAmount(request.newSubscriptionAmount);
-                  const canReview = canReviewServiceRequest(request.contractWorkflowStatus);
-                  return (
-                    <TableRow key={request.id} className="align-top">
-                      <TableCell className="font-semibold">{request.id}</TableCell>
-                      <TableCell className="font-medium">{request.customerCode || '—'}</TableCell>
-                      <TableCell>
-                        <p className="min-w-36 font-medium">
-                          {request.customerNameAr || request.customerNameEn || '—'}
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {request.customerNameEn || '—'}
-                        </p>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={canReview ? 'secondary' : 'outline'}>
-                          {contractWorkflowStatusLabel(request.contractWorkflowStatus)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="min-w-28">
-                        {request.zoneNameAr || request.zoneNameEn || '—'}
-                      </TableCell>
-                      <TableCell className="min-w-52">
-                        <div className="space-y-2">
-                          {request.items.map((item) => (
-                            <div key={item.id} className="text-sm">
-                              <span>
-                                {item.serviceNameAr || item.serviceNameEn} ×{' '}
-                                {safeAmount(item.quantity)}
-                              </span>
-                              <Badge variant="secondary" className="ms-1">
-                                {item.serviceType === 'HARDWARE' ? 'جهاز' : 'خدمة'}
-                              </Badge>
-                            </div>
-                          ))}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-left font-semibold">
-                        {formatAmount(total)} ج.م
-                      </TableCell>
-                      <TableCell className="text-left font-semibold text-primary">
-                        {formatAmount(newMonthlySubscription)} ج.م/شهر
-                      </TableCell>
-                      <TableCell>
-                        {request.requesterNameAr || request.requesterNameEn || '—'}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {formatDate(request.requestedAt)}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">
-                          {workflowStatusLabel(request.workflowStatus)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-2">
-                          {canWrite && (
-                            <>
-                              <Button
-                                size="sm"
-                                onClick={() => openDecision(request, 'approve')}
-                                disabled={!canReview}
-                                title={canReview ? undefined : 'اعتمد العقد أولًا'}
-                              >
-                                <Check className="me-1 h-4 w-4" />
-                                موافقة
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="destructive"
-                                onClick={() => openDecision(request, 'reject')}
-                                disabled={!canReview}
-                                title={canReview ? undefined : 'اعتمد العقد أولًا'}
-                              >
-                                <X className="me-1 h-4 w-4" />
-                                رفض
-                              </Button>
-                            </>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
+        <div className="roles-tools">
+          <div className="roles-tabs" role="group" aria-label="إمكانية المراجعة">
+            {tabs.map(tab => (
+              <button key={tab.key} aria-pressed={availability === tab.key} onClick={() => setAvailability(tab.key)}>
+                {tab.label}<span>{tab.count}</span>
+              </button>
+            ))}
+          </div>
+          <span className="approval-count" aria-live="polite">عرض {visible.length} من {requests.length}</span>
         </div>
-      </CardBox>
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="جدول الطلبات">
+          <table className="roles-table approval-table">
+            <thead>
+              <tr>
+                {['رقم الطلب', 'كود العميل', 'اسم العميل', 'حالة العقد', 'الفرع', 'بنود الطلب',
+                  'الإجمالي', 'الاشتراك الشهري الجديد', 'مقدم الطلب', 'تاريخ الطلب', 'حالة الطلب', 'الإجراءات',
+                ].map(title => <th scope="col" key={title}>{title}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {loading || loadError || !visible.length ? (
+                <tr>
+                  <td colSpan={12}>
+                    {loading ? (
+                      <div className="roles-empty" role="status"><Loader2 className="animate-spin" />جارٍ تحميل الطلبات…</div>
+                    ) : loadError ? (
+                      <div className="roles-empty" role="alert">
+                        <strong>تعذر تحميل الطلبات</strong>
+                        <span dir="auto">{loadError}</span>
+                        <button onClick={() => void load()}>إعادة المحاولة</button>
+                      </div>
+                    ) : (
+                      <div className="roles-empty" role="status">
+                        <ClipboardList size={30} />
+                        <strong>{requests.length ? 'لا توجد طلبات مطابقة' : 'لا توجد طلبات معلّقة'}</strong>
+                        {requests.length > 0 && (
+                          <button onClick={() => { clearFilters(); setStartDate(''); setEndDate(''); }}>عرض كل الطلبات</button>
+                        )}
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ) : visible.map(request => {
+                const canReview = canReviewServiceRequest(request.contractWorkflowStatus);
+                return (
+                  <tr key={request.id}>
+                    <td><strong>#{request.id}</strong></td>
+                    <td>{request.customerCode || '—'}</td>
+                    <td>
+                      <strong>{request.customerNameAr || request.customerNameEn || '—'}</strong>
+                      {request.customerNameAr && request.customerNameEn && <small dir="auto">{request.customerNameEn}</small>}
+                    </td>
+                    <td>{contractWorkflowStatusLabel(request.contractWorkflowStatus)}</td>
+                    <td>{request.zoneNameAr || request.zoneNameEn || '—'}</td>
+                    <td>
+                      <div className="approval-items">
+                        {request.items.map(item => (
+                          <div key={item.id}>
+                            <span>{item.serviceType === 'HARDWARE' ? 'جهاز' : 'خدمة'}</span>
+                            {item.serviceNameAr || item.serviceNameEn}
+                            <bdi>× {safeAmount(item.quantity)}</bdi>
+                          </div>
+                        ))}
+                        {request.notes && <details><summary>ملاحظات الطلب</summary><p>{request.notes}</p></details>}
+                      </div>
+                    </td>
+                    <td><strong>{formatAmount(requestTotal(request))} ج.م</strong></td>
+                    <td className="approval-monthly">{formatAmount(newMonthly(request))} ج.م/شهر</td>
+                    <td>{request.requesterNameAr || request.requesterNameEn || '—'}</td>
+                    <td><bdi>{formatDate(request.requestedAt)}</bdi></td>
+                    <td><span className="approval-status">{workflowStatusLabel(request.workflowStatus || 'PENDING')}</span></td>
+                    <td>
+                      {canWrite && (
+                        <div className="approval-actions">
+                          {canReview ? (
+                            <>
+                              <Button size="sm" onClick={() => openDecision(request, 'approve')}><Check size={16} /> موافقة</Button>
+                              <Button size="sm" variant="outline" onClick={() => openDecision(request, 'reject')}><X size={16} /> رفض</Button>
+                            </>
+                          ) : <span>حالة العقد لا تسمح بالمراجعة</span>}
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <Dialog
         open={Boolean(selected && mode)}
         onOpenChange={(open) => {
@@ -430,8 +396,8 @@ export default function AdditionalServiceApprovalsPage() {
           }
         }}
       >
-        <DialogContent>
-          <DialogHeader>
+        <DialogContent dir="rtl" onCloseAutoFocus={showDecisionResult} className="roles-editor approval-dialog max-h-[92dvh] w-[96vw] overflow-y-auto sm:max-w-lg">
+          <DialogHeader className="pl-8 text-right">
             <DialogTitle>
               {mode === 'approve' ? 'الموافقة على الطلب' : 'رفض الطلب'} #{selected?.id}
             </DialogTitle>
@@ -441,27 +407,37 @@ export default function AdditionalServiceApprovalsPage() {
                 : 'سيظهر سبب الرفض ضمن سجل الطلب.'}
             </DialogDescription>
           </DialogHeader>
+          {selected && (
+            <div>
+              <strong>{selected.customerNameAr || selected.customerNameEn} · عقد #{selected.contractId}</strong>
+              <dl className="approval-cost">
+                <div><dt>إجمالي البنود</dt><dd>{formatAmount(requestTotal(selected))} ج.م</dd></div>
+                <div><dt>الاشتراك الشهري الجديد</dt><dd>{formatAmount(newMonthly(selected))} ج.م</dd></div>
+              </dl>
+            </div>
+          )}
           <div className="space-y-4">
             {mode === 'reject' && (
               <div className="space-y-2">
-                <Label>سبب الرفض *</Label>
+                <Label htmlFor="reject-reason">سبب الرفض *</Label>
                 <Textarea
-                  value={rejectionReason}
+                  id="reject-reason" required placeholder="اكتب سبب رفض الطلب" value={rejectionReason}
                   onChange={(event) => setRejectionReason(event.target.value)}
                   maxLength={1000}
                 />
               </div>
             )}
             <div className="space-y-2">
-              <Label>ملاحظات مدير العمليات</Label>
+              <Label htmlFor="manager-notes">ملاحظات مدير العمليات</Label>
               <Textarea
-                value={managerNotes}
+                id="manager-notes" placeholder="ملاحظات اختيارية" value={managerNotes}
                 onChange={(event) => setManagerNotes(event.target.value)}
                 maxLength={1000}
               />
             </div>
           </div>
-          <DialogFooter>
+          {decisionError && <p role="alert" className="text-sm"><span className="text-destructive">{decisionError}</span></p>}
+          <DialogFooter className="approval-footer">
             <Button
               variant="outline"
               onClick={() => {
@@ -483,6 +459,6 @@ export default function AdditionalServiceApprovalsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </main>
   );
 }

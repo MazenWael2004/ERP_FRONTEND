@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from 'src/components/ui/dialog';
-import { Check, ChevronsUpDown, Landmark, RefreshCw, Send, WalletCards } from 'lucide-react';
+import { Banknote, Check, ChevronsUpDown, Loader2, ReceiptText, RotateCcw, Search, Landmark, RefreshCw, Send, WalletCards } from 'lucide-react';
 import './collection-transfers.css';
 
 const defaultDateRange = () => {
@@ -84,7 +84,7 @@ function BankSelect({ banks, value, onChange }: { banks: any[]; value: string; o
                     setOpen(false);
                   }}
                 >
-                  <Check className={`ml-2 h-4 w-4 ${value === String(bank.id) ? 'opacity-100' : 'opacity-0'}`} />
+                  <Check className={`size-4 ${value === String(bank.id) ? 'opacity-100' : 'opacity-0'}`} />
                   {bankName(bank)}
                 </CommandItem>
               ))}
@@ -99,7 +99,6 @@ function BankSelect({ banks, value, onChange }: { banks: any[]; value: string; o
 export default function CollectionTransfersPage() {
   const [initialDates] = useState(defaultDateRange);
   const [collections, setCollections] = useState<any[]>([]),
-    [transfers, setTransfers] = useState<any[]>([]),
     [selected, setSelected] = useState<number[]>([]),
     [notes, setNotes] = useState(''),
     [loading, setLoading] = useState(true),
@@ -122,8 +121,7 @@ export default function CollectionTransfersPage() {
     setLoading(true);
     setError('');
     try {
-      const [eligible, mine] = await Promise.all([
-        api.get('/collection-transfers/eligible-collections', {
+      const eligible = await api.get('/collection-transfers/eligible-collections', {
           params: {
             receiptNumber: filterValues.receipt || undefined,
             customerName: filterValues.customer || undefined,
@@ -133,11 +131,10 @@ export default function CollectionTransfersPage() {
             toDate: filterValues.toDate || undefined,
             pageSize: 100,
           },
-        }),
-        api.get('/collection-transfers/my-transfers'),
-      ]);
-      setCollections(eligible.data?.data?.rows || []);
-      setTransfers(mine.data?.data || []);
+        });
+      const rows = eligible.data?.data?.rows || [];
+      setCollections(rows);
+      setSelected(current => current.filter(id => rows.some((row: { id: number }) => row.id === id)));
     } catch (e: any) {
       setError(e?.response?.data?.message || 'تعذر تحميل التحصيلات المتاحة.');
     } finally {
@@ -177,7 +174,6 @@ export default function CollectionTransfersPage() {
         referenceNumber: transferMethod === 'BANK_TRANSFER' ? referenceNumber.trim() : undefined,
         cashVoucherNumber: transferMethod === 'CASH' ? cashVoucherNumber.trim() : undefined,
       };
-      console.log('[CollectionTransfers] Creating transfer payload:', payload);
       await api.post('/collection-transfers', payload);
       setSelected([]);
       setNotes('');
@@ -193,6 +189,16 @@ export default function CollectionTransfersPage() {
       setSaving(false);
     }
   };
+  const resetFilters = () => {
+    const reset = { receipt: '', customer: '', customerCode: '', contractId: '', ...defaultDateRange() };
+    setReceipt('');
+    setCustomer('');
+    setCustomerCode('');
+    setContractId('');
+    setFromDate(reset.fromDate);
+    setToDate(reset.toDate);
+    void load(reset);
+  };
   const openConfirmation = () => {
     if (transferMethod === 'BANK_TRANSFER' && (!transferDate || !bankId || !referenceNumber.trim())) {
       setError('أدخل تاريخ الحوالة والبنك والرقم المرجعي للتحويل البنكي.');
@@ -206,12 +212,12 @@ export default function CollectionTransfersPage() {
     setConfirm(true);
   };
   return (
-    <div dir="rtl" className="collection-transfers space-y-6 p-4 md:p-6">
+    <div dir="rtl" className="collection-transfers min-w-0 space-y-5 p-2 md:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold">المبالغ المطلوب سدادها للشركة</h1>
+          <h1 className="text-2xl font-bold">توريد التحصيلات</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            اختر إيصالاتك المسجلة وأرسلها مباشرةً للمالية للتسوية.
+            حدّد الإيصالات وراجع الإجمالي قبل إرسال التوريدة للمالية.
           </p>
         </div>
         <Button variant="outline" onClick={() => void load()} disabled={loading}>
@@ -219,51 +225,57 @@ export default function CollectionTransfersPage() {
           تحديث
         </Button>
       </div>
-      {error && (
+      {error && !confirm && (
         <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
           {error}
         </div>
       )}
-      <div className="grid gap-4 lg:grid-cols-[1fr_330px]">
-        <Card className="min-w-0">
-          <CardHeader>
-            <div className="collection-transfers-filters">
-              <Input value={receipt} onChange={(e) => setReceipt(e.target.value)} aria-label="رقم الإيصال" placeholder="رقم الإيصال" />
-              <Input value={contractId} onChange={(e) => setContractId(e.target.value)} aria-label="كود العميل" placeholder="كود العميل" />
-              <Input value={customer} onChange={(e) => setCustomer(e.target.value)} aria-label="اسم العميل أو الصيدلية" placeholder="اسم العميل / الصيدلية" />
-              <label className="grid gap-1 text-xs text-muted-foreground"><span>من تاريخ التحصيل</span><Input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} /></label>
-              <label className="grid gap-1 text-xs text-muted-foreground"><span>إلى تاريخ التحصيل</span><Input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} /></label>
+      <div className="ct-layout">
+        <Card className="ct-list">
+          <CardHeader className="gap-4 p-5">
+            <CardTitle className="flex items-center gap-2">
+              <ReceiptText size={19} className="text-primary" />
+              إيصالات التحصيل
+              {!loading && <span className="rounded-full bg-muted px-2.5 py-1 text-xs">{collections.length}</span>}
+            </CardTitle>
+            <form className="collection-transfers-filters" onSubmit={event => { event.preventDefault(); if (!loading) void load(); }}>
+              <label>رقم الإيصال<Input value={receipt} onChange={e => setReceipt(e.target.value)} placeholder="رقم الإيصال" /></label>
+              <label>كود العميل<Input value={customerCode} onChange={e => setCustomerCode(e.target.value)} placeholder="كود العميل" /></label>
+              <label>اسم العميل<Input value={customer} onChange={e => setCustomer(e.target.value)} placeholder="اسم العميل أو الصيدلية" /></label>
+              <label>رقم العقد<Input value={contractId} onChange={e => setContractId(e.target.value)} placeholder="رقم العقد" /></label>
+              <label>التحصيل من<Input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} /></label>
+              <label>التحصيل إلى<Input type="date" value={toDate} onChange={e => setToDate(e.target.value)} /></label>
               <div className="collection-transfers-filter-actions">
-                <Button variant="secondary" onClick={() => void load()}>بحث</Button>
-                <Button variant="outline" onClick={() => { const reset = { receipt: '', customer: '', customerCode: '', contractId: '', ...defaultDateRange() }; setReceipt(''); setCustomer(''); setCustomerCode(''); setContractId(''); setFromDate(reset.fromDate); setToDate(reset.toDate); void load(reset); }}>إعادة تعيين</Button>
+                <Button type="submit" disabled={loading}><Search />بحث</Button>
+                <Button type="button" variant="outline" disabled={loading} onClick={resetFilters}>
+                  <RotateCcw />مسح
+                </Button>
               </div>
-            </div>
+            </form>
           </CardHeader>
-          <CardContent className="min-w-0">
-            <p className="mb-2 text-xs text-muted-foreground">اسحب الجدول أفقياً لعرض جميع الأعمدة.</p>
-            <div className="max-w-full overflow-x-scroll pb-3">
-              <table className="w-full min-w-[2450px] text-right text-sm">
-                <thead className="border-b text-muted-foreground">
+          <CardContent className="min-w-0 p-0">
+            <div className="ct-scroll">
+              <table className="w-full text-right text-sm" aria-label="إيصالات التحصيل المتاحة">
+                <thead>
                   <tr>
-                    <th className="p-3">
-                      <Checkbox
-                        checked={all}
-                        onCheckedChange={() => setSelected(all ? [] : collections.map((r) => r.id))}
-                      />
+                    <th>
+                      <Checkbox aria-label="تحديد كل الإيصالات المعروضة" disabled={!collections.length || loading}
+                        checked={all || (selected.length ? 'indeterminate' : false)}
+                        onCheckedChange={() => setSelected(all ? [] : collections.map(row => row.id))} />
                     </th>
                     {['كود العميل', 'اسم العميل', 'تاريخ التحصيل', 'وقت إنشاء التحصيل', 'اسم المحصل', 'المشرف', 'المدير', 'رقم الإيصال', 'المبلغ', 'طريقة الدفع', 'اسم البنك', 'الرقم المرجعي', 'رقم الشيك', 'الخدمة', 'شهر الاشتراك', 'سنة الاشتراك', 'حالة التحصيل'].map((header) => <th key={header} className="whitespace-nowrap px-3">{header}</th>)}
                   </tr>
                 </thead>
                 <tbody>
-                  {collections.map((row) => (
-                    <tr key={row.id} className="border-b">
-                      <td className="p-3">
-                        <Checkbox
-                          checked={selected.includes(row.id)}
-                          onCheckedChange={() => toggle(row.id)}
-                        />
-                      </td>
-                      <td className="px-3">{row.customer_code || '—'}</td>
+                  {!loading && collections.map(row => {
+                    const checked = selected.includes(row.id);
+                    return (
+                      <tr key={row.id} className={checked ? 'ct-selected' : 'hover:bg-muted/30'}>
+                          <td>
+                            <Checkbox aria-label={`تحديد إيصال ${row.receipt_number || row.id}`}
+                              checked={checked} onCheckedChange={() => toggle(row.id)} />
+                          </td>
+                          <td className="px-3">{row.customer_code || '—'}</td>
                       <td className="px-3">{row.customer_name || '—'}</td>
                       <td className="whitespace-nowrap px-3">{date(row.collected_at)}</td>
                       <td className="whitespace-nowrap px-3">{time12(row.collection_created_at)}</td>
@@ -281,53 +293,51 @@ export default function CollectionTransfersPage() {
                       <td className="px-3">{row.subscription_year ?? '—'}</td>
                       <td className="px-3">{status[row.workflow_status] || row.workflow_status || '—'}</td>
                     </tr>
-                  ))}
-                  {!loading && !collections.length && (
-                    <tr>
-                      <td colSpan={18} className="p-10 text-center text-muted-foreground">
-                        لا توجد تحصيلات متاحة للتوريد.
-                      </td>
-                    </tr>
+                    );
+                  })}
+                  {(loading || !collections.length) && (
+                    <tr><td colSpan={18}>
+                      <div role="status" className="flex flex-col items-center gap-3 py-10 text-muted-foreground">
+                        {loading ? <Loader2 className="animate-spin" /> : <ReceiptText size={28} />}
+                        {loading ? 'جارٍ تحميل الإيصالات...' : 'لا توجد تحصيلات متاحة للتوريد.'}
+                      </div>
+                    </td></tr>
                   )}
                 </tbody>
               </table>
             </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
+        <Card className="ct-summary">
+          <CardHeader className="p-0">
             <CardTitle className="flex items-center gap-2">
-              <WalletCards className="h-5 w-5 text-primary" />
+              <WalletCards className="size-5 text-primary" />
               بيانات التوريد
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="rounded-lg bg-muted p-4">
-              <p className="text-sm text-muted-foreground">الإيصالات المختارة</p>
-              <p className="mt-1 text-2xl font-bold">{selected.length}</p>
-              <p className="mt-3 text-sm text-muted-foreground">الإجمالي</p>
-              <p className="mt-1 text-xl font-bold text-primary">{money(total)}</p>
+          <CardContent className="space-y-4 p-0">
+            <div className="ct-total" aria-live="polite">
+              <div className="flex items-center justify-between text-sm">
+                <span>الإيصالات المحددة</span>
+                <strong>{selected.length}</strong>
+              </div>
+              <div className="mt-3 border-t border-primary/15 pt-3 text-sm">إجمالي التوريدة</div>
+              <strong className="mt-1 block text-2xl tabular-nums">{money(total)}</strong>
             </div>
-            <Textarea
-              aria-label="ملاحظات اختيارية"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="ملاحظات اختيارية"
-            />
             <div className="space-y-2">
               <p className="text-sm font-medium">طريقة التوريد</p>
-              <div className="grid grid-cols-2 gap-2">
-                <Button type="button" variant={transferMethod === 'CASH' ? 'default' : 'outline'} onClick={() => setTransferMethod('CASH')}>
-                  نقدي
+              <div className="ct-methods">
+                <Button type="button" aria-pressed={transferMethod === 'CASH'} variant={transferMethod === 'CASH' ? 'default' : 'outline'} onClick={() => setTransferMethod('CASH')}>
+                  <Banknote /> نقدي
                 </Button>
-                <Button type="button" variant={transferMethod === 'BANK_TRANSFER' ? 'default' : 'outline'} onClick={() => setTransferMethod('BANK_TRANSFER')}>
-                  <Landmark className="ml-1 h-4 w-4" />
+                <Button type="button" aria-pressed={transferMethod === 'BANK_TRANSFER'} variant={transferMethod === 'BANK_TRANSFER' ? 'default' : 'outline'} onClick={() => setTransferMethod('BANK_TRANSFER')}>
+                  <Landmark className="size-4" />
                   تحويل بنكي
                 </Button>
               </div>
             </div>
             {transferMethod === 'BANK_TRANSFER' && (
-              <div className="space-y-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
+              <div className="space-y-3 rounded-xl bg-muted/40 p-3">
                 <p className="text-sm font-medium">بيانات الحوالة البنكية</p>
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium" htmlFor="collection-transfer-date">تاريخ الحوالة</label>
@@ -338,7 +348,7 @@ export default function CollectionTransfersPage() {
               </div>
             )}
             {transferMethod === 'CASH' && (
-              <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-3">
+              <div className="space-y-2 rounded-xl bg-muted/40 p-3">
                 <label className="text-sm font-medium" htmlFor="collection-transfer-cash-voucher">رقم الإذن</label>
                 <Input
                   id="collection-transfer-cash-voucher"
@@ -351,57 +361,31 @@ export default function CollectionTransfersPage() {
                 />
               </div>
             )}
-            <Button className="w-full" onClick={openConfirmation} disabled={saving || !selected.length}>
+            <Textarea
+              aria-label="ملاحظات اختيارية"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="ملاحظات اختيارية"
+            />
+            <Button className="w-full" onClick={openConfirmation} disabled={loading || saving || !selected.length}>
               <Send className="ml-2 h-4 w-4" />
-              إرسال للمالية
+              {saving ? 'جارٍ الإرسال...' : 'إرسال للمالية'}
             </Button>
           </CardContent>
         </Card>
       </div>
-      {/* <Card>
-        <CardHeader>
-          <CardTitle>توريداتي السابقة</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-right text-sm">
-              <thead className="border-b text-muted-foreground">
-                <tr>
-                  <th className="p-3">رقم التوريدة</th>
-                  <th>التاريخ</th>
-                  <th>عدد التحصيلات</th>
-                  <th>الإجمالي</th>
-                  <th>طريقة التوريد</th>
-                  <th>الحالة</th>
-                </tr>
-              </thead>
-              <tbody>
-                {transfers.map((row) => (
-                  <tr key={row.id} className="border-b">
-                    <td className="p-3 font-medium">{row.transfer_number}</td>
-                    <td>{date(row.created_at)}</td>
-                    <td>{row.collection_count}</td>
-                    <td>{money(row.total_amount)}</td>
-                    <td>{row.transfer_method === 'BANK_TRANSFER' ? 'تحويل بنكي' : 'نقدي'}</td>
-                    <td>{status[row.workflow_status] || row.workflow_status}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card> */}
-      <Dialog open={confirm} onOpenChange={setConfirm}>
+      <Dialog open={confirm} onOpenChange={open => { if (!saving) setConfirm(open); }}>
         <DialogContent dir="rtl" className="collection-transfers-dialog">
-          <DialogHeader>
+          <DialogHeader className="pr-8">
             <DialogTitle>تأكيد إرسال التوريدة</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
             سيتم إرسال {selected.length} إيصال بإجمالي {money(total)} إلى المالية بطريقة{' '}
             {transferMethod === 'BANK_TRANSFER' ? 'تحويل بنكي' : 'نقدية'}. بعد الإرسال لا يمكن تعديلها.
           </p>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirm(false)}>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <DialogFooter className="flex-wrap gap-2 space-x-0">
+            <Button variant="outline" disabled={saving} onClick={() => setConfirm(false)}>
               إلغاء
             </Button>
             <Button onClick={() => void submitTransfer()} disabled={saving}>

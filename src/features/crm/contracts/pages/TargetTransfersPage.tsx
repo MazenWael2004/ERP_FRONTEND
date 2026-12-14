@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, Check, ChevronsUpDown } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, Check, ChevronsUpDown, Eye, Info, Loader2, Search, Users } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { api } from 'src/shared/api/axios';
 import { useAuth } from 'src/features/auth/hooks/useAuth';
@@ -35,7 +35,7 @@ function RepresentativePicker({ label, value, options, onChange, disabled }: { l
 
 export default function TargetTransfersPage() {
   const { hasPermission } = useAuth();
-  const canWrite = hasPermission('/target-transfers', 'WRITE');
+  const canWrite = hasPermission('/target-transfers', 'READ');
   const [representatives, setRepresentatives] = useState<Representative[]>([]);
   const [source, setSource] = useState('');
   const [destination, setDestination] = useState('');
@@ -93,26 +93,136 @@ export default function TargetTransfersPage() {
     } finally { setSaving(false); }
   };
 
-  return <main dir="rtl" className="target-transfer-page space-y-5">
-    <div><h1 className="text-2xl font-bold">تحويل الأهداف </h1><p className="mt-1 text-sm text-muted-foreground">انقل جميع العملاء النشطين من مندوب إلى آخر.</p></div>
-    <Card><CardContent className="target-transfer-controls p-4">
-      <RepresentativePicker label="من المندوب" disabled={loading || saving} value={source} options={representatives} onChange={(value) => { setSource(value); setPreview(null); setNotice(''); }} />
-      <RepresentativePicker label="إلى المندوب" disabled={loading || saving} value={destination} options={representatives.filter((rep) => Boolean(rep.can_receive) && String(rep.id) !== source)} onChange={(value) => { setDestination(value); setPreview(null); setNotice(''); }} />
-      <Button type="button" onClick={() => void loadPreview()} disabled={!source || !destination || source === destination || loading || saving}>عرض العملاء</Button>
-    </CardContent></Card>
-    {error && <p role="alert" className="text-destructive">{error}</p>}
-    {notice && <p role="status" className="target-transfer-notice">{notice}</p>}
-    {preview && <Card><CardContent className="space-y-4 p-4">
-      <div><h2 className="text-lg font-bold">العملاء المطلوب نقلهم</h2><p className="mt-1 text-sm">من: {sourceName} · إلى: {destinationName} · عدد العملاء: {preview.length}</p></div>
-      <label className="target-transfer-field">بحث في المعاينة<Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="كود العميل أو اسم العميل" /></label>
-      <p className="text-sm text-muted-foreground">البحث للمعاينة فقط؛ سيتم نقل جميع العملاء المؤهلين.</p>
-      <div className="overflow-x-auto"><table className="w-full min-w-[600px] text-right text-sm"><thead><tr>{['كود العميل', 'اسم العميل', 'الفرع', 'تاريخ التسليم'].map((label) => <th key={label} className="border-b p-3">{label}</th>)}</tr></thead><tbody>
-        {visible.slice((page - 1) * 10, page * 10).map((row) => <tr key={row.id} className="border-b"><td className="p-3">{row.customer_code}</td><td className="p-3">{row.customer_name || '—'}</td><td className="p-3">{row.zone_name || '—'}</td><td className="p-3" dir="ltr">{row.target_assigned_at ? row.target_assigned_at.slice(0, 10).split('-').reverse().join('/') : '—'}</td></tr>)}
-        {!visible.length && <tr><td colSpan={4} className="p-6 text-center">{preview.length ? 'لا توجد نتائج مطابقة للبحث.' : 'لا يوجد عملاء مؤهلون للنقل.'}</td></tr>}
-      </tbody></table></div>
-      <div className="target-transfer-actions"><span>عرض {visible.length ? (page - 1) * 10 + 1 : 0}–{Math.min(page * 10, visible.length)} من {visible.length}</span><Button variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>السابق</Button><span>{page} / {pages}</span><Button variant="outline" disabled={page >= pages} onClick={() => setPage(page + 1)}>التالي</Button></div>
-      <div className="target-transfer-actions"><Button variant="outline" disabled={saving} onClick={() => setPreview(null)}>إلغاء</Button><Button disabled={!preview.length || !canWrite || saving} onClick={() => void transfer()}><ArrowLeftRight size={16} />{saving ? 'جارٍ النقل...' : 'نقل جميع العملاء'}</Button></div>
-      {!canWrite && <p className="text-sm text-muted-foreground">ليس لديك صلاحية نقل العملاء.</p>}
-    </CardContent></Card>}
-  </main>;
+  const first = (page - 1) * 10;
+  const busy = loading || saving;
+
+  return (
+    <main dir="rtl" className="target-transfer-page min-w-0 space-y-5 p-2 text-right md:p-5">
+      <header>
+        <h1 className="text-2xl font-bold">تحويل الأهداف</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          اختر المندوبين وراجع قائمة العملاء قبل تأكيد النقل.
+        </p>
+      </header>
+
+      <Card className="min-w-0 gap-0 rounded-2xl p-0 shadow-sm">
+        <CardContent className="target-transfer-controls">
+          <RepresentativePicker
+            label="المندوب الحالي"
+            disabled={busy}
+            value={source}
+            options={representatives}
+            onChange={(value) => {
+              setSource(value);
+              if (value === destination) setDestination('');
+              setPreview(null);
+              setNotice('');
+            }}
+          />
+          <span className="target-transfer-direction" aria-hidden="true"><ArrowLeft size={19} /></span>
+          <RepresentativePicker
+            label="المندوب المستلم"
+            disabled={busy}
+            value={destination}
+            options={representatives.filter((rep) => Boolean(rep.can_receive) && String(rep.id) !== source)}
+            onChange={(value) => { setDestination(value); setPreview(null); setNotice(''); }}
+          />
+          <Button
+            type="button"
+            onClick={() => void loadPreview()}
+            disabled={!source || !destinationName || source === destination || busy}
+          >
+            {loading ? <Loader2 className="animate-spin" /> : <Eye />}
+            {loading ? 'جارٍ التحميل...' : 'عرض العملاء'}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {error && <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">{error}</p>}
+      {notice && (
+        <p role="status" className="flex items-center gap-2 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+          <Check size={18} />{notice}
+        </p>
+      )}
+
+      {!preview && !notice && !error && (
+        <div role="status" className="flex flex-col items-center gap-2 rounded-2xl border border-dashed bg-card/50 px-4 py-10 text-center">
+          <span className="mb-1 rounded-2xl bg-primary/10 p-3 text-primary">
+            {loading ? <Loader2 className="animate-spin" /> : <Users />}
+          </span>
+          <h2 className="font-semibold">{loading ? 'جارٍ تحميل العملاء...' : 'معاينة العملاء'}</h2>
+          {!loading && <p className="text-sm text-muted-foreground">اضغط على «عرض العملاء» لمراجعة جميع العملاء المؤهلين للنقل.</p>}
+        </div>
+      )}
+
+      {preview && (
+        <Card className="min-w-0 gap-0 overflow-hidden rounded-2xl p-0 shadow-sm">
+          <CardContent className="min-w-0 p-0">
+            <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+              <div className="min-w-0">
+                <h2 className="flex items-center gap-2 text-lg font-bold">
+                  العملاء المطلوب نقلهم
+                  <span className="rounded-full bg-primary/10 px-3 py-1 text-sm text-primary">{preview.length}</span>
+                </h2>
+                <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  <bdi>{sourceName}</bdi><ArrowLeft size={16} className="text-primary" /><bdi>{destinationName}</bdi>
+                </p>
+              </div>
+              {!!preview.length && (
+                <label className="relative w-full sm:max-w-xs">
+                  <Search size={17} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Input type="search" aria-label="بحث في المعاينة" value={search}
+                    onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+                    placeholder="كود العميل أو اسم العميل" />
+                </label>
+              )}
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[580px] text-right text-sm">
+                <thead>
+                  <tr>{['كود العميل', 'اسم العميل', 'الفرع', 'تاريخ التسليم'].map((label) => <th key={label}>{label}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {visible.slice(first, first + 10).map((row) => (
+                    <tr key={row.id} className="hover:bg-muted/30">
+                      <td><bdi className="rounded-md bg-muted px-2 py-1 text-xs font-semibold">{row.customer_code}</bdi></td>
+                      <td className="font-semibold">{row.customer_name || '—'}</td>
+                      <td>{row.zone_name || '—'}</td>
+                      <td dir="ltr" className="text-right tabular-nums">{row.target_assigned_at ? row.target_assigned_at.slice(0, 10).split('-').reverse().join('/') : '—'}</td>
+                    </tr>
+                  ))}
+                  {!visible.length && (
+                    <tr><td colSpan={4} className="text-center text-muted-foreground">
+                      {preview.length ? 'لا توجد نتائج مطابقة للبحث.' : 'لا يوجد عملاء مؤهلون للنقل.'}
+                    </td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {pages > 1 && (
+              <nav aria-label="صفحات العملاء" className="target-transfer-actions border-b px-5 py-3 text-sm">
+                <span className="me-auto text-muted-foreground">عرض {first + 1}–{Math.min(first + 10, visible.length)} من {visible.length}</span>
+                <Button variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>السابق</Button>
+                <span>{page} / {pages}</span>
+                <Button variant="outline" disabled={page >= pages} onClick={() => setPage(page + 1)}>التالي</Button>
+              </nav>
+            )}
+            <footer className="flex flex-wrap items-center justify-between gap-4 p-5">
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Info size={17} className="shrink-0 text-primary" />
+                {!canWrite ? 'ليس لديك صلاحية نقل العملاء.' : 'البحث يغيّر المعاينة فقط. يشمل النقل كل العملاء المؤهلين.'}
+              </p>
+              <div className="target-transfer-actions">
+                <Button variant="outline" disabled={saving} onClick={() => setPreview(null)}>إلغاء</Button>
+                <Button disabled={!preview.length || !canWrite || !destinationName || saving} onClick={() => void transfer()}>
+                  {saving ? <Loader2 className="animate-spin" /> : <ArrowLeftRight />}
+                  {saving ? 'جارٍ النقل...' : `نقل جميع العملاء (${preview.length})`}
+                </Button>
+              </div>
+            </footer>
+          </CardContent>
+        </Card>
+      )}
+    </main>
+  );
 }

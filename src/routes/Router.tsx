@@ -38,6 +38,7 @@ import ViewUncollectedTargets from 'src/features/crm/collections/pages/ViewUncol
 import OutstandingReport from 'src/features/crm/collections/pages/OutstandingRecivablesReport';
 
 import OperationalReports from 'src/features/crm/reports/pages/OperationalReports';
+import SubscriptionSchedule from 'src/features/crm/reports/pages/SubscriptionSchedule';
 import SubscriptionDuesReport from 'src/features/crm/reports/pages/SubscriptionDuesReport';
 import RefundedCollectionsReport from 'src/features/crm/reports/pages/RefundedCollectionsReport';
 import AdditionalServiceRequestsReport from 'src/features/crm/reports/pages/AdditionalServiceRequestsReport';
@@ -63,7 +64,6 @@ import InstallationAssignment from 'src/features/crm/tasks/pages/AssignInstallat
 import ManagerOfAll from 'src/features/crm/management/pages/ManagerOfAll';
 import CollectAdditionalServices from 'src/features/crm/collections/pages/CollectAdditionalServices';
 import CollectJoiningFees from 'src/features/crm/collections/pages/CollectJoiningFees';
-import SubscriptionCollections from 'src/features/crm/collections/pages/SubscriptionCollections';
 import UserZoneAssignments from 'src/features/administration/user-zones/pages/UserZoneAssignments';
 import BankManagementPage from 'src/features/administration/banks/pages/BankManagementPage';
 import ContractFollowUp from 'src/features/crm/contracts/pages/ContractFollowUp';
@@ -150,7 +150,7 @@ const Router = [
       {
         path: 'users/new-user',
         element: (
-          <ProtectedRoute route="/users" action_code="CREATE">
+          <ProtectedRoute route="/users" action_code="READ">
             <ViewUsers />
           </ProtectedRoute>
         ),
@@ -158,7 +158,7 @@ const Router = [
       {
         path: 'users/edit',
         element: (
-          <ProtectedRoute route="/users" action_code="WRITE">
+          <ProtectedRoute route="/users" action_code="READ">
             <ViewUsers />
           </ProtectedRoute>
         ),
@@ -222,7 +222,7 @@ const Router = [
       {
         path: 'roles/edit',
         element: (
-          <ProtectedRoute route="/roles" action_code="WRITE">
+          <ProtectedRoute route="/roles" action_code="READ">
             <RoleManagementPage />
           </ProtectedRoute>
         ),
@@ -280,7 +280,7 @@ const Router = [
       {
         path: 'roles/new-role',
         element: (
-          <ProtectedRoute route="/roles" action_code="CREATE">
+          <ProtectedRoute route="/roles" action_code="READ">
             <RoleManagementPage />
           </ProtectedRoute>
         ),
@@ -299,7 +299,7 @@ const Router = [
       {
          path: 'programs/new-program',
         element: (
-          <ProtectedRoute route="/programs" action_code="CREATE">
+          <ProtectedRoute route="/programs" action_code="READ">
             <NewProgram />
           </ProtectedRoute>
         ),
@@ -307,7 +307,7 @@ const Router = [
        {
          path: 'programs/edit',
         element: (
-          <ProtectedRoute route="/programs" action_code="WRITE">
+          <ProtectedRoute route="/programs" action_code="READ">
             <EditProgram />
           </ProtectedRoute>
         ),
@@ -315,7 +315,7 @@ const Router = [
       {
         path:'add-new-collection',
         element: (
-          // <ProtectedRoute route="/collections" action_code="CREATE">
+          // <ProtectedRoute route="/collections" action_code="READ">
             <AddNewCollection />
           // </ProtectedRoute>
         ),
@@ -377,14 +377,6 @@ const Router = [
         ),
       },
       {
-        path: '/collect-subscriptions',
-        element: (
-          <ProtectedRoute route="/collect-subscriptions" action_code="READ">
-            <SubscriptionCollections />
-          </ProtectedRoute>
-        ),
-      },
-      {
         
         path: '/contract-follow-up',
         element:( 
@@ -421,6 +413,7 @@ const Router = [
           </ProtectedRoute>
         ),
       },
+      { path: '/subscription-schedule', element: <ProtectedRoute route="/subscription-schedule" action_code="READ"><SubscriptionSchedule /></ProtectedRoute> },
       { path: '/subscription-statement', element: <ProtectedRoute route="/operational-reports" action_code="READ"><SubscriptionStatement /></ProtectedRoute> },
       {
         path: '/subscription-dues-report',
@@ -471,7 +464,7 @@ const Router = [
       },
       {
         path: '/targets',
-        element: <ProtectedRoute route="/collect-subscriptions" action_code="READ"><AssignedContracts /></ProtectedRoute>,
+        element: <ProtectedRoute route="/targets" action_code="READ"><AssignedContracts /></ProtectedRoute>,
       },
       {
         path:'/assigned-contracts',

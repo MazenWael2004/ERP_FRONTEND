@@ -7,14 +7,15 @@ import {
   Loader2,
   MapPin,
   Package,
+  ReceiptText,
+  Send,
   Plus,
   Search,
   Trash2,
   UserRound,
   Wrench,
 } from 'lucide-react';
-import CardBox from 'src/components/shared/CardBox';
-import BreadcrumbComp from 'src/layouts/full/shared/breadcrumb/BreadcrumbComp';
+import './service-order.css';
 import { Button } from 'src/components/ui/button';
 import { Input } from 'src/components/ui/input';
 import { Label } from 'src/components/ui/label';
@@ -83,6 +84,7 @@ const workflowStatusLabels: Record<string, string> = {
   UNDER_INSTALLATION: 'قيد التنفيذ',
   INSTALLED: 'تم التركيب',
   ACTIVATED: 'مفعل',
+  DELIVERED: 'تم التسليم',
   REJECTED: 'مرفوض',
 };
 const workflowStatusLabel = (status?: string) =>
@@ -123,7 +125,7 @@ function SearchableSelect({
           <ChevronsUpDown className="absolute left-3 h-4 w-4 text-muted-foreground" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent dir="rtl" align="start" className="w-[--radix-popover-trigger-width] p-0">
+      <PopoverContent dir="rtl" align="start" className="w-[var(--radix-popover-trigger-width)] p-0">
         <Command>
           <CommandInput placeholder="ابحث في القائمة..." />
           <CommandList>
@@ -164,7 +166,7 @@ function SearchableSelect({
 
 export default function AdditionalServiceRequestPage({ hardware = false }: { hardware?: boolean }) {
   const { hasPermission } = useAuth();
-  const canCreate = hasPermission(hardware ? '/hardware-request' : '/add-new-request', 'CREATE');
+  const canCreate = hasPermission(hardware ? '/hardware-request' : '/add-new-request', 'READ');
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [contractId, setContractId] = useState('');
   const [selectedContract, setSelectedContract] = useState<Contract | null>(null);
@@ -327,6 +329,7 @@ export default function AdditionalServiceRequestPage({ hardware = false }: { har
                       <Input
                         className="mx-auto h-10 w-20 rounded-lg border-border bg-card text-center focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
                         type="number"
+                        aria-label={'كمية ' + (item.nameAr || item.nameEn)}
                         min={1}
                         value={item.quantity}
                         onChange={(event) => updateQuantity(item.id, Number(event.target.value))}
@@ -371,251 +374,223 @@ export default function AdditionalServiceRequestPage({ hardware = false }: { har
     </div>
   );
 
-  return (
-    <div className="space-y-6" dir="rtl">
-      <BreadcrumbComp
-        breadCrumbBg={false}
-        title={hardware ? 'طلب الأجهزة' : 'طلب خدمات إضافية'}
-        items={[{ title: 'CRM', to: '/' }, { title: hardware ? 'طلب الأجهزة' : 'طلب خدمات إضافية' }]}
-      />
-      <CardBox>
-        <div className="mb-8 border-b pb-5">
-          <h2 className="text-xl font-bold text-foreground">{hardware ? 'طلب الأجهزة' : 'طلب خدمات إضافية'}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            ابحث برقم العقد، راجع بيانات العميل، ثم أضف {hardware ? 'الأجهزة' : 'الخدمات'} المطلوبة.
-            {hardware ? ' يُرسل الطلب إلى شركة الأجهزة للتنفيذ.' : ' يُرسل الطلب للاعتماد ولا ينشئ تحصيلًا الآن.'}
-          </p>
-        </div>
-        {!canCreate ? (
-          <p className="text-destructive">{hardware ? 'ليس لديك صلاحية إنشاء طلبات الأجهزة.' : 'ليس لديك صلاحية إنشاء طلبات خدمات إضافية.'}</p>
-        ) : (
-          <div className="space-y-7">
-            <div className="rounded-2xl border bg-muted/20 p-5">
-              <div className="max-w-2xl space-y-2">
-                <Label htmlFor="request-contract-id" className="font-bold text-foreground">
-                  كود العميل <span className="text-destructive">*</span>
-                </Label>
-                <div className="flex flex-wrap gap-3 sm:flex-nowrap">
-                  <Input
-                    id="request-contract-id"
-                    inputMode="numeric"
-                    dir="ltr"
-                    value={contractId}
-                    onChange={(event) => {
+  if (!hardware) {
+    const money = (amount: number) => amount.toLocaleString('ar-EG') + ' ج.م';
+    const ready = selectedContract?.id === Number(contractId) && serviceItems.length > 0;
+    return (
+      <main className="service-order" dir="rtl">
+        <header>
+          <h1>طلب خدمات إضافية</h1>
+          <p>اختر العقد وأضف الخدمات المطلوبة، ثم راجع التكلفة قبل الإرسال.</p>
+        </header>
+        {!canCreate ? <p role="alert">ليس لديك صلاحية إنشاء طلبات خدمات إضافية.</p> : (
+          <div className="order-layout">
+            <div className="order-main">
+              <section>
+                <h2><UserRound /> بيانات العقد</h2>
+                <Label htmlFor="request-contract-id">رقم العقد</Label>
+                <div className="order-controls">
+                  <Input id="request-contract-id" inputMode="numeric" placeholder="أدخل رقم العقد"
+                    value={contractId} disabled={loadingContract || saving}
+                    onChange={event => {
                       setContractId(event.target.value.replace(/\D/g, ''));
                       setSelectedContract(null);
                     }}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') {
-                        event.preventDefault();
-                        void searchContract();
-                      }
-                    }}
-                    placeholder="مثال: 123"
-                    className="h-11 min-w-0 flex-1 rounded-lg border-border bg-card text-right shadow-sm focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
-                  />
-                  <Button
-                    type="button"
-                    className="h-11 shrink-0 rounded-lg px-5 font-bold shadow-sm focus-visible:ring-primary"
-                    onClick={() => void searchContract()}
-                    disabled={loadingContract || loadingCatalog}
-                  >
-                    {loadingContract ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Search className="me-2 h-4 w-4" />
-                    )}
-                    بحث
+                    onKeyDown={event => {
+                      if (event.key === 'Enter' && contractId && !loadingCatalog) void searchContract();
+                    }} />
+                  <Button onClick={() => void searchContract()}
+                    disabled={!contractId || loadingCatalog || loadingContract || saving}>
+                    {loadingContract ? <Loader2 className="animate-spin" /> : <Search />} بحث
                   </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  اكتب رقم العقد فقط لعرض بيانات العميل والعقد.
-                </p>
+                {selectedContract && (
+                  <div className="order-contract" aria-live="polite">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <strong>{selectedContract.customerNameAr || selectedContract.customerNameEn}</strong>
+                      <Badge variant="secondary">{workflowStatusLabel(selectedContract.workflowStatus)}</Badge>
+                    </div>
+                    <dl>
+                      <div><dt>كود العميل</dt><dd>{selectedContract.customerCode || '—'}</dd></div>
+                      <div><dt>الفرع</dt><dd>{selectedContract.zoneNameAr || selectedContract.zoneNameEn || '—'}</dd></div>
+                      <div><dt>تاريخ العقد</dt><dd>{selectedContract.contractDate
+                        ? new Intl.DateTimeFormat('ar-EG').format(new Date(selectedContract.contractDate)) : '—'}</dd></div>
+                    </dl>
+                  </div>
+                )}
+              </section>
+              <section>
+                <h2><Package /> الخدمات الإضافية</h2>
+                <div className="order-controls">
+                  <SearchableSelect value={selectedServiceId} onValueChange={setSelectedServiceId}
+                    options={catalogOptions} placeholder={selectedContract ? 'ابحث باسم الخدمة أو السعر' : 'ابحث عن العقد أولًا'}
+                    emptyMessage="لا توجد خدمات إضافية متاحة" disabled={!selectedContract || saving} />
+                  <Button onClick={addItem} disabled={!selectedContract || !selectedServiceId || saving}>
+                    <Plus /> إضافة
+                  </Button>
+                </div>
+                {serviceItems.length ? (
+                  <div className="mt-4">{renderItems(serviceItems, '')}</div>
+                ) : (
+                  <div className="order-empty">
+                    <Package size={24} />
+                    <span>ستظهر الخدمات المختارة هنا مع الكميات والأسعار.</span>
+                  </div>
+                )}
+                <div className="order-notes">
+                  <Label htmlFor="request-notes">ملاحظات <span>اختياري</span></Label>
+                  <span dir="ltr">{notes.length} / 1000</span>
+                </div>
+                <Textarea id="request-notes" value={notes} maxLength={1000} disabled={saving}
+                  onChange={event => setNotes(event.target.value)} placeholder="أضف تفاصيل تساعد مدير العمليات في مراجعة الطلب" />
+              </section>
+            </div>
+            <aside>
+              <h2><ReceiptText /> ملخص الطلب</h2>
+              <div aria-live="polite">
+                <div className="order-upfront">
+                  <span>إجمالي السعر المبدئي</span>
+                  <strong>{money(total)}</strong>
+                </div>
+                <dl className="order-prices">
+                  <div><dt>الاشتراك الحالي</dt><dd>{selectedContract ? money(currentMonthlySubscription) : '—'}</dd></div>
+                  <div><dt>الزيادة الشهرية</dt><dd>{money(addedMonthlySubscription)}</dd></div>
+                  <div><dt>الاشتراك الشهري الجديد</dt><dd>{selectedContract ? money(totalMonthlySubscription) : '—'}</dd></div>
+                </dl>
               </div>
-              {selectedContract && (
-                <div className="mt-5 overflow-hidden rounded-xl border bg-card shadow-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-primary/5 px-4 py-3">
-                    <div className="flex items-center gap-2 font-bold text-foreground">
-                      <UserRound className="h-4 w-4 text-primary" />
-                      ملخص العميل والعقد
-                    </div>
-                    <Badge variant="secondary">العقد #{selectedContract.id}</Badge>
-                  </div>
-                  <div className={`grid gap-px bg-border sm:grid-cols-2 ${hardware ? 'xl:grid-cols-3' : 'xl:grid-cols-4'}`}>
-                    <div className="bg-card p-4">
-                      <p className="text-xs font-semibold text-muted-foreground">اسم العميل</p>
-                      <p className="mt-1 font-semibold">
-                        {selectedContract.customerNameAr || selectedContract.customerNameEn || '—'}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        كود العميل: {selectedContract.customerCode || '—'}
-                      </p>
-                    </div>
-                    <div className="bg-card p-4">
-                      <p className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
-                        <MapPin className="h-3.5 w-3.5" />
-                        الفرع
-                      </p>
-                      <p className="mt-1 font-semibold">
-                        {selectedContract.zoneNameAr || selectedContract.zoneNameEn || '—'}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        الحالة: {workflowStatusLabel(selectedContract.workflowStatus)}
-                      </p>
-                    </div>
-                    <div className="bg-card p-4">
-                      <p className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
-                        <CalendarDays className="h-3.5 w-3.5" />
-                        تاريخ العقد
-                      </p>
-                      <p className="mt-1 font-semibold">
-                        {selectedContract.contractDate
-                          ? new Intl.DateTimeFormat('ar-EG').format(
-                              new Date(selectedContract.contractDate),
-                            )
-                          : '—'}
-                      </p>
-                    </div>
-                    {!hardware && <div className="bg-card p-4">
-                      <p className="text-xs font-semibold text-muted-foreground">الاشتراك الشهري الحالي</p>
-                      <p className="mt-1 font-semibold">
-                        {currentMonthlySubscription.toLocaleString('ar-EG')} ج.م/شهر
-                      </p>
-                    </div>}
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="rounded-2xl border bg-card p-5 shadow-sm">
-              <div className="mb-5">
-                <h3 className="font-bold text-foreground">إضافة بنود الطلب</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  ابحث عن {hardware ? 'الجهاز' : 'الخدمة'} بالاسم أو السعر.
-                  {!selectedContract && ' ابحث عن العقد أولًا للمتابعة.'}
-                </p>
-              </div>
-              {!hardware ? (
-                  <div className="grid gap-3 rounded-xl border bg-muted/20 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                    <div className="space-y-2">
-                      <Label className="font-bold text-foreground">الخدمة الإضافية</Label>
-                      <SearchableSelect
-                        value={selectedServiceId}
-                        onValueChange={setSelectedServiceId}
-                        options={catalogOptions}
-                        placeholder={
-                          selectedContract
-                            ? 'ابحث عن وحدة إضافية أو خدمة نسخ'
-                            : 'ابحث عن العقد أولًا'
-                        }
-                        emptyMessage="لا توجد خدمات إضافية متاحة"
-                        disabled={!selectedContract}
-                      />
-                    </div>
-                    <Button
-                      type="button"
-                      className="h-11 rounded-lg font-bold shadow-sm focus-visible:ring-primary"
-                      onClick={addItem}
-                      disabled={!selectedContract || !selectedServiceId}
-                    >
-                      <Plus className="me-2 h-4 w-4" />
-                      إضافة
-                    </Button>
-                  </div>
-              ) : (
-                  <div className="grid gap-3 rounded-xl border bg-muted/20 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                    <div className="space-y-2">
-                      <Label className="font-bold text-foreground">الجهاز</Label>
-                      <SearchableSelect
-                        value={selectedServiceId}
-                        onValueChange={setSelectedServiceId}
-                        options={catalogOptions}
-                        placeholder={selectedContract ? 'ابحث عن جهاز' : 'ابحث عن العقد أولًا'}
-                        emptyMessage="لا توجد أجهزة متاحة"
-                        disabled={!selectedContract}
-                      />
-                    </div>
-                    <Button
-                      type="button"
-                      className="h-11 rounded-lg font-bold shadow-sm focus-visible:ring-primary"
-                      onClick={addItem}
-                      disabled={!selectedContract || !selectedServiceId}
-                    >
-                      <Plus className="me-2 h-4 w-4" />
-                      إضافة
-                    </Button>
-                  </div>
-              )}
-            </div>
-            <div className="space-y-5">
-              {!hardware && <div>
-                <div className="mb-3 flex items-center gap-2">
-                  <Package className="h-4 w-4 text-primary" />
-                  <h3 className="font-bold text-foreground">الخدمات الإضافية المختارة</h3>
-                </div>
-                {renderItems(serviceItems, 'لم تتم إضافة خدمات إضافية.')}
-              </div>}
-              {hardware && <div>
-                <div className="mb-3 flex items-center gap-2">
-                  <Wrench className="h-4 w-4 text-primary" />
-                  <h3 className="font-bold text-foreground">الأجهزة المختارة</h3>
-                </div>
-                {renderItems(hardwareItems, 'لم تتم إضافة أجهزة.')}
-              </div>}
-              {hardware ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/5 px-5 py-4">
-                  <span className="font-bold text-foreground">إجمالي الأجهزة</span>
-                  <span className="text-xl font-bold text-primary">{total.toLocaleString('ar-EG')} ج.م</span>
-                </div>
-              ) : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-2xl border bg-muted/40 p-4">
-                  <p className="text-sm font-semibold text-muted-foreground">إجمالي السعر المبدئي</p>
-                  <p className="mt-1 text-2xl font-bold">{total.toLocaleString('ar-EG')} ج.م</p>
-                </div>
-                <div className="rounded-2xl border bg-muted/40 p-4">
-                  <p className="text-sm font-semibold text-muted-foreground">الاشتراك الشهري الحالي</p>
-                  <p className="mt-1 text-2xl font-bold">
-                    {currentMonthlySubscription.toLocaleString('ar-EG')} ج.م/شهر
-                  </p>
-                </div>
-                <div className="rounded-2xl border bg-muted/40 p-4">
-                  <p className="text-sm font-semibold text-muted-foreground">زيادة الاشتراك الشهري</p>
-                  <p className="mt-1 text-2xl font-bold">
-                    +{addedMonthlySubscription.toLocaleString('ar-EG')} ج.م/شهر
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
-                  <p className="text-sm font-bold text-foreground">إجمالي الاشتراك الشهري الجديد</p>
-                  <p className="mt-1 text-2xl font-bold">
-                    {totalMonthlySubscription.toLocaleString('ar-EG')} ج.م/شهر
-                  </p>
-                </div>
-              </div>}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="request-notes" className="font-bold text-foreground">ملاحظات إضافية</Label>
-              <Textarea
-                id="request-notes"
-                className="mt-0 min-h-24 rounded-lg border-border bg-card shadow-sm focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                maxLength={1000}
-                placeholder={hardware ? 'أي تفاصيل يحتاجها فريق الأجهزة...' : 'أي تفاصيل يحتاجها مدير العمليات...'}
-              />
-              <p className="text-left text-xs text-muted-foreground">{notes.length}/1000</p>
-            </div>
-            <div className="flex justify-end border-t pt-5">
-              <Button
-                type="button"
-                className="h-11 min-w-40 rounded-lg font-bold shadow-sm focus-visible:ring-primary"
-                onClick={submit}
-                disabled={saving}
-              >
-                {saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{hardware ? 'إرسال طلب الأجهزة' : 'إرسال للمراجعة'}
+              <Button className="w-full" onClick={submit} disabled={!ready || saving || loadingContract}>
+                {saving ? <Loader2 className="animate-spin" /> : <Send />} إرسال للمراجعة
               </Button>
-            </div>
+              <p>يراجع مدير العمليات الطلب قبل الاعتماد. لن يتم تحصيل أي مبلغ عند الإرسال.</p>
+            </aside>
           </div>
         )}
-      </CardBox>
-    </div>
+      </main>
+    );
+  }
+
+  const deviceCount = hardwareItems.reduce((sum, item) => sum + item.quantity, 0);
+  return (
+    <main className="service-order" dir="rtl">
+      <header>
+        <h1>طلب الأجهزة</h1>
+        <p>ابحث عن العقد، ثم أضف الأجهزة وراجع الكميات والتكلفة قبل الإرسال.</p>
+      </header>
+      {!canCreate ? <p role="alert">ليس لديك صلاحية إنشاء طلبات الأجهزة.</p> : (
+        <div className="order-layout">
+          <div className="order-main">
+            <section>
+              <h2><UserRound /> بيانات العميل</h2>
+                <Label htmlFor="request-contract-id">رقم العقد</Label>
+                <div className="order-controls">
+                  <Input id="request-contract-id" inputMode="numeric" placeholder="أدخل رقم العقد"
+                    value={contractId} disabled={loadingContract || saving}
+                    onChange={event => {
+                      setContractId(event.target.value.replace(/\D/g, ''));
+                      setSelectedContract(null);
+                    }}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter' && contractId && !loadingCatalog) void searchContract();
+                    }} />
+                  <Button onClick={() => void searchContract()}
+                    disabled={!contractId || loadingCatalog || loadingContract || saving}>
+                    {loadingContract ? <Loader2 className="animate-spin" /> : <Search />} بحث
+                  </Button>
+                </div>
+            {selectedContract && (
+              <div className="mt-5 overflow-hidden rounded-xl border bg-card shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-primary/5 px-4 py-3">
+                  <div className="flex items-center gap-2 font-bold text-foreground">
+                    <UserRound className="h-4 w-4 text-primary" />
+                    ملخص العميل والعقد
+                  </div>
+                  <Badge variant="secondary">العقد #{selectedContract.id}</Badge>
+                </div>
+                <div className="grid gap-px bg-border sm:grid-cols-2 xl:grid-cols-3">
+                  <div className="bg-card p-4">
+                    <p className="text-xs font-semibold text-muted-foreground">اسم العميل</p>
+                    <p className="mt-1 font-semibold">
+                      {selectedContract.customerNameAr || selectedContract.customerNameEn || '—'}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      كود العميل: {selectedContract.customerCode || '—'}
+                    </p>
+                  </div>
+                  <div className="bg-card p-4">
+                    <p className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                      <MapPin className="h-3.5 w-3.5" />
+                      الفرع
+                    </p>
+                    <p className="mt-1 font-semibold">
+                      {selectedContract.zoneNameAr || selectedContract.zoneNameEn || '—'}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      الحالة: {workflowStatusLabel(selectedContract.workflowStatus)}
+                    </p>
+                  </div>
+                  <div className="bg-card p-4">
+                    <p className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                      <CalendarDays className="h-3.5 w-3.5" />
+                      تاريخ العقد
+                    </p>
+                    <p className="mt-1 font-semibold">
+                      {selectedContract.contractDate
+                        ? new Intl.DateTimeFormat('ar-EG').format(
+                            new Date(selectedContract.contractDate),
+                          )
+                        : '—'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+            </section>
+            <section>
+              <h2><Wrench /> الأجهزة المطلوبة</h2>
+              <div className="order-controls">
+                <SearchableSelect
+                  value={selectedServiceId}
+                  onValueChange={setSelectedServiceId}
+                  options={catalogOptions}
+                  placeholder={selectedContract ? 'ابحث باسم الجهاز أو السعر' : 'ابحث عن العقد أولًا'}
+                  emptyMessage="لا توجد أجهزة متاحة"
+                  disabled={!selectedContract}
+                />
+                <Button onClick={addItem} disabled={!selectedContract || !selectedServiceId || saving}>
+                  <Plus /> إضافة
+                </Button>
+              </div>
+              {hardwareItems.length ? (
+                <div className="mt-4">{renderItems(hardwareItems, '')}</div>
+              ) : (
+                <div className="order-empty"><Package size={20} /> لم تتم إضافة أجهزة بعد</div>
+              )}
+              <div className="order-notes">
+                <Label htmlFor="request-notes">ملاحظات إضافية <span>اختياري</span></Label>
+                <span dir="ltr">{notes.length}/1000</span>
+              </div>
+              <Textarea id="request-notes" maxLength={1000} value={notes}
+                onChange={event => setNotes(event.target.value)}
+                placeholder="أي تفاصيل يحتاجها فريق الأجهزة..." />
+            </section>
+          </div>
+          <aside>
+            <h2><ReceiptText /> ملخص الطلب</h2>
+            <div className="order-upfront">
+              <span>إجمالي تكلفة الأجهزة</span>
+              <strong>{total.toLocaleString('ar-EG')} ج.م</strong>
+            </div>
+            <dl className="order-prices">
+              <div><dt>عدد الأصناف</dt><dd>{hardwareItems.length.toLocaleString('ar-EG')}</dd></div>
+              <div><dt>عدد الأجهزة</dt><dd>{deviceCount.toLocaleString('ar-EG')}</dd></div>
+            </dl>
+            <Button className="w-full" onClick={submit} disabled={saving || loadingContract || !selectedContract || !deviceCount}>
+              {saving ? <Loader2 className="animate-spin" /> : <Send />} إرسال طلب الأجهزة
+            </Button>
+            <p>يُرسل الطلب إلى شركة الأجهزة للتنفيذ.</p>
+          </aside>
+        </div>
+      )}
+    </main>
   );
 }

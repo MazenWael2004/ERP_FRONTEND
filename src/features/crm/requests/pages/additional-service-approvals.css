@@ -1,40 +1,86 @@
+.approvals .roles-panel { container:approvals-panel / inline-size }
 .additional-service-filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-  align-items: end;
-  gap: 12px;
+  display:grid; grid-template-columns:minmax(265px,1.65fr) repeat(2,minmax(125px,1fr)) repeat(2,minmax(150px,1fr)) auto;
+  grid-auto-rows:max-content; align-items:end; gap:12px; padding:20px;
+}
+.additional-service-filters > div { min-width:0; display:grid; grid-template-rows:auto minmax(46px,auto) }
+.additional-service-filters > div > * { min-width:0 }
+.additional-service-filters input { display:block; max-height:none }
+.approval-picker [cmdk-input-wrapper] { flex:0 0 auto; min-height:48px; gap:6px }
+.approval-picker [cmdk-input-wrapper] input {
+  display:block; flex:1 1 0%; min-width:0; width:auto; padding:0 4px;
+}
+.additional-service-filters label { display:block; font-weight:600; font-size:13px }
+.additional-service-filters :is(input,button), .approval-picker input {
+  box-sizing:border-box; min-height:46px; height:46px; flex-shrink:0; border-radius:11px; font-size:14px; line-height:22px;
+}
+.additional-service-filters :is(input,button[role=combobox]),.approval-dialog textarea {
+  width:100%; min-width:0; padding:0 12px; border:1px solid var(--edge);
+  background:var(--soft); color:var(--ink); box-shadow:none;
+}
+.additional-service-filters button[role=combobox] { padding-left:38px }
+.additional-service-filters #contract-search { padding-right:38px }
+.additional-service-filters :is(input,button):focus-visible,.approval-dialog textarea:focus-visible {
+  outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--tint); background:var(--surface);
+}
+.approvals,.approval-dialog { --edge:color-mix(in srgb,var(--sub) 32%,var(--surface)) }
+.approvals .roles-tools { padding-top:0; gap:10px }
+.approvals .roles-empty { gap:10px; padding:56px 20px }
+.approval-count,.approval-table small,.approval-cost dt { color:var(--sub); font-size:13px }
+.approval-table small { display:block; margin-top:4px; text-align:right }
+.approval-table :is(th,td) { padding:14px; vertical-align:middle }
+.approval-table .approval-monthly { color:var(--accent); font-weight:700 }
+.approval-table .approval-items { min-width:165px; max-width:280px; white-space:normal; overflow-wrap:anywhere }
+.approval-items > div,.approval-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+.approval-status { color:#975307; background:#fff4d9; padding:4px 10px; border-radius:20px; font-weight:600; font-size:12px }
+.dark .approval-status { color:#ffd68a; background:#49351c }
+.approval-items { display:grid; gap:8px }
+.approval-items > div { font-weight:600 }
+.approval-items span { color:var(--accent); background:var(--tint); font-size:12px; border-radius:7px; padding:3px 8px }
+.approval-items summary { cursor:pointer; color:var(--accent); font-size:13px }
+.approval-items p { white-space:pre-wrap; margin-top:6px }
+.approval-cost { background:var(--soft); border-radius:12px; padding:13px; display:grid; gap:9px }
+.approval-cost div { display:flex; gap:8px; justify-content:space-between; flex-wrap:wrap; align-items:center }
+.approval-cost dd { font-weight:700; white-space:nowrap }
+.approval-cost div:last-child dd { color:var(--accent) }
+.approval-actions { width:max-content; min-width:170px; flex-wrap:nowrap; justify-content:center }
+.approval-actions button { border-radius:10px; gap:6px; padding:0 12px }
+.approval-actions button:last-child { background:transparent; color:#ce3847; border-color:#db54604d }
+.approval-actions button:last-child:hover { background:#db546012 }
+.dark .approval-actions button:last-child { color:#ff9aa5 }
+.approval-actions span { color:var(--sub); font-size:13px; text-align:center }
+.approval-dialog textarea { display:block; box-sizing:border-box; flex-shrink:0; height:100px; min-height:100px; padding:12px; border-radius:11px; line-height:1.7; resize:vertical }
+.approval-dialog p { color:var(--sub); line-height:1.75 }
+.approval-dialog .approval-cost { margin-top:12px }
+@container approvals-panel (max-width:1080px) {
+  .additional-service-filters { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
+@container approvals-panel (max-width:790px) {
+  .additional-service-filters { grid-template-columns:repeat(2,minmax(0,1fr)); padding:14px; gap:10px }
+  .additional-service-filters > :first-child,.additional-service-filters__clear { grid-column:1/-1 }
+  .approvals .roles-tabs { flex-wrap:wrap }
+  .additional-service-filters input[type=date] { padding-inline:8px }
 }
 
-.additional-service-filters input,
-.additional-service-filters button {
-  box-sizing: border-box;
-  min-height: 42px;
-  border-radius: 8px;
-  font-size: 14px;
+@container approvals-panel (max-width:390px) {
+  .additional-service-filters { grid-template-columns:minmax(0,1fr) }
 }
-
-.additional-service-filters input,
-.additional-service-filters button[role='combobox'] {
-  width: 100%;
-  border: 1px solid var(--color-border);
-  background-color: var(--color-card);
-  color: var(--color-foreground);
+.approvals button:not([role=combobox]), .approval-dialog .approval-footer button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  flex-shrink:0;
+  min-width:max-content;
+  min-height:46px;
+  height:auto;
+  line-height:22px;
+  white-space:nowrap;
 }
-
-.additional-service-filters input {
-  padding: 8px 12px;
-}
-
-.additional-service-filters button[role='combobox'] {
-  padding: 8px 12px 8px 40px;
-}
-
-.additional-service-filters input:focus-visible,
-.additional-service-filters button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.additional-service-filters__clear {
-  padding: 8px 16px;
+.approvals button svg, .approval-footer button svg { flex-shrink:0 }
+.approval-dialog .approval-footer { display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end }
+.approval-dialog .approval-footer button { margin:0; padding-inline:18px }
+@media(max-width:480px) {
+  .approval-dialog .approval-footer { flex-direction:column-reverse }
+  .approval-dialog .approval-footer button { width:100%; min-width:0; white-space:normal }
 }

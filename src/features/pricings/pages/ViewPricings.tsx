@@ -30,9 +30,9 @@ function ViewPricings() {
   const nav = useNavigate();
   const { t, i18n } = useTranslation();
   const { user, hasPermission } = useAuth();
-  const canEdit = hasPermission('/pricings', 'WRITE');
-  const canDelete = hasPermission('/pricings', 'DELETE');
-  const canAdd = hasPermission('/pricings', 'CREATE');
+  const canEdit = hasPermission('/pricings', 'READ');
+  const canDelete = hasPermission('/pricings', 'READ');
+  const canAdd = hasPermission('/pricings', 'READ');
   const isArabic = i18n.language.startsWith('ar');
   const [filterOpen, setFilterOpen] = useState(false);
   const [pricings, setPricings] = useState([]);

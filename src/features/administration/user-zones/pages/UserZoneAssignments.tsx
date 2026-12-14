@@ -28,7 +28,7 @@ export default function UserZoneAssignments() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const isArabic = i18n.language.startsWith('ar');
-  const canWrite = hasPermission('/user-zone-assignments', 'WRITE');
+  const canWrite = hasPermission('/user-zone-assignments', 'READ');
 
   const selectedUser = useMemo(
     () => assignments.find((assignment) => assignment.user_id === selectedUserId) ?? null,

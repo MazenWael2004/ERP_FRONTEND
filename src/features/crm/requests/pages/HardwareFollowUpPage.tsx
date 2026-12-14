@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Loader2, RefreshCw, X } from 'lucide-react';
+import { Check, Clock3, Loader2, Monitor, RefreshCw, RotateCcw, Search, X } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import Swal from 'sweetalert2';
 import { api } from 'src/shared/api/axios';
 import { useAuth } from 'src/features/auth/hooks/useAuth';
 import { Button } from 'src/components/ui/button';
-import { Badge } from 'src/components/ui/badge';
-import CardBox from 'src/components/shared/CardBox';
-import BreadcrumbComp from 'src/layouts/full/shared/breadcrumb/BreadcrumbComp';
+import '../../../roles/pages/roles.css';
+import './hardware-follow-up.css';
 import { Input } from 'src/components/ui/input';
 import { Label } from 'src/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'src/components/ui/table';
 
 type Outcome = 'EXECUTED' | 'NOT_EXECUTED';
 type Request = {
@@ -38,7 +36,7 @@ function loadErrorMessage(error: unknown) {
 
 export default function HardwareFollowUpPage() {
   const { hasPermission } = useAuth();
-  const canDecide = hasPermission('/hardware-follow-up', 'WRITE');
+  const canDecide = hasPermission('/hardware-follow-up', 'READ');
   const [rows, setRows] = useState<Request[]>([]);
   const [requestNumber, setRequestNumber] = useState('');
   const [customerCode, setCustomerCode] = useState('');
@@ -87,121 +85,116 @@ export default function HardwareFollowUpPage() {
   const visibleRows = rows.filter((row) =>
     matches(row.id, requestNumber) && matches(row.contractId, customerCode) && matches(row.requester, requester),
   );
-  const columnCount = canDecide ? 11 : 10;
+  const clearFilters = () => {
+    setRequestNumber('');
+    setCustomerCode('');
+    setRequester('');
+  };
+  const filters = [
+    { id: 'hardware-request-number', label: 'رقم الطلب', value: requestNumber, change: setRequestNumber },
+    { id: 'hardware-customer-code', label: 'كود العميل', value: customerCode, change: setCustomerCode },
+    { id: 'hardware-requester', label: 'مقدم الطلب', value: requester, change: setRequester },
+  ];
+  const headers = ['رقم الطلب', 'كود العميل', 'مقدم الطلب', 'البند', 'سعر الوحدة', 'الكمية',
+    'إجمالي البند', 'إجمالي الطلب', 'ملاحظات الطلب', 'حالة الطلب', ...(canDecide ? ['الإجراء'] : [])];
 
   return (
-    <main dir="rtl" className="space-y-6">
-      <BreadcrumbComp
-        breadCrumbBg={false}
-        title="متابعة طلبات الأجهزة"
-        items={[{ title: 'CRM', to: '/' }, { title: 'متابعة طلبات الأجهزة' }]}
-      />
-      <CardBox>
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-semibold">متابعة طلبات الأجهزة</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              الطلبات التي تنتظر تسجيل نتيجة التنفيذ من شركة الأجهزة.
-            </p>
-          </div>
-          <Button variant="outline" disabled={loading || saving !== null} onClick={() => void load()}>
-            <RefreshCw className={`me-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            تحديث
+    <main dir="rtl" className="roles-view hardware-queue">
+      <header className="roles-intro">
+        <div>
+          <h1>متابعة طلبات الأجهزة</h1>
+          <p>راجع بنود كل طلب وسجّل نتيجة التنفيذ للطلب بالكامل.</p>
+        </div>
+        <Button variant="outline" disabled={loading || saving !== null} onClick={() => void load()}>
+          <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> تحديث
+        </Button>
+      </header>
+      <section className="roles-panel" aria-label="طلبات الأجهزة">
+        <div className="hardware-filters">
+          {filters.map(filter => (
+            <div key={filter.id}>
+              <Label htmlFor={filter.id}>{filter.label}</Label>
+              <div className="relative">
+                <Search size={16} aria-hidden="true" />
+                <Input id={filter.id} type="search" value={filter.value}
+                  onChange={event => filter.change(event.target.value)}
+                  placeholder={'بحث ب' + filter.label} />
+              </div>
+            </div>
+          ))}
+          <Button variant="outline" onClick={clearFilters} disabled={!filters.some(filter => filter.value)}>
+            <RotateCcw size={16} /> مسح البحث
           </Button>
         </div>
-        <div className="mb-5 flex flex-wrap items-end gap-3 rounded-xl border bg-muted/20 p-4">
-          <div className="w-full space-y-2 sm:max-w-52">
-            <Label htmlFor="hardware-request-number">رقم الطلب</Label>
-            <Input id="hardware-request-number" value={requestNumber} onChange={(event) => setRequestNumber(event.target.value)} placeholder="البحث برقم الطلب" />
-          </div>
-          <div className="w-full space-y-2 sm:max-w-52">
-            <Label htmlFor="hardware-customer-code">كود العميل</Label>
-            <Input id="hardware-customer-code" value={customerCode} onChange={(event) => setCustomerCode(event.target.value)} placeholder="البحث بكود العميل" />
-          </div>
-          <div className="w-full space-y-2 sm:max-w-52">
-            <Label htmlFor="hardware-requester">مقدم الطلب</Label>
-            <Input id="hardware-requester" value={requester} onChange={(event) => setRequester(event.target.value)} placeholder="البحث بمقدم الطلب" />
-          </div>
-          <Button variant="outline" onClick={() => { setRequestNumber(''); setCustomerCode(''); setRequester(''); }} disabled={!requestNumber && !customerCode && !requester}>
-            مسح البحث
-          </Button>
+        <div className="hardware-banner">
+          <h2><Clock3 size={17} /> قائمة الانتظار</h2>
+          {!loading && !error && <span aria-live="polite">الطلبات المعروضة {visibleRows.length} من {rows.length}</span>}
         </div>
-        {!loading && !error && (
-          <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
-            عرض {visibleRows.length} من {rows.length} طلبات تحت الانتظار.
-          </p>
-        )}
-        <div className="overflow-x-auto rounded-xl border">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/50 [&>th]:whitespace-nowrap [&>th]:text-start [&>th]:font-bold [&>th]:text-foreground">
-                <TableHead>رقم الطلب</TableHead>
-                <TableHead>كود العميل</TableHead>
-                <TableHead>مقدم الطلب</TableHead>
-                <TableHead>البند</TableHead>
-                <TableHead>سعر الوحدة</TableHead>
-                <TableHead>الكمية</TableHead>
-                <TableHead>إجمالي البند</TableHead>
-                <TableHead>إجمالي الطلب</TableHead>
-                <TableHead>ملاحظات الطلب</TableHead>
-                <TableHead>حالة الطلب</TableHead>
-                {canDecide && <TableHead>الإجراء</TableHead>}
-              </TableRow>
-            </TableHeader>
-            {loading || error || visibleRows.length === 0 ? (
-              <TableBody>
-                <TableRow>
-                  <TableCell colSpan={columnCount} className="py-10 text-center text-muted-foreground">
-                    {loading ? (
-                      <span role="status" aria-label="جارٍ تحميل الطلبات">
-                        <Loader2 className="mx-auto h-5 w-5 animate-spin" />
-                      </span>
-                    ) : error ? (
-                      <span role="alert">{error}</span>
-                    ) : rows.length ? 'لا توجد طلبات مطابقة للبحث.' : 'لا توجد طلبات أجهزة تحت الانتظار.'}
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            ) : visibleRows.map((row) => {
-              const total = row.items.reduce((sum, item) => sum + item.total, 0);
+        <div className="overflow-x-auto" role="region" aria-label="جدول طلبات الأجهزة" tabIndex={0}>
+          <table className="roles-table">
+            <thead>
+              <tr>{headers.map(label => <th key={label} scope="col">{label}</th>)}</tr>
+            </thead>
+            {loading || error || !visibleRows.length ? (
+              <tbody>
+                <tr>
+                  <td colSpan={headers.length}>
+                    <div className="roles-empty" role={error ? 'alert' : 'status'}>
+                      {loading ? <><Loader2 className="animate-spin" />جارٍ تحميل الطلبات…</>
+                        : error || (rows.length ? 'لا توجد طلبات مطابقة للبحث.' : 'لا توجد طلبات أجهزة في الانتظار.')}
+                      {!loading && !error && rows.length > 0 && <button onClick={clearFilters}>عرض كل الطلبات</button>}
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            ) : visibleRows.map(row => {
+              const total = row.items.reduce((sum, item) => sum + Number(item.total), 0);
+              const count = row.items.length;
               return (
-                <TableBody key={row.id} className="border-b last:border-0">
-                  {row.items.map((item) => (
-                    <TableRow key={item.id} className="align-top">
-                      <TableCell className="font-semibold">{row.id}</TableCell>
-                      <TableCell>{row.contractId}</TableCell>
-                      <TableCell className="min-w-28">{row.requester || '—'}</TableCell>
-                      <TableCell className="min-w-32">{item.name}</TableCell>
-                      <TableCell className="whitespace-nowrap">{money.format(item.price)}</TableCell>
-                      <TableCell>{item.quantity}</TableCell>
-                      <TableCell className="whitespace-nowrap font-medium">{money.format(item.total)}</TableCell>
-                          <TableCell className="whitespace-nowrap font-semibold">
-                            {money.format(total)}
-                          </TableCell>
-                          <TableCell className="min-w-40 whitespace-pre-wrap break-words">
-                            {row.notes && !contractCreationNotes.has(row.notes) ? row.notes : ''}
-                          </TableCell>
-                          <TableCell><Badge variant="secondary">تحت الانتظار</Badge></TableCell>
+                <tbody key={row.id} className="hardware-request">
+                  {row.items.map((item, index) => (
+                    <tr key={item.id}>
+                      {index === 0 && (
+                        <>
+                          <td rowSpan={count}><strong><bdi>#{row.id}</bdi></strong></td>
+                          <td rowSpan={count}><bdi>{row.contractId}</bdi></td>
+                          <td rowSpan={count} className="hardware-person">{row.requester || '—'}</td>
+                        </>
+                      )}
+                      <td><div className="hardware-item"><Monitor size={16} />{item.name}</div></td>
+                      <td>{money.format(item.price)}</td>
+                      <td className="hardware-quantity">{item.quantity}</td>
+                      <td>{money.format(item.total)}</td>
+                      {index === 0 && (
+                        <>
+                          <td rowSpan={count} className="hardware-total">{money.format(total)}</td>
+                          <td rowSpan={count} className="hardware-notes">
+                            {row.notes && !contractCreationNotes.has(row.notes) ? row.notes : '—'}
+                          </td>
+                          <td rowSpan={count}><span className="hardware-pending">تحت الانتظار</span></td>
                           {canDecide && (
-                            <TableCell>
-                              <div className="flex gap-2 whitespace-nowrap">
-                                <Button size="sm" disabled={saving !== null} onClick={() => void decide(row.id, 'EXECUTED')}>
-                                  <Check className="me-1 h-4 w-4" /> تم التنفيذ
+                            <td rowSpan={count}>
+                              <div className="hardware-actions">
+                                <Button disabled={saving !== null} onClick={() => void decide(row.id, 'EXECUTED')}>
+                                  <Check size={16} /> تم التنفيذ
                                 </Button>
-                                <Button size="sm" variant="destructive" disabled={saving !== null} onClick={() => void decide(row.id, 'NOT_EXECUTED')}>
-                                  <X className="me-1 h-4 w-4" /> لم يتم التنفيذ
+                                <Button variant="outline" disabled={saving !== null}
+                                  onClick={() => void decide(row.id, 'NOT_EXECUTED')}>
+                                  <X size={16} /> لم يتم التنفيذ
                                 </Button>
                               </div>
-                            </TableCell>
+                            </td>
                           )}
-                    </TableRow>
+                        </>
+                      )}
+                    </tr>
                   ))}
-                </TableBody>
+                </tbody>
               );
             })}
-          </Table>
+          </table>
         </div>
-      </CardBox>
+      </section>
     </main>
   );
 }
