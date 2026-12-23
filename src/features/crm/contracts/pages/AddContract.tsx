@@ -65,11 +65,10 @@ import {
   fetchPaymentMethods,
 } from '../api/contractService';
 
-function generateMonthOptions(locale: string, startOffset = 0) {
-  const now = new Date();
+function generateMonthOptions(locale: string, startOffset = 0, startDate = new Date()) {
 
   return Array.from({ length: 12 }, (_, offset) => {
-    const date = new Date(now.getFullYear(), now.getMonth() + startOffset + offset, 1);
+    const date = new Date(startDate.getFullYear(), startDate.getMonth() + startOffset + offset, 1);
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
 
@@ -80,7 +79,11 @@ function generateMonthOptions(locale: string, startOffset = 0) {
   });
 }
 
-const currentDate = () => new Date().toISOString().slice(0, 10);
+const currentDate = () => {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value || '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
+};
 const ADD_CONTRACT_DRAFT_KEY = 'b-connect:add-contract:draft:v1';
 
 const readAddContractDraft = () => {
@@ -736,6 +739,7 @@ export default function AddCustomerContract() {
   ========================================================= */
 
   const customerMode = watch('customerMode');
+  const installationDate = watch('installationDate');
   const customerId = watch('customerId');
 
   useEffect(() => {
@@ -753,7 +757,7 @@ export default function AddCustomerContract() {
       if (!cancelled) setInactiveCustomers(response.data.data.map((row: any) => {
         const payload = row.reactivationPayload || {};
         return {
-          ...row, id: String(row.id), code: String(row.id), nameAr: payload.customerNameAr || '',
+          ...row, id: String(row.id), code: String(row.customer_code ?? ''), nameAr: payload.customerNameAr || '',
           type: Number(payload.customerTypeId) === 1 ? 'PHARMACEUTICAL' : 'COMMERCIAL',
           structure: payload.structure || '', licenseNumber: payload.licenseNumber || '',
           taxNumber: payload.taxNumber || '', registrationNumber: payload.registrationNumber || '',
@@ -1144,7 +1148,12 @@ export default function AddCustomerContract() {
   );
 
   const monthOptions = useMemo(() => {
-    if (customerMode !== 'reactivate' || !reactivationBilledMonths.length) return generateMonthOptions(languageLocale);
+    if (customerMode !== 'reactivate') {
+      if (!/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(installationDate || '')) return [];
+      const [year, month] = installationDate.split('-').map(Number);
+      return generateMonthOptions(languageLocale, 0, new Date(year, month - 1, 1));
+    }
+    if (!reactivationBilledMonths.length) return generateMonthOptions(languageLocale);
     const sortedBilledMonths = [...reactivationBilledMonths].sort();
     const latest = sortedBilledMonths[sortedBilledMonths.length - 1];
     if (!latest || !/^\d{4}-(0[1-9]|1[0-2])$/.test(latest)) return generateMonthOptions(languageLocale);
@@ -1152,7 +1161,7 @@ export default function AddCustomerContract() {
     const now = new Date();
     const offset = Math.max(0, (year - now.getFullYear()) * 12 + month - 1 - now.getMonth() + 1);
     return generateMonthOptions(languageLocale, offset);
-  }, [languageLocale, customerMode, reactivationBilledMonths]);
+  }, [languageLocale, customerMode, reactivationBilledMonths, installationDate]);
 
   const mainSubscriptionServices = availableServices.filter(
     (service) =>
@@ -1964,7 +1973,7 @@ export default function AddCustomerContract() {
       },
       contacts: [
         {
-          type: 'OWNER',
+          type: ['TENANT', 'RENTER', 'LESSEE'].includes(String(workflowContract.contact_type || '').toUpperCase()) ? 'Tenant' : 'OWNER',
           nameEn: workflowContract.contact_name_en || '',
           nameAr: workflowContract.contact_name_ar || '',
           nationalId: workflowContract.contact_national_id || '',
@@ -2052,6 +2061,7 @@ export default function AddCustomerContract() {
         zoneId: data.zoneId,
         address: data.address,
         contact: {
+          type: data.contacts?.[0]?.type,
           nameEn: data.contacts?.[0]?.nameEn,
           nameAr: data.contacts?.[0]?.nameAr,
           nationalId: data.contacts?.[0]?.nationalId,
@@ -2269,6 +2279,15 @@ export default function AddCustomerContract() {
       }),
     }));
 
+    const initialPaymentsPayload = (data.initialPayments || []).map((payment: any) => {
+      const method = paymentMethods.find((item: any) => Number(item.id) === Number(payment?.paymentMethodId));
+      const isPaysky = String(method?.code || '').toUpperCase().replace(/_/g, '') === 'PAYSKY';
+      return {
+        amount: Number(payment?.amount || 0),
+        paymentMethodId: Number(payment?.paymentMethodId || 0),
+        paymentDetails: { ...(payment?.paymentDetails || {}), ...(isPaysky ? { transactionDate: currentDate() } : {}) },
+      };
+    });
     const payload: Record<string, any> = {
       customerNameAr: data.customerNameAr,
       establishmentStatus: data.customerMode === 'reactivate' ? 'REACTIVATED' : 'NEW',
@@ -2315,12 +2334,8 @@ export default function AddCustomerContract() {
       // Legacy fields are retained for older servers; the API uses initialPayments
       // when present and creates one collection receipt for each entry.
       paymentMethodId: Number(data.initialPayments?.[0]?.paymentMethodId || 0),
-      paymentDetails: data.initialPayments?.[0]?.paymentDetails || {},
-      initialPayments: (data.initialPayments || []).map((payment: any) => ({
-        amount: Number(payment?.amount || 0),
-        paymentMethodId: Number(payment?.paymentMethodId || 0),
-        paymentDetails: payment?.paymentDetails || {},
-      })),
+      paymentDetails: initialPaymentsPayload[0]?.paymentDetails || {},
+      initialPayments: initialPaymentsPayload,
       // Add-ons are created as a pending manager-approval request. Their
       // invoice and collection occur only after approval.
       addOnPayment: null,
@@ -2963,6 +2978,7 @@ export default function AddCustomerContract() {
                           value.trim().length >= 2 || 'اسم العميل يجب أن يحتوي على حرفين على الأقل',
                       })}
                       placeholder="مثال: صيدلية الأمل"
+                      readOnly={customerMode === 'reactivate'}
                       error={errors.customerNameAr?.message}
                     />
 
@@ -4503,11 +4519,17 @@ export default function AddCustomerContract() {
                             type="date"
                             min={workflowBillingEdit ? undefined : installationDateMin}
                             {...register('installationDate', {
-                              validate: (value) =>
-                                !value ||
-                                (workflowBillingEdit && value === String(workflowContract?.installation_date || '').slice(0, 10)) ||
-                                value >= installationDateMin ||
-                                'لا يمكن أن يكون تاريخ التركيب في الماضي',
+                              onChange: () => {
+                                if (customerMode !== 'reactivate') {
+                                  setValue('selectedMonths', [], { shouldDirty: true, shouldValidate: true });
+                                  revalidateNextDueDate();
+                                }
+                              },
+                              validate: (value) => {
+                                if (!value) return customerMode === 'reactivate' || 'تاريخ التركيب مطلوب';
+                                return (workflowBillingEdit && value === String(workflowContract?.installation_date || '').slice(0, 10)) ||
+                                  value >= installationDateMin || 'لا يمكن أن يكون تاريخ التركيب في الماضي';
+                              },
                             })}
                             aria-invalid={Boolean(errors.installationDate)}
                             className="h-11 rounded-xl pr-10"
@@ -5284,8 +5306,9 @@ export default function AddCustomerContract() {
 
                           {contractType && !currentContractTypeRule.autoSelectConsecutive && (
                             <p className="mt-1 text-xs text-muted-foreground">
-                              يظهر الشهر الحالي والشهر التالي. مع كل اختيار يظهر الشهر التالي للحفاظ
-                              على تسلسل الاشتراك.
+                              {customerMode === 'reactivate'
+                                ? 'يظهر الشهر التالي مع كل اختيار للحفاظ على تسلسل الاشتراك.'
+                                : 'يبدأ التحصيل من شهر التركيب بكامل قيمته، ويظهر الشهر التالي مع كل اختيار للحفاظ على تسلسل الاشتراك.'}
                             </p>
                           )}
 
@@ -5658,9 +5681,9 @@ export default function AddCustomerContract() {
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {activeStep === 2 && <>
-                    <div><Label>البرنامج</Label><select value={reactivationPlan.programId} onChange={(e) => setReactivationPlan((v) => ({ ...v, programId: e.target.value }))} className="mt-2 h-11 w-full rounded-xl border bg-background px-3"><option value="">اختر البرنامج</option>{programs.map((item: any) => <option key={item.id} value={item.id}>{item.name_en}</option>)}</select></div>
-                    <div><Label>خدمة الاشتراك</Label><select value={reactivationPlan.serviceId} onChange={(e) => { setReactivationPlan((v) => ({ ...v, serviceId: e.target.value })); setValue('mainSubscriptionServiceId', Number(e.target.value) || null); }} className="mt-2 h-11 w-full rounded-xl border bg-background px-3"><option value="">اختر الخدمة</option>{mainSubscriptionServices.map((item) => <option key={item.id} value={item.id}>{item.nameAr}</option>)}</select></div>
-                    <div><Label>نوع العقد</Label><select value={reactivationPlan.contractTypeId} onChange={(e) => { setReactivationPlan((v) => ({ ...v, contractTypeId: e.target.value })); setValue('selectedMonths', []); }} className="mt-2 h-11 w-full rounded-xl border bg-background px-3"><option value="">اختر نوع العقد</option>{contractTypes.map((item) => <option key={item.id} value={item.id}>{item.name_ar || item.name_en}</option>)}</select></div>
+                    <div><Label>البرنامج</Label><SearchableSelect value={reactivationPlan.programId} onValueChange={(value: string) => setReactivationPlan((v) => ({ ...v, programId: value }))} options={programs.map((item: any) => [String(item.id), item.name_en])} placeholder="اختر البرنامج" searchPlaceholder="ابحث عن البرنامج..." /></div>
+                    <div><Label>خدمة الاشتراك</Label><SearchableSelect value={reactivationPlan.serviceId} onValueChange={(value: string) => { setReactivationPlan((v) => ({ ...v, serviceId: value })); setValue('mainSubscriptionServiceId', Number(value) || null); }} options={mainSubscriptionServices.map((item) => [String(item.id), item.nameAr])} placeholder="اختر الخدمة" searchPlaceholder="ابحث عن خدمة الاشتراك..." /></div>
+                    <div><Label>نوع العقد</Label><SearchableSelect value={reactivationPlan.contractTypeId} onValueChange={(value: string) => { setReactivationPlan((v) => ({ ...v, contractTypeId: value })); setValue('selectedMonths', []); }} options={contractTypes.map((item) => [String(item.id), item.name_ar || item.name_en])} placeholder="اختر نوع العقد" searchPlaceholder="ابحث عن نوع العقد..." /></div>
                     <div><Label>تاريخ التركيب</Label><Input type="date" value={reactivationPlan.installationDate} onChange={(e) => setReactivationPlan((v) => ({ ...v, installationDate: e.target.value }))} className="mt-2 h-11" /></div>
                     <div><Label>ملاحظات العقد</Label><Input value={reactivationPlan.notes} maxLength={1000} onChange={(e) => setReactivationPlan((v) => ({ ...v, notes: e.target.value }))} className="mt-2 h-11" /></div>
                   </>}
@@ -6105,7 +6128,7 @@ function InitialPaymentsSection({
                     const selectedMethod = paymentMethods.find(
                       (item: any) => String(item.id) === String(nextValue),
                     );
-                    if (String(selectedMethod?.code || '').toUpperCase().replace(/_/g, '') === 'INSTAPAY') {
+                    if (['INSTAPAY', 'PAYSKY'].includes(String(selectedMethod?.code || '').toUpperCase().replace(/_/g, ''))) {
                       setValue(`${prefix}.paymentDetails.transactionDate`, currentDate(), {
                         shouldDirty: true,
                         shouldValidate: true,
@@ -6174,7 +6197,7 @@ function InitialPaymentsSection({
                       required: 'تاريخ العملية مطلوب',
                     })}
                     error={entryErrors.paymentDetails?.transactionDate?.message}
-                    disabled={code === 'INSTAPAY'}
+                    readOnly={code === 'INSTAPAY' || code === 'PAYSKY'}
                   />
                 </div>
               )}
@@ -6690,6 +6713,7 @@ function FormField({
   maxLength,
   inputMode,
   onInput,
+  readOnly,
 }: any) {
   return (
     <div>
@@ -6704,6 +6728,7 @@ function FormField({
         maxLength={maxLength}
         inputMode={inputMode}
         onInput={onInput}
+        readOnly={readOnly}
         className="mt-2 h-11 rounded-xl"
       />
 

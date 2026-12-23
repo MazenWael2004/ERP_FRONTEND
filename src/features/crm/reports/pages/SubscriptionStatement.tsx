@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
-import { Download, FileDown, Search } from 'lucide-react';
+import { CalendarDays, Download, FileDown, FileText, Search, Wallet } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { api } from 'src/shared/api/axios';
 import { Button } from 'src/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from 'src/components/ui/card';
+import { Card, CardContent } from 'src/components/ui/card';
 import { Input } from 'src/components/ui/input';
 import './subscription-statement.css';
 const money = (v: any) =>
@@ -106,15 +106,21 @@ export default function SubscriptionStatement() {
     }, 500);
   };
   return (
-    <div dir="rtl" className="space-y-6 text-right print:p-0">
-      <div className="print:hidden">
-        <h1 className="text-2xl font-bold">كشف حساب الاشتراكات</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          متابعة الاستحقاقات الشهرية والسداد الجزئي.
-        </p>
+    <div dir="rtl" className="subscription-statement space-y-6 text-right print:p-0">
+      <div className="statement-heading print:hidden">
+        <div className="statement-heading-icon"><FileText size={23} /></div>
+        <div>
+          <h1 className="text-2xl font-bold">كشف حساب الاشتراكات</h1>
+          <p className="mt-1 text-sm text-muted-foreground">تابع الاستحقاقات الشهرية والمدفوعات والأرصدة المتبقية.</p>
+        </div>
       </div>
-      <Card className="print:hidden">
-        <CardContent className="subscription-statement-filters p-4">
+      <Card className="statement-filter-card print:hidden">
+        <CardContent className="p-5 sm:p-6">
+          <div className="statement-section-heading">
+            <div><h2>البحث عن كشف حساب</h2><p>أدخل كود العميل وحدد خيارات العرض.</p></div>
+            <Search size={19} aria-hidden="true" />
+          </div>
+          <div className="subscription-statement-filters">
           <label className="grid gap-1 text-sm">
             <span>كود العميل </span>
             <Input
@@ -152,57 +158,46 @@ export default function SubscriptionStatement() {
               className="min-w-32"
             />
           </label>
-          <Button onClick={() => void load()} disabled={loading}>
+          <Button className="statement-action statement-action-search" onClick={() => void load()} disabled={loading}>
             <Search className="ml-2 h-4 w-4" />
             بحث
           </Button>
           {data && (
             <>
-              <Button variant="outline" onClick={downloadPdf} disabled={exportingPdf}>
+              <Button variant="outline" className="statement-action statement-action-pdf" onClick={downloadPdf} disabled={exportingPdf}>
                 <FileDown className="ml-2 h-4 w-4" />
                 {exportingPdf ? 'جارٍ تجهيز PDF...' : 'تحميل PDF'}
               </Button>
-              <Button variant="outline" onClick={exportX}>
+              <Button variant="outline" className="statement-action statement-action-excel" onClick={exportX}>
                 <Download className="ml-2 h-4 w-4" />
                 Excel
               </Button>
             </>
           )}
+          </div>
         </CardContent>
       </Card>
-      {error && <p className="text-destructive">{error}</p>}
+      {error && <p role="alert" className="statement-error">{error}</p>}
+      {!data && !loading && !error && (
+        <div className="statement-empty"><div className="statement-empty-icon"><Search size={23} /></div><h2>ابحث عن كشف حساب</h2><p>أدخل كود العميل لعرض تفاصيل الاشتراكات.</p></div>
+      )}
       {data && (
         <>
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                {data.contract.customer_name_ar || data.contract.customer_name_en} — عقد #
-                {data.contract.contract_id}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-3 sm:grid-cols-3">
-              <div>
-                إجمالي المستحق
-                <strong className="block text-xl">{money(data.summary.total_due)}</strong>
-              </div>
-              <div>
-                إجمالي المحصل
-                <strong className="block text-xl text-emerald-700">
-                  {money(data.summary.total_paid)}
-                </strong>
-              </div>
-              <div>
-                إجمالي المتبقي
-                <strong className="block text-xl text-destructive">
-                  {money(data.summary.total_outstanding)}
-                </strong>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
+          <section className="statement-customer">
+            <div className="statement-customer-icon"><Wallet size={21} /></div>
+            <div className="min-w-0 flex-1"><p>كشف حساب العميل</p><h2>{data.contract.customer_name_ar || data.contract.customer_name_en || '—'}</h2></div>
+            {/* <div className="statement-customer-meta"><span>كود العميل <b>{data.contract.customer_code || '—'}</b></span><span>رقم العقد <b>{data.contract.contract_id}</b></span></div> */}
+          </section>
+          <div className="statement-summary">
+            <div className="statement-summary-card"><span>إجمالي المستحق</span><strong>{money(data.summary.total_due)}</strong><small>قيمة الاشتراكات المستحقة</small></div>
+            <div className="statement-summary-card statement-summary-paid"><span>إجمالي المحصل</span><strong>{money(data.summary.total_paid)}</strong><small>المبالغ التي تم سدادها</small></div>
+            <div className="statement-summary-card statement-summary-outstanding"><span>إجمالي المتبقي</span><strong>{money(data.summary.total_outstanding)}</strong><small>الرصيد المتبقي للسداد</small></div>
+          </div>
+          <Card className="statement-table-card">
+            <div className="statement-table-heading"><div className="flex items-center gap-3"><div className="statement-table-icon"><CalendarDays size={19} /></div><div><h2>تفاصيل الاستحقاقات الشهرية</h2><p>سجل الاشتراكات وحالة السداد</p></div></div><span className="statement-count">{data.rows.length.toLocaleString('en-US')} شهر</span></div>
             <CardContent className="overflow-x-auto p-0">
-              <table className="w-full min-w-[820px] text-sm">
-                <thead className="bg-muted">
+              <table className="statement-table w-full min-w-[820px] text-sm">
+                <thead>
                   <tr>
                     {['الشهر', 'السنة', 'المستحق', 'المحصل', 'المتبقي', 'الحالة'].map((h) => (
                       <th key={h} className="p-3 text-right">
@@ -212,7 +207,7 @@ export default function SubscriptionStatement() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.rows.map((r: any) => (
+                  {data.rows.length ? data.rows.map((r: any) => (
                     <tr key={r.billing_month} className="border-t">
                       <td className="p-3" dir="ltr">{r.month}</td>
                       <td dir="ltr">{r.year}</td>
@@ -221,9 +216,9 @@ export default function SubscriptionStatement() {
                       <td className={r.outstanding_amount ? 'text-destructive font-semibold' : ''}>
                         {money(r.outstanding_amount)}
                       </td>
-                      <td>{paymentStatusLabel[r.payment_status_code] || r.payment_status}</td>
+                      <td><span className={`statement-status statement-status-${String(r.payment_status_code || '').toLowerCase()}`}>{paymentStatusLabel[r.payment_status_code] || r.payment_status}</span></td>
                     </tr>
-                  ))}
+                  )) : <tr><td colSpan={6} className="statement-table-empty">لا توجد استحقاقات مطابقة للفلاتر.</td></tr>}
                 </tbody>
               </table>
             </CardContent>

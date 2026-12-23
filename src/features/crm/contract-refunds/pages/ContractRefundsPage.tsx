@@ -13,6 +13,7 @@ import {
 } from 'src/components/ui/dialog';
 import { Input } from 'src/components/ui/input';
 import { Textarea } from 'src/components/ui/textarea';
+import './contract-refunds.css';
 const money = (v: any) =>
   `${Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 })} ج.م`;
 const date = (value: string | null | undefined) =>
@@ -45,6 +46,10 @@ export default function ContractRefundsPage() {
       .catch(() => setError('تعذر تحميل قائمة البنوك.'));
   }, []);
   const total = useMemo(() => rows.reduce((s, r) => s + Number(r.amount || 0), 0), [rows]);
+  const bankOptions = useMemo(() => banks.map((bank) => ({
+    value: String(bank.id),
+    label: bank.nameAr || bank.nameEn || bank.name_ar || bank.name_en || bank.code || String(bank.id),
+  })), [banks]);
   const refund = async () => {
     if (!selected) return;
     if (!reason.trim()) {
@@ -79,7 +84,7 @@ export default function ContractRefundsPage() {
     }
   };
   return (
-    <div dir="rtl" className="space-y-6 p-4 md:p-6">
+    <div dir="rtl" className="contract-refunds-page space-y-6 p-4 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">رد مبالغ العقود المرفوضة</h1>
@@ -147,7 +152,7 @@ export default function ContractRefundsPage() {
                     <td>
                       <Button
                         size="sm"
-                        className="bg-rose-600 font-semibold text-white hover:bg-rose-700"
+                        className="contract-refunds-row-action bg-rose-600 font-semibold text-white hover:bg-rose-700"
                         onClick={() => {
                           setError('');
                           setSelected(row);
@@ -172,7 +177,7 @@ export default function ContractRefundsPage() {
         </CardContent>
       </Card>
       <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
-        <DialogContent dir="rtl">
+        <DialogContent dir="rtl" className="contract-refunds-dialog">
           <DialogHeader>
             <DialogTitle>تأكيد رد كامل المبلغ</DialogTitle>
           </DialogHeader>
@@ -180,7 +185,7 @@ export default function ContractRefundsPage() {
             الإيصال: {selected?.receipt_number} — المبلغ غير القابل للتعديل:{' '}
             <strong>{money(selected?.amount)}</strong>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="contract-refunds-method grid grid-cols-2 gap-2">
             <Button
               type="button"
               variant={method === 'CASH' ? 'default' : 'outline'}
@@ -204,10 +209,11 @@ export default function ContractRefundsPage() {
                 isSearchable
                 placeholder="ابحث عن البنك"
                 noOptionsMessage={() => 'لا توجد بنوك مطابقة'}
-                options={banks.map((bank) => ({ value: String(bank.id), label: bank.name_ar || bank.name_en }))}
-                value={banks.filter((bank) => String(bank.id) === bankId).map((bank) => ({ value: String(bank.id), label: bank.name_ar || bank.name_en }))[0] || null}
+                options={bankOptions}
+                value={bankOptions.find((bank) => bank.value === bankId) || null}
                 onChange={(option) => setBankId(option?.value || '')}
                 className="text-black"
+                classNamePrefix="contract-refunds-bank"
               />
             </label>
             <Input
@@ -221,7 +227,7 @@ export default function ContractRefundsPage() {
             onChange={(e) => setReason(e.target.value)}
             placeholder="سبب رد المبلغ (مطلوب)"
           />
-          <DialogFooter>
+          <DialogFooter className="contract-refunds-footer">
             <Button variant="outline" onClick={() => setSelected(null)}>
               إلغاء
             </Button>

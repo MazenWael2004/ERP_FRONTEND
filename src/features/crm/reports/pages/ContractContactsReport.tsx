@@ -43,7 +43,7 @@ const date = (input?: string | null) =>
     : '—';
 
 export default function ContractContactsReport() {
-  const pageSize = 50;
+  const pageSize = 10;
   const [filters, setFilters] = useState({
     search: '',
     zoneId: '',

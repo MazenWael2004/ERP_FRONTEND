@@ -144,7 +144,7 @@ export default function FinancialHistoryPage() {
     setError('');
     try {
       const filters = {
-        ...(contractId ? { contractId } : {}),
+        ...(contractId ? { customerCode: contractId } : {}),
         ...(fromDate ? { fromDate } : {}),
         ...(toDate ? { toDate } : {}),
       };
@@ -191,7 +191,7 @@ export default function FinancialHistoryPage() {
         row.transfer_number || '—',
         row.receipt_number || '—',
         row.customer_name || '—',
-        row.contract_id ?? '—',
+        row.customer_code ?? '—',
         row.amount ?? null,
         row.old_amount ?? null,
         row.new_amount ?? null,
@@ -324,7 +324,7 @@ export default function FinancialHistoryPage() {
                     </td>
                     <td className="p-3">{row.customer_name || '—'}</td>
                     <td className="whitespace-nowrap p-3" dir="ltr">
-                      {row.contract_id ? `${row.contract_id}` : '—'}
+                      {row.customer_code || '—'}
                     </td>
                     <td className="whitespace-nowrap p-3 font-semibold" dir="ltr">
                       {row.amount == null ? '—' : money(row.amount)}

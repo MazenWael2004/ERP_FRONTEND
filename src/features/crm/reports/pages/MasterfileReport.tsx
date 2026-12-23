@@ -128,7 +128,7 @@ const labels: any = {
 
 type MasterfileColumn = { key: string; header: string; value: (row: any) => string };
 const columns: MasterfileColumn[] = [
-  { key: 'contractId', header: 'كود العميل', value: (row) => value(row.contract_id) },
+  { key: 'contractId', header: 'كود العميل', value: (row) => value(row.customer_code) },
   { key: 'contractDate', header: 'تاريخ العقد', value: (row) => date(row.contract_date) },
 
   {
@@ -235,6 +235,11 @@ const columns: MasterfileColumn[] = [
     value: (row) => bilingual(row.program_name_ar, row.program_name_en),
   },
   {
+    key: 'subscriptionType',
+    header: 'نوع الاشتراك',
+    value: (row) => value(row.main_subscription_service_name_ar || row.main_subscription_service_name_en),
+  },
+  {
     key: 'subscriptionPrice',
     header: 'سعر الاشتراك الشهري',
     value: (row) => currency(row.subscription_price),
@@ -307,6 +312,7 @@ export default function MasterfileReport() {
     workflowStatus: '',
     ...defaultDateRange,
   });
+  const [appliedFilters, setAppliedFilters] = useState(filters);
   const [data, setData] = useState<any>({ rows: [], summary: {} });
   const [filterRows, setFilterRows] = useState<any[]>([]);
   const [page, setPage] = useState(1);
@@ -324,6 +330,7 @@ export default function MasterfileReport() {
       });
       setData(result || { rows: [], summary: {} });
       setPage(result?.pagination?.page || requestedPage);
+      setAppliedFilters(requestedFilters);
       setFilterRows((current) => (current.length ? current : result?.rows || []));
     } catch (requestError: any) {
       setError(requestError?.response?.data?.message || 'تعذر تحميل تقرير الملف الرئيسي.');
@@ -343,22 +350,22 @@ export default function MasterfileReport() {
     : 0;
   const lastVisibleRow = Math.min(pagination.page * pagination.pageSize, pagination.totalCount);
   const zones = useMemo(
-    () =>
+    () => data?.filterOptions?.zones ||
       Array.from(
         new Map(
           filterRows.filter((row) => row.zone_id).map((row) => [String(row.zone_id), row]),
         ).values(),
       ),
-    [filterRows],
+    [data?.filterOptions?.zones, filterRows],
   );
   const programs = useMemo(
-    () =>
+    () => data?.filterOptions?.programs ||
       Array.from(
         new Map(
           filterRows.filter((row) => row.program_id).map((row) => [String(row.program_id), row]),
         ).values(),
       ),
-    [filterRows],
+    [data?.filterOptions?.programs, filterRows],
   );
 
   const exportToExcel = () => {
@@ -418,7 +425,7 @@ export default function MasterfileReport() {
                 onChange={(event) => setFilters({ ...filters, search: event.target.value })}
                 className="pr-9"
                 inputMode="numeric"
-                placeholder="كود العميل (رقم العقد)"
+                placeholder="كود العميل"
               />
             </div>
           </label>
@@ -578,7 +585,7 @@ export default function MasterfileReport() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => void load(filters, pagination.page - 1)}
+                  onClick={() => void load(appliedFilters, pagination.page - 1)}
                   disabled={pagination.page <= 1}
                 >
                   السابق
@@ -590,7 +597,7 @@ export default function MasterfileReport() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => void load(filters, pagination.page + 1)}
+                  onClick={() => void load(appliedFilters, pagination.page + 1)}
                   disabled={pagination.page >= pagination.totalPages}
                 >
                   التالي

@@ -254,7 +254,7 @@ export default function AdditionalServiceRequestPage({ hardware = false }: { har
     }
     try {
       setLoadingContract(true);
-      const response = await fetchContractById(id, hardware);
+      const response = await fetchContractById(id, hardware, true);
       const contract = response.data as Contract;
       setSelectedContract({
         ...contract,
@@ -269,7 +269,7 @@ export default function AdditionalServiceRequestPage({ hardware = false }: { har
     }
   };
   const submit = async () => {
-    if (!selectedContract || selectedContract.id !== Number(contractId) || !items.length) {
+    if (!selectedContract || selectedContract.customerCode !== String(Number(contractId)) || !items.length) {
       await Swal.fire({
         icon: 'warning',
         title: 'بيانات ناقصة',
@@ -376,7 +376,7 @@ export default function AdditionalServiceRequestPage({ hardware = false }: { har
 
   if (!hardware) {
     const money = (amount: number) => amount.toLocaleString('ar-EG') + ' ج.م';
-    const ready = selectedContract?.id === Number(contractId) && serviceItems.length > 0;
+    const ready = selectedContract?.customerCode === String(Number(contractId)) && serviceItems.length > 0;
     return (
       <main className="service-order" dir="rtl">
         <header>
@@ -388,9 +388,9 @@ export default function AdditionalServiceRequestPage({ hardware = false }: { har
             <div className="order-main">
               <section>
                 <h2><UserRound /> بيانات العقد</h2>
-                <Label htmlFor="request-contract-id">رقم العقد</Label>
+                <Label htmlFor="request-contract-id">كود العميل</Label>
                 <div className="order-controls">
-                  <Input id="request-contract-id" inputMode="numeric" placeholder="أدخل رقم العقد"
+                  <Input id="request-contract-id" inputMode="numeric" placeholder="أدخل كود العميل"
                     value={contractId} disabled={loadingContract || saving}
                     onChange={event => {
                       setContractId(event.target.value.replace(/\D/g, ''));
@@ -481,9 +481,9 @@ export default function AdditionalServiceRequestPage({ hardware = false }: { har
           <div className="order-main">
             <section>
               <h2><UserRound /> بيانات العميل</h2>
-                <Label htmlFor="request-contract-id">رقم العقد</Label>
+                <Label htmlFor="request-contract-id">كود العميل</Label>
                 <div className="order-controls">
-                  <Input id="request-contract-id" inputMode="numeric" placeholder="أدخل رقم العقد"
+                  <Input id="request-contract-id" inputMode="numeric" placeholder="أدخل كود العميل"
                     value={contractId} disabled={loadingContract || saving}
                     onChange={event => {
                       setContractId(event.target.value.replace(/\D/g, ''));

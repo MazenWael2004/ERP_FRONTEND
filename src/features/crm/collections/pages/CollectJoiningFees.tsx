@@ -39,6 +39,7 @@ import './joining-fees.css';
 
 type JoiningFeeContract = {
   contract_id: number;
+  contract_code: number | null;
   customer_code: string;
   customer_name_ar?: string;
   customer_name_en?: string;
@@ -355,9 +356,9 @@ export default function CollectJoiningFees() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold">تحصيل الرصيد المتبقي للعقد</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          {/* <p className="mt-1 text-sm text-muted-foreground">
             ابحث برقم العقد أو كود العميل، ثم حصّل كامل الرصيد المتبقي بدفعة أو أكثر.
-          </p>
+          </p> */}
         </div>
         <Button variant="outline" onClick={() => void load()} disabled={loading}>
           <Loader2 className={cn('ml-2 h-4 w-4', loading && 'animate-spin')} />
@@ -382,7 +383,7 @@ export default function CollectJoiningFees() {
                   void load();
                 }
               }}
-              placeholder="رقم العقد أو كود العميل"
+              placeholder="كود العميل"
             />
             <Button onClick={() => void load()} disabled={loading}>
               <Search className="ml-1 h-4 w-4" />
@@ -409,7 +410,7 @@ export default function CollectJoiningFees() {
                         (كود العميل: {row.customer_code})
                       </span>
                     </p>
-                    <p className="mt-1 text-sm text-muted-foreground">العقد #{row.contract_id}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">رقم العقد: {row.contract_code ?? '—'}</p>
                     <div className="mt-2 flex flex-wrap gap-2">
                       <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">
                         المتبقي: {money(row.outstanding_amount)}
@@ -438,7 +439,7 @@ export default function CollectJoiningFees() {
             <DialogTitle>تحصيل الرصيد المتبقي للعقد</DialogTitle>
             <DialogDescription>
               {selected
-                ? `${selected.customer_name_ar || selected.customer_name_en || '—'} — عقد #${selected.contract_id}`
+                ? `${selected.customer_name_ar || selected.customer_name_en || '—'} — رقم العقد: ${selected.contract_code ?? '—'}`
                 : ''}
             </DialogDescription>
           </DialogHeader>

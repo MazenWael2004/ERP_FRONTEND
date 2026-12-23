@@ -220,7 +220,7 @@ export default function TicketWorkflowSearchablePage() {
     const matches = (value: unknown, query: string) => String(value ?? '').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
     return (!dateFrom || date >= dateFrom) && (!dateTo || date <= dateTo)
       && matches(row.ticket_number, ticketNumber)
-      && matches(row.contract_id, customerCode)
+      && matches(row.customer_code, customerCode)
       && (matches(row.customer_name_ar, customerName) || matches(row.customer_name_en, customerName));
   }), [rows, dateFrom, dateTo, ticketNumber, customerCode, customerName]);
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / 5));
@@ -509,7 +509,7 @@ export default function TicketWorkflowSearchablePage() {
                   <td dir="ltr" className="whitespace-nowrap p-4 font-medium">
                     {t.ticket_number}
                   </td>
-                  <td dir="ltr" className="whitespace-nowrap p-4">{t.contract_id}</td>
+                  <td dir="ltr" className="whitespace-nowrap p-4">{t.customer_code ?? '—'}</td>
                   <td className="p-4">{t.customer_name_ar || t.customer_name_en || '—'}</td>
                   <td className="whitespace-nowrap p-4">{t.contractor_name_ar || t.contractor_name_en || '—'}</td>
                   <td className="whitespace-nowrap p-4">{contractorRole(t.contractor_contact_type)}</td>

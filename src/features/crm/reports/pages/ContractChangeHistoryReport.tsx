@@ -96,7 +96,7 @@ export default function ContractChangeHistoryReport() {
             }}
           >
             <label className="grid gap-1 text-sm">
-              رقم العقد
+              كود العميل
               <Input
                 type="number"
                 min="1"
@@ -129,8 +129,8 @@ export default function ContractChangeHistoryReport() {
               <thead className="bg-muted/50">
                 <tr>
                   {[
-                    'التاريخ',
-                    'الوقت',
+                    'تاريخ العملية',
+                    'وقت العملية',
                     'كود العميل',
                     'اسم العميل',
                     'الإجراء',

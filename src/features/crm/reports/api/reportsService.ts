@@ -7,7 +7,8 @@ const report = async (path: string, startDate?: string, endDate?: string) => {
   return response.data.data;
 };
 
-export const fetchCollectionsReport = (startDate?: string, endDate?: string) => report('/reports/collections', startDate, endDate);
+export const fetchCollectionsReport = async (startDate?: string, endDate?: string, page?: number, service?: string) =>
+  (await api.get('/reports/collections', { params: { startDate: startDate || undefined, endDate: endDate || undefined, service: service || undefined, page, ...(page === undefined ? {} : { pageSize: 10 }) } })).data.data;
 export const fetchHardwareReport = (startDate?: string, endDate?: string) => report('/reports/hardware', startDate, endDate);
 export const fetchAdditionalUnitsReport = async (startDate?: string, endDate?: string, requestWorkflowStatus?: string) =>
   (await api.get('/reports/additional-units', { params: { startDate: startDate || undefined, endDate: endDate || undefined, requestWorkflowStatus: requestWorkflowStatus || undefined } })).data.data;
@@ -15,12 +16,15 @@ export const fetchReplicationServicesReport = async (startDate?: string, endDate
   (await api.get('/reports/replication-services', { params: { startDate: startDate || undefined, endDate: endDate || undefined, requestWorkflowStatus: requestWorkflowStatus || undefined } })).data.data;
 export const fetchSubscriptionDuesReport = (startDate?: string, endDate?: string) => report('/reports/subscription-dues', startDate, endDate);
 export const fetchRefundedCollectionsReport = (startDate?: string, endDate?: string) => report('/reports/refunded-collections', startDate, endDate);
-export const fetchSalesReport = async (startDate?: string, endDate?: string, workflowStatus?: string) => {
+export const fetchSalesReport = async (startDate?: string, endDate?: string, workflowStatus?: string, customerCode?: string, page?: number) => {
   const response = await api.get('/reports/sales', {
     params: {
       startDate: startDate || undefined,
       endDate: endDate || undefined,
       workflowStatus: workflowStatus || undefined,
+      customerCode: customerCode?.trim() || undefined,
+      page,
+      ...(page === undefined ? {} : { pageSize: 10, includeSummary: false }),
     },
   });
   return response.data.data;

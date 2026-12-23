@@ -87,7 +87,7 @@ export default function RoleManagementPage() {
         fetchRolePermissionCatalog(),
       ]);
       setRoles(rolesResponse.data || []);
-      setPages(catalogResponse.data?.pages || []);
+      setPages((catalogResponse.data?.pages || []).filter((page: Page) => page.route !== '/subscription-management'));
       setActions(catalogResponse.data?.actions || []);
     } catch (error) {
       console.error(error);

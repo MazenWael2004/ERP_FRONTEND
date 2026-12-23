@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from 'src/components/ui/button';
+import { Input } from 'src/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from 'src/components/ui/card';
 import { Progress } from 'src/components/ui/progress';
 import {
@@ -177,6 +178,13 @@ function TechnicianPerformance({
 }: {
   rows: DashboardSummary['technician_ticket_performance'];
 }) {
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const query = search.trim().toLocaleLowerCase();
+  const filteredRows = rows.filter((row) => String(row.user_name || '').toLocaleLowerCase().includes(query));
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / 10));
+  const currentPage = Math.min(page, totalPages);
+  const pageRows = filteredRows.slice((currentPage - 1) * 10, currentPage * 10);
   return (
     <Card className="gap-4 p-5">
       <CardHeader className="p-0">
@@ -189,8 +197,15 @@ function TechnicianPerformance({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 p-0">
-        {rows.length ? (
-          rows.map((row) => {
+        <Input
+          aria-label="البحث باسم ممثل الدعم الفني"
+          placeholder="ابحث باسم ممثل الدعم الفني"
+          value={search}
+          onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+          className="h-10 w-full"
+        />
+        {pageRows.length ? (
+          pageRows.map((row) => {
             const assigned = Number(row.assigned_ticket_count || 0);
             const resolved = Number(row.resolved_ticket_count || 0);
             const completionRate = assigned ? Math.round((resolved / assigned) * 100) : 0;
@@ -231,7 +246,17 @@ function TechnicianPerformance({
           })
         ) : (
           <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-            لا توجد تذاكر مسندة إلى ممثلي الدعم الفني حتى الآن.
+            {rows.length ? 'لا يوجد ممثل مطابق للبحث.' : 'لا توجد تذاكر مسندة إلى ممثلي الدعم الفني حتى الآن.'}
+          </div>
+        )}
+        {filteredRows.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm">
+            <span className="text-muted-foreground">عرض {number((currentPage - 1) * 10 + 1)}–{number(Math.min(currentPage * 10, filteredRows.length))} من {number(filteredRows.length)} ممثل</span>
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>السابق</Button>
+              <span className="text-xs text-muted-foreground">صفحة {number(currentPage)} من {number(totalPages)}</span>
+              <Button type="button" variant="outline" size="sm" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>التالي</Button>
+            </div>
           </div>
         )}
       </CardContent>
@@ -307,7 +332,7 @@ export default function TopManagementDashboard() {
         {
           title: 'إجمالي التحصيلات',
           value: money(summary.total_collected_this_month),
-          detail: 'كل التحصيلات المسجلة من بداية الشهر حتى الآن.',
+          detail: 'التحصيلات المسجلة خلال الشهر الحالي باستثناء المبالغ المرتجعة.',
           trend: collectionsTrend,
           icon: BadgeDollarSign,
           accent: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
@@ -367,7 +392,7 @@ export default function TopManagementDashboard() {
         {
           id: 'overdue-tickets',
           title: 'تذاكر دعم فني متأخرة',
-          description: `${number(Number(summary.alerts.overdue_ticket_count || 0))} تذاكر تجاوزت ${overdueThresholdLabel} دون حل من تاريخ فتح التذكرة.`,
+          description: `${number(Number(summary.alerts.overdue_ticket_count || 0))} تذاكر تجاوزت ${overdueThresholdLabel} دون حل منذ استلام الفني للتذكرة.`,
           icon: TicketCheck,
           accent: 'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300',
           border: 'border-violet-200 dark:border-violet-900',

@@ -92,7 +92,7 @@ export default function TargetAssignmentHistoryReport() {
         const people =
           `${row.previous_name || ''} ${row.new_name || ''} ${row.actor_name || ''}`.toLowerCase();
         return (
-          String(row.customer_code || row.contract_id)
+          String(row.customer_code || '')
             .toLowerCase()
             .includes(code.trim().toLowerCase()) &&
           (row.customer_name || '').toLowerCase().includes(name.trim().toLowerCase()) &&

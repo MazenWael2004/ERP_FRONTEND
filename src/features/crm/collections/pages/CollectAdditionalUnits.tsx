@@ -136,7 +136,7 @@ export default function CollectAdditionalUnits() {
     }
     try {
       setLoading(true);
-      const response = await fetchApprovedServiceRequestsForCollection(id);
+      const response = await fetchApprovedServiceRequestsForCollection(id, true);
       setRequests(response.data || []);
     } catch (error) {
       setRequests([]);

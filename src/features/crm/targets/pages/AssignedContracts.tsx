@@ -31,7 +31,10 @@ export default function AssignedContracts() {
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [filters, updateFilters] = useState<Record<string, string>>({});
+  const [filters, updateFilters] = useState<Record<string, string>>(() => {
+    const today = new Date().toLocaleDateString('sv-SE');
+    return { from: `${today.slice(0, 7)}-01`, to: today };
+  });
   const [page, setPage] = useState(1);
   const setFilters = (next: React.SetStateAction<Record<string, string>>) => {
     updateFilters(next);
@@ -93,9 +96,9 @@ export default function AssignedContracts() {
     <main dir="rtl" className="space-y-5 p-4 md:p-6">
       <div>
         <h1 className="text-2xl font-bold">أهدافي</h1>
-        <p className="text-muted-foreground">
+        {/* <p className="text-muted-foreground">
           العقود المفعّلة المسندة حاليًا · المبالغ بالجنيه المصري حسب شهر الاشتراك
-        </p>
+        </p> */}
       </div>
       <Card>
         <CardContent className="@container p-3">
@@ -159,7 +162,7 @@ export default function AssignedContracts() {
               <thead className="bg-muted/50">
                 <tr>
                   {[
-                    'رقم العقد',
+                 
                     'كود العميل',
                     'اسم العميل',
                     'الفرع',
@@ -194,7 +197,6 @@ export default function AssignedContracts() {
                 ) : (
                   pageRows.map((row) => (
                     <tr className="border-t" key={row.id}>
-                      <td className="p-3">{row.id}</td>
                       <td className="p-3">{row.customer_code || '—'}</td>
                       <td className="p-3">{row.customer_name_ar}</td>
                       <td className="p-3">{row.zone_name_ar || '—'}</td>
@@ -236,7 +238,7 @@ export default function AssignedContracts() {
                           aria-label={`تحصيل الاشتراكات للعقد ${row.id}`}
                           onClick={() => setSelected({
                             contractId: Number(row.id),
-                            customerCode: String(row.customer_code ?? row.id),
+                            customerCode: String(row.customer_code ?? ''),
                             customerName: row.customer_name_ar || row.customer_code || String(row.id),
                             monthlyAmount: Number(row.subscription_price ?? 0),
                             nextDueDate: row.next_subscription_due_date,

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   BarChart3,
   Boxes,
@@ -81,116 +81,9 @@ const collectionStatusLabels: Record<string, string> = {
 const collectionStatusLabel = (value: unknown) =>
   collectionStatusLabels[String(value)] || 'تم التحصيل';
 
-type ActiveReport = 'collections' | 'units' | 'replication' | 'sales' | 'hardware';
-
-type ReportTableData = {
-  title: string;
-
-  sheetName: string;
-
-  headers: string[];
-
-  rows: Array<Array<string | number>>;
-
-  exportRows: Array<Array<string | number>>;
-
-  requestStatusColumn?: number;
-};
-
-type MetricData = {
-  label: string;
-  value: string;
-  icon: ReactNode;
-  featured?: boolean;
-  helper?: string;
-  breakdown?: Array<{ label: string; value: string }>;
-};
-
-export default function OperationalReports() {
-  const today = new Date().toISOString().slice(0, 10);
-
-  const [startDate, setStartDate] = useState(today.slice(0, 8) + '01');
-
-  const [endDate, setEndDate] = useState(today);
-
-  const [salesWorkflowStatus, setSalesWorkflowStatus] = useState('');
-  const [salesCustomerCode, setSalesCustomerCode] = useState('');
-  const [requestWorkflowStatus, setRequestWorkflowStatus] = useState('');
-
-  const [active, setActive] = useState<ActiveReport>('collections');
-
-  const [data, setData] = useState<any>(null);
-
-  const [loading, setLoading] = useState(true);
-
-  const [error, setError] = useState('');
-
-  const load = async () => {
-    setLoading(true);
-
-    setError('');
-
-    try {
-      if (active === 'collections') setData(await fetchCollectionsReport(startDate, endDate));
-      else if (active === 'units') setData(await fetchAdditionalUnitsReport(startDate, endDate, requestWorkflowStatus || undefined));
-      else if (active === 'replication') setData(await fetchReplicationServicesReport(startDate, endDate, requestWorkflowStatus || undefined));
-      else if (active === 'hardware') setData(await fetchHardwareReport(startDate, endDate));
-      else setData(await fetchSalesReport(startDate, endDate, salesWorkflowStatus || undefined));
-    } catch {
-      setError('تعذر تحميل التقرير. حاول مرة أخرى.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void load();
-  }, [active]);
-
-  const summary = data?.summary || {};
-
-  const table = useMemo<ReportTableData>(() => {
-    if (active === 'hardware') {
-      const hardwareRows = data?.rows || [];
-      return {
-        title: 'تقرير الأجهزة', sheetName: 'الأجهزة',
-        headers: ['إجمالي البند', 'سعر الوحدة', 'الكمية', 'الجهاز', 'اسم العميل', 'كود العميل', 'المدير', 'المشرف', 'مقدم الطلب', 'رقم الطلب', 'تاريخ الطلب', 'تاريخ التنفيذ'],
-        rows: hardwareRows.map((item: any) => [money(item.line_total), money(item.unit_price), toNumber(item.quantity).toLocaleString('en-US'), item.service_name_ar || item.service_name_en || '—', item.customer_name_ar || item.customer_name_en || '—', item.contract_id, item.manager_name_ar || item.manager_name_en || '—', item.supervisor_name_ar || item.supervisor_name_en || '—', item.requester_name_ar || item.requester_name_en || '—', item.request_id, date(item.requested_at), item.execution_date_estimated ? `${date(item.executed_at)} (تقريبي)` : date(item.executed_at)]),
-        exportRows: hardwareRows.map((item: any) => [toNumber(item.line_total), toNumber(item.unit_price), toNumber(item.quantity), item.service_name_ar || item.service_name_en || '', item.customer_name_ar || item.customer_name_en || '', item.contract_id, item.manager_name_ar || item.manager_name_en || '', item.supervisor_name_ar || item.supervisor_name_en || '', item.requester_name_ar || item.requester_name_en || '', item.request_id, excelDate(item.requested_at), item.execution_date_estimated ? `${date(item.executed_at)} (تقريبي)` : excelDate(item.executed_at)]),
-      };
-    }
-    if (active === 'collections') {
-      const rows = (data?.receipts || []).map((receipt: any) =>
+const collectionExportRows = (receipts: any[]) => receipts.map((receipt: any) =>
         [
-          `${receipt.contract_id}`,
-          receipt.customer_name_ar || receipt.customer_name || '—',
-          date(receipt.collected_at),
-          time12(receipt.created_time),
-          receipt.collector_name_ar || receipt.collector_name || '—',
-          receipt.collector_supervisor_name_ar || receipt.collector_supervisor_name || '—',
-          receipt.collector_manager_name_ar || receipt.collector_manager_name || '—',
-          receipt.receipt_number || '—',
-
-          money(receipt.amount),
-          receipt.payment_method_name_ar ||
-            receipt.payment_method_name ||
-            receipt.payment_method_code ||
-            'غير محددة',
-          receipt.bank_name || '—',
-          receipt.reference_number || '—',
-          date(receipt.transfer_date),
-          receipt.cheque_number || '—',
-          receipt.service_name || '—',
-          arabicMonth(receipt.subscription_month),
-          receipt.subscription_year || '—',
-          collectionStatusLabel(receipt.collection_workflow_status),
-          date(receipt.settled_at),
-        ].reverse(),
-      );
-
-      const exportRows = (data?.receipts || []).map((receipt: any) =>
-        [
-          receipt.contract_id || '',
+          receipt.customer_code || '',
           receipt.customer_name_ar || receipt.customer_name || '',
           excelDate(receipt.collected_at),
           time12(receipt.created_time),
@@ -207,118 +100,13 @@ export default function OperationalReports() {
           receipt.reference_number || '',
           excelDate(receipt.transfer_date),
           receipt.cheque_number || '',
-          receipt.service_name || '',
+          receipt.collection_reason || '',
           receipt.subscription_month ? arabicMonth(receipt.subscription_month) : '',
           receipt.subscription_year || '',
           collectionStatusLabel(receipt.collection_workflow_status),
           excelDate(receipt.settled_at),
         ].reverse(),
       );
-
-      return {
-        title: 'تقرير التحصيلات',
-        sheetName: 'التحصيلات',
-        headers: [
-          'كود العميل',
-          'اسم العميل',
-          'تاريخ التحصيل',
-          'وقت إنشاء التحصيل',
-          'اسم المحصل',
-          'المشرف',
-          'المدير',
-          'رقم الإيصال',
-          'المبلغ',
-          'طريقة الدفع',
-          'اسم البنك',
-          'الرقم المرجعي',
-          'تاريخ الحوالة',
-          'رقم الشيك',
-          'الخدمة',
-          'شهر الاشتراك',
-          'سنة الاشتراك',
-          'حالة التحصيل',
-          'تاريخ التسوية',
-        ].reverse(),
-        rows,
-        exportRows,
-      };
-    }
-
-    if (active === 'units' || active === 'replication') {
-      const isReplicationReport = active === 'replication';
-      const contractorRole = (value: unknown) => {
-        const role = String(value || '').toUpperCase();
-        return role === 'OWNER' ? 'مالك' : ['TENANT', 'RENTER', 'LESSEE'].includes(role) ? 'مستأجر' : String(value || '');
-      };
-      const paymentStatus = (value: string) => ({ PAID: 'مسدد بالكامل', PARTIAL: 'مسدد جزئياً', UNPAID: 'غير مسدد', NO_INVOICE: 'لم تصدر فاتورة' } as Record<string, string>)[value] || '—';
-      const rows = (data?.rows || []).map((unit: any) => {
-        const values = [
-          date(unit.requested_at),
-          workflowStatusLabel(unit.request_workflow_status),
-          unit.requested_by_name_ar || unit.requested_by_name || '—',
-          `${unit.contract_id}`,
-          unit.customer_name_ar || unit.customer_name || '—',
-
-
-          unit.service_name_ar || unit.service_name || '—',
-
-          toNumber(unit.quantity).toLocaleString('en-US'),
-
-          money(unit.unit_price),
-
-          money(unit.line_total),
-          unit.supervisor_name_ar || unit.supervisor_name_en || '—',
-          unit.manager_name_ar || unit.manager_name_en || '—',
-        ];
-        return [values[8], values[1], ...(!isReplicationReport ? [paymentStatus(unit.payment_status)] : []), values[7], values[6], ...(!isReplicationReport ? [unit.new_subscription_total == null ? '—' : money(unit.new_subscription_total), unit.current_subscription_amount == null ? '—' : money(unit.current_subscription_amount)] : []), values[5], ...(!isReplicationReport ? [unit.contractor_landline || '—', unit.contractor_mobile || '—', contractorRole(unit.contractor_contact_type) || '—', unit.contractor_name_ar || unit.contractor_name_en || '—'] : []), values[4], values[3], values[10], values[9], values[2], values[0]];
-      });
-
-      const exportRows = (data?.rows || []).map((unit: any) => {
-        const values = [
-          excelDate(unit.requested_at),
-          workflowStatusLabel(unit.request_workflow_status),
-          unit.requested_by_name_ar || unit.requested_by_name || '',
-          unit.contract_id || '',
-          unit.customer_name_ar || unit.customer_name || '',
-          unit.service_name_ar || unit.service_name || '',
-          toNumber(unit.quantity),
-          toNumber(unit.unit_price),
-          toNumber(unit.line_total),
-          unit.supervisor_name_ar || unit.supervisor_name_en || '',
-          unit.manager_name_ar || unit.manager_name_en || '',
-        ];
-        return [values[8], values[1], ...(!isReplicationReport ? [paymentStatus(unit.payment_status)] : []), values[7], values[6], ...(!isReplicationReport ? [unit.new_subscription_total == null ? '' : toNumber(unit.new_subscription_total), unit.current_subscription_amount == null ? '' : toNumber(unit.current_subscription_amount)] : []), values[5], ...(!isReplicationReport ? [unit.contractor_landline || '', unit.contractor_mobile || '', contractorRole(unit.contractor_contact_type), unit.contractor_name_ar || unit.contractor_name_en || ''] : []), values[4], values[3], values[10], values[9], values[2], values[0]];
-      });
-
-      return {
-        title: isReplicationReport ? 'تقرير خدمة النسخ' : 'تقرير الوحدات الإضافية',
-
-        sheetName: isReplicationReport ? 'خدمة النسخ' : 'الوحدات الإضافية',
-
-        headers: [
-          'إجمالي البند',
-          'حالة الطلب',
-          ...(!isReplicationReport ? ['السداد'] : []),
-          'سعر الوحدة',
-          'الكمية',
-          ...(!isReplicationReport ? ['الاشتراك الجديد', 'الاشتراك الحالي'] : []),
-          'الخدمة',
-          ...(!isReplicationReport ? ['الهاتف الأرضي', 'محمول المتعاقد', 'صفة المتعاقد', 'اسم المتعاقد'] : []),
-          'اسم العميل',
-          'كود العميل',
-          'المدير',
-          'المشرف',
-          'مقدم الطلب',
-          'تاريخ الطلب',
-        ],
-
-        rows,
-
-        exportRows,
-
-        requestStatusColumn: 1,
-      };
-    }
 
     const contactDetails = (sale: any) => {
       if (!sale.legacy_code) return { owner: sale.customer_owner_name, landline: sale.customer_landline, mobile: sale.customer_mobile };
@@ -364,51 +152,15 @@ export default function OperationalReports() {
       };
     };
 
-    const matchingSales = (data?.rows || []).filter((sale: any) =>
-      String(sale.customer_code || sale.contract_id || '').includes(salesCustomerCode.trim()),
-    );
-    const rows = matchingSales.map((sale: any) =>
-      [
-        date(sale.contract_date),
-        sale.customer_code || sale.contract_id || '—',
-        sale.sales_responsible_name_ar || sale.sales_responsible_name_en || '—',
-        sale.sales_supervisor_name_ar || sale.sales_supervisor_name_en || '—',
-        sale.sales_manager_name_ar || sale.sales_manager_name_en || '—',
 
-        sale.customer_name_ar || sale.customer_name || '—',
-        sale.program_name_ar || sale.program_name || '—',
-        sale.legacy_offer || sale.contract_type_name_ar || sale.contract_type_name_en || sale.contract_type_code || '—',
+    // Order from left to right; the RTL table renders the array in reverse.
+    const salesColumnOrder = [4, 3, 2, 12, 5, 20, 0, 1, 14, 15, 16, 17, 30, 22, 21, 7, 6, 8, 24, 9, 10, 25, 26, 29, 27, 23, 28, 18, 19, 13, 11];
+    const orderSalesColumns = <T,>(values: T[]) => salesColumnOrder.map((index) => values[index]).reverse();
 
-        sale.subscription_type_name_ar || sale.subscription_type_name_en || '—',
-        salesValues(sale).subscriptionDiscount == null ? '—' : `${toNumber(salesValues(sale).subscriptionDiscount).toLocaleString('en-US')}`,
-        salesValues(sale).monthlyAfterDiscount == null ? '—' : money(salesValues(sale).monthlyAfterDiscount),
-        sale.legacy_code ? [sale.legacy_pharmacy_status, sale.legacy_approval].filter(Boolean).join(' — ') || '—' : workflowStatusLabel(sale.workflow_status),
-        sale.establishment_status === 'NEW' ? 'جديدة' : sale.establishment_status === 'REACTIVATED' ? 'إعادة تفعيل' : '—',
-        sale.legacy_parent_name || sale.parent_customer_name_ar || sale.parent_customer_name_en || '—',
-        sale.address_governorate || '—',
-        sale.address_district || '—',
-        sale.address_shiyakha || '—',
-        sale.contract_address || '—',
-        sale.contract_notes || '—',
-        sale.manager_notes || '—',
-        contactDetails(sale).owner || '—',
-        contactDetails(sale).landline || '—',
-        contactDetails(sale).mobile || '—',
-        salesValues(sale).units == null || salesValues(sale).units === '' ? '—' : String(salesValues(sale).units),
-        salesValues(sale).monthly == null ? '—' : money(salesValues(sale).monthly),
-        salesValues(sale).joiningDiscount == null ? '—' : money(salesValues(sale).joiningDiscount),
-        salesValues(sale).advance == null ? '—' : money(salesValues(sale).advance),
-        customerStructureLabel(sale.customer_structure) || '—',
-        date(sale.installation_date),
-        salesValues(sale).contractTotal == null ? '—' : money(salesValues(sale).contractTotal),
-        sale.sales_zone_name_ar || sale.sales_zone_name_en || '—',
-      ],
-    );
-
-    const exportRows = matchingSales.map((sale: any) =>
+const salesExportRows = (sales: any[]) => sales.map((sale: any) =>
       [
           excelDate(sale.contract_date),
-        sale.customer_code || sale.contract_id || '',
+        sale.customer_code || '',
         sale.sales_responsible_name_ar || sale.sales_responsible_name_en || '',
         sale.sales_supervisor_name_ar || sale.sales_supervisor_name_en || '',
         sale.sales_manager_name_ar || sale.sales_manager_name_en || '',
@@ -443,9 +195,279 @@ export default function OperationalReports() {
       ],
     );
 
-    // Order from left to right; the RTL table renders the array in reverse.
-    const salesColumnOrder = [4, 3, 2, 12, 5, 20, 0, 1, 14, 15, 16, 17, 30, 22, 21, 7, 6, 8, 24, 9, 10, 25, 26, 29, 27, 23, 28, 18, 19, 13, 11];
-    const orderSalesColumns = <T,>(values: T[]) => salesColumnOrder.map((index) => values[index]).reverse();
+type ActiveReport = 'collections' | 'units' | 'replication' | 'sales' | 'hardware';
+
+type ReportTableData = {
+  title: string;
+
+  sheetName: string;
+
+  headers: string[];
+
+  rows: Array<Array<string | number>>;
+
+  exportRows: Array<Array<string | number>>;
+
+  requestStatusColumn?: number;
+};
+
+type MetricData = {
+  label: string;
+  value: string;
+  icon: ReactNode;
+  featured?: boolean;
+  helper?: string;
+  breakdown?: Array<{ label: string; value: string }>;
+};
+
+export default function OperationalReports() {
+  const today = new Date().toISOString().slice(0, 10);
+
+  const [startDate, setStartDate] = useState(today.slice(0, 8) + '01');
+
+  const [endDate, setEndDate] = useState(today);
+
+  const [salesWorkflowStatus, setSalesWorkflowStatus] = useState('');
+  const [salesCustomerCode, setSalesCustomerCode] = useState('');
+  const [requestWorkflowStatus, setRequestWorkflowStatus] = useState('');
+
+  const [active, setActive] = useState<ActiveReport>('collections');
+
+  const [data, setData] = useState<any>(null);
+
+  const [loading, setLoading] = useState(true);
+
+  const [error, setError] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const [collectionService, setCollectionService] = useState('');
+  const [collectionDates, setCollectionDates] = useState({ start: startDate, end: endDate, service: '' });
+  const [salesFilters, setSalesFilters] = useState({ start: startDate, end: endDate, status: '', code: '' });
+  const loadSequence = useRef(0);
+
+  const load = async (page = 1, from = startDate, to = endDate, service = collectionService, status = salesWorkflowStatus, code = salesCustomerCode) => {
+    const requestId = ++loadSequence.current;
+    setLoading(true);
+    setError('');
+    try {
+      let nextData: any;
+      if (active === 'collections') nextData = await fetchCollectionsReport(from, to, page, service);
+      else if (active === 'units') nextData = await fetchAdditionalUnitsReport(startDate, endDate, requestWorkflowStatus || undefined);
+      else if (active === 'replication') nextData = await fetchReplicationServicesReport(startDate, endDate, requestWorkflowStatus || undefined);
+      else if (active === 'hardware') nextData = await fetchHardwareReport(startDate, endDate);
+      else nextData = await fetchSalesReport(from, to, status || undefined, code, page);
+      if (requestId !== loadSequence.current) return;
+      setData(nextData);
+      if (active === 'collections') setCollectionDates({ start: from, end: to, service });
+      if (active === 'sales') setSalesFilters({ start: from, end: to, status, code });
+    } catch {
+      if (requestId === loadSequence.current) setError('تعذر تحميل التقرير. حاول مرة أخرى.');
+    } finally {
+      if (requestId === loadSequence.current) setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (active !== 'sales') void load();
+  }, [active]);
+
+  useEffect(() => {
+    if (active !== 'sales') return;
+    ++loadSequence.current;
+    setLoading(true);
+    const timer = window.setTimeout(() => void load(), 400);
+    return () => window.clearTimeout(timer);
+  }, [active, salesCustomerCode, salesWorkflowStatus]);
+
+  const summary = data?.summary || {};
+
+  const table = useMemo<ReportTableData>(() => {
+    if (active === 'hardware') {
+      const hardwareRows = data?.rows || [];
+      return {
+        title: 'تقرير الأجهزة', sheetName: 'الأجهزة',
+        headers: ['إجمالي البند', 'سعر الوحدة', 'الكمية', 'الجهاز', 'اسم العميل', 'كود العميل', 'المدير', 'المشرف', 'مقدم الطلب', 'رقم الطلب', 'تاريخ الطلب', 'تاريخ التنفيذ'],
+        rows: hardwareRows.map((item: any) => [money(item.line_total), money(item.unit_price), toNumber(item.quantity).toLocaleString('en-US'), item.service_name_ar || item.service_name_en || '—', item.customer_name_ar || item.customer_name_en || '—', item.customer_code || '—', item.manager_name_ar || item.manager_name_en || '—', item.supervisor_name_ar || item.supervisor_name_en || '—', item.requester_name_ar || item.requester_name_en || '—', item.request_id, date(item.requested_at), item.execution_date_estimated ? `${date(item.executed_at)} (تقريبي)` : date(item.executed_at)]),
+        exportRows: hardwareRows.map((item: any) => [toNumber(item.line_total), toNumber(item.unit_price), toNumber(item.quantity), item.service_name_ar || item.service_name_en || '', item.customer_name_ar || item.customer_name_en || '', item.customer_code || '—', item.manager_name_ar || item.manager_name_en || '', item.supervisor_name_ar || item.supervisor_name_en || '', item.requester_name_ar || item.requester_name_en || '', item.request_id, excelDate(item.requested_at), item.execution_date_estimated ? `${date(item.executed_at)} (تقريبي)` : excelDate(item.executed_at)]),
+      };
+    }
+    if (active === 'collections') {
+      const rows = (data?.receipts || []).map((receipt: any) =>
+        [
+          receipt.customer_code || '—',
+          receipt.customer_name_ar || receipt.customer_name || '—',
+          receipt.legacy_receipt_date_fallback ? `${date(receipt.collected_at)} (تاريخ إدخال بديل)` : date(receipt.collected_at),
+          time12(receipt.created_time),
+          receipt.collector_name_ar || receipt.collector_name || '—',
+          receipt.collector_supervisor_name_ar || receipt.collector_supervisor_name || '—',
+          receipt.collector_manager_name_ar || receipt.collector_manager_name || '—',
+          receipt.receipt_number || '—',
+
+          money(receipt.amount),
+          receipt.payment_method_name_ar ||
+            receipt.payment_method_name ||
+            receipt.payment_method_code ||
+            'غير محددة',
+          receipt.bank_name || '—',
+          receipt.reference_number || '—',
+          date(receipt.transfer_date),
+          receipt.cheque_number || '—',
+          receipt.collection_reason || '—',
+          arabicMonth(receipt.subscription_month),
+          receipt.subscription_year || '—',
+          collectionStatusLabel(receipt.collection_workflow_status),
+          date(receipt.settled_at),
+        ].reverse(),
+      );
+
+      const exportRows = collectionExportRows(data?.receipts || []);
+
+      return {
+        title: 'تقرير التحصيلات',
+        sheetName: 'التحصيلات',
+        headers: [
+          'كود العميل',
+          'اسم العميل',
+          'تاريخ التحصيل',
+          'وقت إنشاء التحصيل',
+          'اسم المحصل',
+          'المشرف',
+          'المدير',
+          'رقم الإيصال',
+          'المبلغ',
+          'طريقة الدفع',
+          'اسم البنك',
+          'الرقم المرجعي',
+          'تاريخ الحوالة',
+          'رقم الشيك',
+          'الخدمة',
+          'شهر الاشتراك',
+          'سنة الاشتراك',
+          'حالة التحصيل',
+          'تاريخ التسوية',
+        ].reverse(),
+        rows,
+        exportRows,
+      };
+    }
+
+    if (active === 'units' || active === 'replication') {
+      const isReplicationReport = active === 'replication';
+      const contractorRole = (value: unknown) => {
+        const role = String(value || '').toUpperCase();
+        return role === 'OWNER' ? 'مالك' : ['TENANT', 'RENTER', 'LESSEE'].includes(role) ? 'مستأجر' : String(value || '');
+      };
+      const paymentStatus = (value: string) => ({ PAID: 'مسدد بالكامل', PARTIAL: 'مسدد جزئياً', UNPAID: 'غير مسدد', NO_INVOICE: 'لم تصدر فاتورة' } as Record<string, string>)[value] || '—';
+      const rows = (data?.rows || []).map((unit: any) => {
+        const values = [
+          date(unit.requested_at),
+          workflowStatusLabel(unit.request_workflow_status),
+          unit.requested_by_name_ar || unit.requested_by_name || '—',
+          unit.customer_code || '—',
+          unit.customer_name_ar || unit.customer_name || '—',
+
+
+          unit.service_name_ar || unit.service_name || '—',
+
+          toNumber(unit.quantity).toLocaleString('en-US'),
+
+          money(unit.unit_price),
+
+          money(unit.line_total),
+          unit.supervisor_name_ar || unit.supervisor_name_en || '—',
+          unit.manager_name_ar || unit.manager_name_en || '—',
+        ];
+        return [values[8], values[1], ...(!isReplicationReport ? [paymentStatus(unit.payment_status)] : []), values[7], values[6], ...(!isReplicationReport ? [unit.new_subscription_total == null ? '—' : money(unit.new_subscription_total), unit.current_subscription_amount == null ? '—' : money(unit.current_subscription_amount)] : []), values[5], ...(!isReplicationReport ? [unit.contractor_landline || '—', unit.contractor_mobile || '—', contractorRole(unit.contractor_contact_type) || '—', unit.contractor_name_ar || unit.contractor_name_en || '—'] : []), values[4], values[3], values[10], values[9], values[2], values[0]];
+      });
+
+      const exportRows = (data?.rows || []).map((unit: any) => {
+        const values = [
+          excelDate(unit.requested_at),
+          workflowStatusLabel(unit.request_workflow_status),
+          unit.requested_by_name_ar || unit.requested_by_name || '',
+          unit.customer_code || '',
+          unit.customer_name_ar || unit.customer_name || '',
+          unit.service_name_ar || unit.service_name || '',
+          toNumber(unit.quantity),
+          toNumber(unit.unit_price),
+          toNumber(unit.line_total),
+          unit.supervisor_name_ar || unit.supervisor_name_en || '',
+          unit.manager_name_ar || unit.manager_name_en || '',
+        ];
+        return [values[8], values[1], ...(!isReplicationReport ? [paymentStatus(unit.payment_status)] : []), values[7], values[6], ...(!isReplicationReport ? [unit.new_subscription_total == null ? '' : toNumber(unit.new_subscription_total), unit.current_subscription_amount == null ? '' : toNumber(unit.current_subscription_amount)] : []), values[5], ...(!isReplicationReport ? [unit.contractor_landline || '', unit.contractor_mobile || '', contractorRole(unit.contractor_contact_type), unit.contractor_name_ar || unit.contractor_name_en || ''] : []), values[4], values[3], values[10], values[9], values[2], values[0]];
+      });
+
+      return {
+        title: isReplicationReport ? 'تقرير خدمة النسخ' : 'تقرير الوحدات الإضافية',
+
+        sheetName: isReplicationReport ? 'خدمة النسخ' : 'الوحدات الإضافية',
+
+        headers: [
+          'إجمالي البند',
+          'حالة الطلب',
+          ...(!isReplicationReport ? ['السداد'] : []),
+          'سعر الوحدة',
+          'الكمية',
+          ...(!isReplicationReport ? ['الاشتراك الجديد', 'الاشتراك وقت الطلب'] : []),
+          'الخدمة',
+          ...(!isReplicationReport ? ['الهاتف الأرضي', 'محمول المتعاقد', 'صفة المتعاقد', 'اسم المتعاقد'] : []),
+          'اسم العميل',
+          'كود العميل',
+          'المدير',
+          'المشرف',
+          'مقدم الطلب',
+          'تاريخ الطلب',
+        ],
+
+        rows,
+
+        exportRows,
+
+        requestStatusColumn: 1,
+      };
+    }
+
+    const matchingSales = data?.rows || [];
+    const rows = matchingSales.map((sale: any) =>
+      [
+        date(sale.contract_date),
+        sale.customer_code || '—',
+        sale.sales_responsible_name_ar || sale.sales_responsible_name_en || '—',
+        sale.sales_supervisor_name_ar || sale.sales_supervisor_name_en || '—',
+        sale.sales_manager_name_ar || sale.sales_manager_name_en || '—',
+
+        sale.customer_name_ar || sale.customer_name || '—',
+        sale.program_name_ar || sale.program_name || '—',
+        sale.legacy_offer || sale.contract_type_name_ar || sale.contract_type_name_en || sale.contract_type_code || '—',
+
+        sale.subscription_type_name_ar || sale.subscription_type_name_en || '—',
+        salesValues(sale).subscriptionDiscount == null ? '—' : `${toNumber(salesValues(sale).subscriptionDiscount).toLocaleString('en-US')}`,
+        salesValues(sale).monthlyAfterDiscount == null ? '—' : money(salesValues(sale).monthlyAfterDiscount),
+        sale.legacy_code ? [sale.legacy_pharmacy_status, sale.legacy_approval].filter(Boolean).join(' — ') || '—' : workflowStatusLabel(sale.workflow_status),
+        sale.establishment_status === 'NEW' ? 'جديدة' : sale.establishment_status === 'REACTIVATED' ? 'إعادة تفعيل' : '—',
+        sale.legacy_parent_name || sale.parent_customer_name_ar || sale.parent_customer_name_en || '—',
+        sale.address_governorate || '—',
+        sale.address_district || '—',
+        sale.address_shiyakha || '—',
+        sale.contract_address || '—',
+        sale.contract_notes || '—',
+        sale.manager_notes || '—',
+        contactDetails(sale).owner || '—',
+        contactDetails(sale).landline || '—',
+        contactDetails(sale).mobile || '—',
+        salesValues(sale).units == null || salesValues(sale).units === '' ? '—' : String(salesValues(sale).units),
+        salesValues(sale).monthly == null ? '—' : money(salesValues(sale).monthly),
+        salesValues(sale).joiningDiscount == null ? '—' : money(salesValues(sale).joiningDiscount),
+        salesValues(sale).advance == null ? '—' : money(salesValues(sale).advance),
+        customerStructureLabel(sale.customer_structure) || '—',
+        date(sale.installation_date),
+        salesValues(sale).contractTotal == null ? '—' : money(salesValues(sale).contractTotal),
+        sale.sales_zone_name_ar || sale.sales_zone_name_en || '—',
+      ],
+    );
+
+    const exportRows = salesExportRows(matchingSales);
+
+
 
     return {
       title: 'تقرير المبيعات',
@@ -492,22 +514,32 @@ export default function OperationalReports() {
 
       exportRows: exportRows.map(orderSalesColumns),
     };
-  }, [active, data, salesCustomerCode]);
+  }, [active, data]);
 
-  const exportToExcel = () => {
+  const exportToExcel = async () => {
+    setExporting(true);
+    try {
+    const exportStart = active === 'collections' ? collectionDates.start : active === 'sales' ? salesFilters.start : startDate;
+    const exportEnd = active === 'collections' ? collectionDates.end : active === 'sales' ? salesFilters.end : endDate;
+    const exportRows = active === 'collections'
+      ? collectionExportRows((await fetchCollectionsReport(exportStart, exportEnd, undefined, collectionDates.service)).receipts || [])
+      : active === 'sales'
+        ? salesExportRows((await fetchSalesReport(exportStart, exportEnd, salesFilters.status || undefined, salesFilters.code)).rows || []).map(orderSalesColumns)
+        : table.exportRows;
     const reverseExportColumns = active === 'sales' || active === 'units';
     const worksheet = XLSX.utils.aoa_to_sheet([
       [table.title],
 
-      ['من تاريخ', excelDate(startDate)],
+      ['من تاريخ', excelDate(exportStart)],
 
-      ['إلى تاريخ', excelDate(endDate)],
+      ['إلى تاريخ', excelDate(exportEnd)],
+      ...(active === 'collections' && collectionDates.service ? [['الخدمة', collectionDates.service]] : []),
 
       [],
 
       reverseExportColumns ? [...table.headers].reverse() : table.headers,
 
-      ...table.exportRows.map((row) => reverseExportColumns ? [...row].reverse() : row),
+      ...exportRows.map((row) => reverseExportColumns ? [...row].reverse() : row),
     ]);
 
     worksheet['!cols'] = (reverseExportColumns ? [...table.headers].reverse() : table.headers)
@@ -517,7 +549,12 @@ export default function OperationalReports() {
 
     XLSX.utils.book_append_sheet(workbook, worksheet, table.sheetName);
 
-    XLSX.writeFile(workbook, `${table.sheetName}-${startDate}-${endDate}.xlsx`);
+    XLSX.writeFile(workbook, `${table.sheetName}-${exportStart}-${exportEnd}.xlsx`);
+    } catch {
+      setError('تعذر تصدير التقرير. حاول مرة أخرى.');
+    } finally {
+      setExporting(false);
+    }
   };
 
   const primaryMetric =
@@ -525,7 +562,9 @@ export default function OperationalReports() {
       ? { label: 'طلبات الأجهزة المنفذة', value: toNumber(summary.request_count).toLocaleString('en-US'), icon: <Boxes /> }
     : active === 'collections'
       ? {
-          label: 'الإيصالات المحصلة',
+          label: summary.has_legacy
+            ? 'سجلات التحصيل (تشمل معاد الإنشاء)'
+            : 'الإيصالات المحصلة',
 
           value: toNumber(summary.receipt_count).toLocaleString('en-US'),
 
@@ -566,14 +605,7 @@ export default function OperationalReports() {
           ? { label: 'إجمالي قيمة خدمات النسخ', value: money(summary.total_amount) }
           : { label: 'قيمة المبيعات', value: money(summary.total_sales) };
 
-  const collectionSettlementTotals = (data?.receipts || []).reduce(
-    (totals: { settled: number; unsettled: number }, receipt: any) => {
-      const key = receipt.is_settled ? 'settled' : 'unsettled';
-      totals[key] += toNumber(receipt.amount);
-      return totals;
-    },
-    { settled: 0, unsettled: 0 },
-  );
+  const collectionSettlementTotals = { settled: toNumber(summary.settled_amount), unsettled: toNumber(summary.unsettled_amount) };
 
   const programMetric =
     active === 'sales'
@@ -665,6 +697,17 @@ export default function OperationalReports() {
             />
           </label>
 
+          {active === 'collections' && (
+            <label className="grid gap-1 text-sm">
+              <span className="font-bold">الخدمة</span>
+              <SearchableStatusSelect
+                value={collectionService}
+                onValueChange={(value) => { setCollectionService(value); void load(1, startDate, endDate, value); }}
+                options={[{ value: '', label: 'كل الخدمات' }, ...(data?.serviceOptions || []).map((value: string) => ({ value, label: value }))]}
+              />
+            </label>
+          )}
+
           {active === 'sales' && (
             <label className="grid gap-1 text-sm">
               <span className="font-bold">بحث بكود العميل</span>
@@ -721,8 +764,8 @@ export default function OperationalReports() {
 
           <Button
             variant="outline"
-            onClick={exportToExcel}
-            disabled={loading || table.exportRows.length === 0}
+            onClick={() => void exportToExcel()}
+            disabled={loading || exporting || ((active === 'collections' || active === 'sales') ? !data?.pagination?.total : table.exportRows.length === 0)}
             className="bg-emerald-600 font-bold text-white hover:bg-emerald-700"
           >
             <Download className="ml-2 h-4 w-4" />
@@ -767,7 +810,7 @@ export default function OperationalReports() {
               {/* Sales report summary cards are temporarily hidden. */}
               {active !== 'sales' && (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {metrics.map((metric) => <Metric key={metric.label} {...metric} compact={active === 'collections'} />)}
+                  {metrics.map((metric) => <Metric key={metric.label} {...metric} compact />)}
                 </div>
               )}
 
@@ -775,7 +818,7 @@ export default function OperationalReports() {
                 <p className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">البيانات التاريخية تعرض المبالغ الواردة في التقرير القديم فقط. لم تُنشأ لها فواتير أو إيصالات، وتحتاج حركاتها المالية إلى المراجعة.</p>
               )}
 
-              <ReportTable key={active} {...table} denseColumns={['collections', 'units', 'replication', 'hardware'].includes(active)} />
+              <ReportTable key={active} {...table} serverPagination={data?.pagination && active === 'collections' ? { ...data.pagination, onPageChange: (page: number) => void load(page, collectionDates.start, collectionDates.end, collectionDates.service) } : data?.pagination && active === 'sales' ? { ...data.pagination, onPageChange: (page: number) => void load(page, salesFilters.start, salesFilters.end, collectionService, salesFilters.status, salesFilters.code) } : undefined} denseColumns={['collections', 'units', 'replication', 'hardware'].includes(active)} />
             </>
           )}
         </TabsContent>
@@ -832,8 +875,8 @@ function SearchableStatusSelect({
 
 function Metric({ label, value, icon, featured = false, helper, breakdown, compact = false }: MetricData & { compact?: boolean }) {
   return (
-    <Card className={featured ? 'border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card shadow-sm sm:col-span-2' : 'transition-shadow hover:shadow-sm'}>
-      <CardHeader className={`flex flex-row items-start justify-between gap-3 ${compact ? 'p-4 pb-1.5' : 'pb-2'}`}>
+    <Card className={`${featured ? 'border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card shadow-sm sm:col-span-2' : 'transition-shadow hover:shadow-sm'} ${compact ? 'min-w-0 gap-2 p-4' : ''}`}>
+      <CardHeader className={`flex flex-row items-start justify-between gap-3 ${compact ? 'p-0' : 'pb-2'}`}>
         <div className="min-w-0">
           <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
           {helper && <p className="mt-1 text-xs text-muted-foreground">{helper}</p>}
@@ -843,12 +886,12 @@ function Metric({ label, value, icon, featured = false, helper, breakdown, compa
         </div>
       </CardHeader>
 
-      <CardContent className={compact ? 'p-4 pt-1.5' : undefined}>
-        <div className={featured ? (compact ? 'text-2xl font-bold tracking-tight' : 'text-3xl font-bold tracking-tight') : (compact ? 'text-xl font-bold tracking-tight' : 'text-2xl font-bold tracking-tight')}>{value || '0'}</div>
+      <CardContent className={compact ? 'min-w-0 p-0' : undefined}>
+        <div className={featured ? (compact ? 'break-words text-2xl font-bold tracking-tight' : 'text-3xl font-bold tracking-tight') : (compact ? 'break-words text-xl font-bold tracking-tight' : 'text-2xl font-bold tracking-tight')}>{value || '0'}</div>
         {breakdown && (
           <div className={`${compact ? 'mt-2 pt-2' : 'mt-3 pt-3'} grid grid-cols-2 gap-2 border-t text-sm`}>
             {breakdown.map((item) => (
-              <div key={item.label}>
+              <div key={item.label} className={compact ? 'min-w-0 break-words' : undefined}>
                 <p className="text-xs text-muted-foreground">{item.label}</p>
                 <p className="mt-1 font-semibold">{item.value}</p>
               </div>
@@ -872,13 +915,15 @@ function requestStatusClass(value: string | number) {
   } as Record<string, string>)[String(value)] || 'bg-violet-100 text-violet-800';
 }
 
-function ReportTable({ headers, rows, denseColumns = false, requestStatusColumn }: ReportTableData & { denseColumns?: boolean }) {
+function ReportTable({ headers, rows, denseColumns = false, requestStatusColumn, serverPagination }: ReportTableData & { denseColumns?: boolean; serverPagination?: { page: number; pageSize: number; total: number; onPageChange: (page: number) => void } }) {
   const [page, setPage] = useState(1);
-  const pageSize = 10;
-  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
+  const pageSize = serverPagination?.pageSize || 10;
+  const total = serverPagination?.total ?? rows.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const currentPage = serverPagination?.page ?? Math.min(page, totalPages);
   const firstRow = (currentPage - 1) * pageSize;
-  const visibleRows = rows.slice(firstRow, firstRow + pageSize);
+  const visibleRows = serverPagination ? rows : rows.slice(firstRow, firstRow + pageSize);
+  const changePage = (next: number) => serverPagination ? serverPagination.onPageChange(next) : setPage(next);
 
   useEffect(() => {
     setPage(1);
@@ -923,17 +968,17 @@ function ReportTable({ headers, rows, denseColumns = false, requestStatusColumn 
           </tbody>
         </table>
       </CardContent>
-      {rows.length > 0 && (
+      {total > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
           <span className="text-muted-foreground">
-            عرض {firstRow + 1}–{Math.min(firstRow + pageSize, rows.length)} من {rows.length}
+            عرض {firstRow + 1}–{Math.min(firstRow + pageSize, total)} من {total}
           </span>
           <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1}>
+            <Button type="button" variant="outline" size="sm" onClick={() => changePage(currentPage - 1)} disabled={currentPage === 1}>
               السابق
             </Button>
             <span>صفحة {currentPage} من {totalPages}</span>
-            <Button type="button" variant="outline" size="sm" onClick={() => setPage(currentPage + 1)} disabled={currentPage === totalPages}>
+            <Button type="button" variant="outline" size="sm" onClick={() => changePage(currentPage + 1)} disabled={currentPage === totalPages}>
               التالي
             </Button>
           </div>

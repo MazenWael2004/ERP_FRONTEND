@@ -36,3 +36,37 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+
+.customer-statement-heading { display: flex; align-items: center; gap: 14px; }
+.customer-statement-icon { display: flex; width: 50px; height: 50px; flex: none; align-items: center; justify-content: center; border-radius: 14px; background: color-mix(in srgb, var(--color-primary) 10%, transparent); color: var(--color-primary); }
+.customer-statement-icon-small { width: 40px; height: 40px; border-radius: 11px; }
+.customer-statement-card { border: 1px solid var(--color-border); border-radius: 16px; box-shadow: 0 4px 18px rgb(15 23 42 / 4%); }
+.customer-statement-card-header { padding-bottom: 16px; }
+.customer-statement-card-header h2, .customer-statement-table-heading h2 { font-size: 15px; font-weight: 700; }
+.customer-statement-card-header p, .customer-statement-table-heading p { margin-top: 4px; color: var(--color-muted-foreground); font-size: 12px; }
+.customer-statement .customer-statement-action { min-height: 42px; border: 1px solid transparent; border-radius: 8px; color: #fff; font-weight: 600; }
+.customer-statement .customer-statement-search-action, .customer-statement .customer-statement-apply { background-color: #4f46e5; }
+.customer-statement .customer-statement-search-action:hover, .customer-statement .customer-statement-apply:hover { background-color: #4338ca; }
+.customer-statement .customer-statement-pdf { background-color: #e11d48; }
+.customer-statement .customer-statement-pdf:hover { background-color: #be123c; }
+.customer-statement .customer-statement-excel { background-color: #059669; }
+.customer-statement .customer-statement-excel:hover { background-color: #047857; }
+.customer-statement .customer-statement-reset { background-color: #64748b; }
+.customer-statement .customer-statement-reset:hover { background-color: #475569; }
+.customer-statement-result { border-color: var(--color-border); background: var(--color-background); }
+.customer-statement-empty { display: grid; justify-items: center; gap: 8px; padding: 56px 20px; border: 1px dashed var(--color-border); border-radius: 16px; background: var(--color-card); text-align: center; }
+.customer-statement-empty .customer-statement-icon { margin-bottom: 4px; }
+.customer-statement-empty h2 { font-weight: 700; }
+.customer-statement-empty p { color: var(--color-muted-foreground); font-size: 14px; }
+.customer-statement-selected { border: 1px solid var(--color-border); padding: 14px; }
+.customer-statement-filters label { font-weight: 600; }
+.customer-statement-filters select { background-position: left .75rem center !important; padding-right: 12px; padding-left: 2rem; }
+.customer-statement-balance { border-radius: 16px; }
+.customer-statement-table-heading { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 24px; }
+.customer-statement-count { border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-background); padding: 7px 11px; color: var(--color-muted-foreground); font-size: 12px; font-weight: 600; }
+.customer-statement-table thead { background: color-mix(in srgb, var(--color-muted) 65%, transparent); color: var(--color-muted-foreground); }
+.customer-statement-table th { padding: 13px 16px; font-size: 12px; }
+.customer-statement-table tbody tr { border-color: var(--color-border); }
+.customer-statement-table tbody tr:hover { background: color-mix(in srgb, var(--color-muted) 35%, transparent); }
+.customer-statement-table td[dir='ltr'] { text-align: right; }
+@media (max-width: 640px) { .customer-statement-table-heading { padding: 18px; } }

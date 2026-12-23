@@ -4,10 +4,10 @@ export type ServiceRequestItemPayload = { serviceId: number; quantity: number };
 
 export const fetchRequestZones = async () => (await api.get('/service-requests/zones')).data;
 export const fetchZoneContracts = async (zoneId: number) => (await api.get('/service-requests/contracts', { params: { zoneId } })).data;
-export const fetchContractById = async (contractId: number, hardware = false) =>
-  (await api.get(hardware ? '/service-requests/hardware/contracts' : '/service-requests/contracts', { params: { contractId } })).data;
-export const fetchApprovedServiceRequestsForCollection = async (contractId: number) =>
-  (await api.get('/service-requests/approved-for-collection', { params: { contractId } })).data;
+export const fetchContractById = async (contractId: number, hardware = false, byCode = false) =>
+  (await api.get(hardware ? '/service-requests/hardware/contracts' : '/service-requests/contracts', { params: byCode ? { customerCode: contractId } : { contractId } })).data;
+export const fetchApprovedServiceRequestsForCollection = async (contractId: number, byCode = false) =>
+  (await api.get('/service-requests/approved-for-collection', { params: byCode ? { customerCode: contractId } : { contractId } })).data;
 export const createAdditionalServiceCollection = async (payload: unknown) =>
   (await api.post('/collections', payload)).data;
 export const fetchRequestCatalog = async (hardware = false) => (await api.get(hardware ? '/service-requests/hardware/catalog' : '/service-requests/catalog')).data;

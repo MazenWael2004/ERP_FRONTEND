@@ -242,7 +242,7 @@ export default function CollectionTransfersPage() {
               <label>رقم الإيصال<Input value={receipt} onChange={e => setReceipt(e.target.value)} placeholder="رقم الإيصال" /></label>
               <label>كود العميل<Input value={customerCode} onChange={e => setCustomerCode(e.target.value)} placeholder="كود العميل" /></label>
               <label>اسم العميل<Input value={customer} onChange={e => setCustomer(e.target.value)} placeholder="اسم العميل أو الصيدلية" /></label>
-              <label>رقم العقد<Input value={contractId} onChange={e => setContractId(e.target.value)} placeholder="رقم العقد" /></label>
+              {/* <label>رقم العقد<Input value={contractId} onChange={e => setContractId(e.target.value)} placeholder="رقم العقد" /></label> */}
               <label>التحصيل من<Input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} /></label>
               <label>التحصيل إلى<Input type="date" value={toDate} onChange={e => setToDate(e.target.value)} /></label>
               <div className="collection-transfers-filter-actions">
@@ -288,7 +288,7 @@ export default function CollectionTransfersPage() {
                       <td className="px-3">{row.bank_name || '—'}</td>
                       <td className="px-3">{row.reference_number || '—'}</td>
                       <td className="px-3">{row.cheque_number || '—'}</td>
-                      <td className="px-3">{row.service_name || '—'}</td>
+                      <td className="px-3">{row.collection_reason || '—'}</td>
                       <td className="px-3">{row.subscription_month ?? '—'}</td>
                       <td className="px-3">{row.subscription_year ?? '—'}</td>
                       <td className="px-3">{status[row.workflow_status] || row.workflow_status || '—'}</td>

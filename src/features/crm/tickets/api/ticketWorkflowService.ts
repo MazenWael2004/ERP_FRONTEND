@@ -25,7 +25,7 @@ export type Ticket = {
   resolution_note?: string | null; return_note?: string | null; availableActions?: string[];
 };
 export type TicketDetails = { ticket: Ticket; comments: Array<{ id:number; comment:string; is_internal:boolean; created_at:string; created_by_name_ar?:string }>; attachments: Array<{id:number;file_name:string;file_path:string;mime_type:string;file_size:number;is_resolution?:boolean;created_at:string;uploaded_by_name_ar?:string}>; history: Array<{ id:number; action_code:string; old_status?:string; new_status?:string; notes?:string; created_at:string; performed_by_name_ar?:string }> };
-export type ContractOption = { id:number; customer_name_ar?:string | null; customer_name_en?:string | null };
+export type ContractOption = { id:number; customer_code?:string | null; customer_name_ar?:string | null; customer_name_en?:string | null };
 export type Assignee = { id:number; name_ar?:string | null; name_en?:string | null };
 export type TechnicianHierarchy = { supervisors: Assignee[]; technicians: Array<Assignee & { supervisor_id:number }> };
 

@@ -130,7 +130,7 @@ export default function TargetAssignments() {
     void load();
   }, [load]);
   const visible = useMemo(() => contracts.filter((contract) => {
-    const code = String(contract.customer_code || contract.id).toLowerCase();
+    const code = String(contract.customer_code || '—').toLowerCase();
     const assignedDate = contract.target_assigned_at?.slice(0, 10);
     return code.includes(codeSearch.trim().toLowerCase())
       && contract.customer_name_ar.toLowerCase().includes(nameSearch.trim().toLowerCase())
@@ -235,7 +235,7 @@ export default function TargetAssignments() {
                   {[
                     'كود العميل',
                     'اسم العميل',
-                    'حالة النشاط',
+                    'حالة العقد',
                     'مسؤول البيع',
                     'المشرف',
                     'المدير',
@@ -266,7 +266,7 @@ export default function TargetAssignments() {
                 ) : (
                   visible.map((contract) => (
                     <tr key={contract.id} className="border-t">
-                      <td className="p-3">{contract.customer_code || contract.id}</td>
+                      <td className="p-3">{contract.customer_code || '—'}</td>
                       <td className="p-3">{contract.customer_name_ar}</td>
                       <td className="p-3"><span className={`rounded px-2 py-1 text-xs font-semibold ${contract.is_inactive ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'}`}>{contract.is_inactive ? 'موقوف' : contract.workflow_status === 'DELIVERED' ? 'تم التسليم' : 'مفعل'}</span></td>
                       <td className="p-3">{contract.sales_responsible_name || '—'}</td>

@@ -385,7 +385,7 @@ export default function CollectionTransferSettlementsPage() {
                   <td className="px-3 py-3">{person(row, 'supervisor')}</td>
                   <td className="px-3 py-3">{person(row, 'manager')}</td>
                   <td className="whitespace-nowrap px-3 py-3 font-medium">
-                    {text(row.transfer_number)}
+                    {text(row.transfer_id)}
                   </td>
                   <td className="px-3 py-3">
                     {row.transfer_method === 'BANK_TRANSFER' ? 'تحويل بنكي' : 'نقدي'}
@@ -429,7 +429,7 @@ export default function CollectionTransferSettlementsPage() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id} className="border-b">
-                    <td className="p-3 font-medium">{row.transfer_number}</td>
+                    <td className="p-3 font-medium">{row.id}</td>
                     <td>{row.representative_name}</td>
                     <td>{row.transfer_method === 'BANK_TRANSFER' ? 'تحويل بنكي' : 'نقدي'}</td>
                     <td>{date(row.submitted_at)}</td>
@@ -459,7 +459,7 @@ export default function CollectionTransferSettlementsPage() {
       <Dialog open={Boolean(detail)} onOpenChange={(open) => !open && setDetail(null)}>
         <DialogContent dir="rtl" className="collection-settlements-dialog max-h-[90vh] overflow-y-auto sm:max-w-4xl">
           <DialogHeader>
-            <DialogTitle>تفاصيل التوريدة {detail?.transfer?.transfer_number}</DialogTitle>
+            <DialogTitle>تفاصيل التوريدة {detail?.transfer?.id}</DialogTitle>
           </DialogHeader>
           <div className="rounded-lg bg-muted p-3 text-sm">
             المندوب: {detail?.transfer?.representative_name} — طريقة التوريد:{' '}

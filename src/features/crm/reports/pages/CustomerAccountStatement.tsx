@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Download, FileDown, Loader2, Printer, RefreshCw, Search } from 'lucide-react';
+import { Download, FileDown, FileText, ListFilter, Loader2, RefreshCw, Search, Wallet } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { Button } from 'src/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from 'src/components/ui/card';
@@ -309,23 +309,25 @@ export default function CustomerAccountStatement() {
     : 0;
 
   return (
-    <div dir="rtl" className="space-y-6 text-right">
+    <div dir="rtl" className="customer-statement space-y-6 text-right">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
+        <div className="customer-statement-heading">
+          <div className="customer-statement-icon"><FileText size={23} /></div><div>
           <h1 className="text-2xl font-bold">كشف حساب العميل</h1>
-          <p className="mt-1 text-sm text-muted-foreground">كشف مالي موحّد لكل عميل.</p>
+          <p className="mt-1 text-sm text-muted-foreground">تابع الفواتير والتحصيلات والرصيد المالي للعميل.</p>
+          </div>
         </div>
         {statement && (
           <div className="flex flex-wrap gap-2">
             <Button
-              className="bg-emerald-600 font-bold text-white hover:bg-emerald-700"
+              className="customer-statement-action customer-statement-excel"
               onClick={exportExcel}
               disabled={loading}
             >
               <Download className="ml-2 h-4 w-4" /> تصدير Excel
             </Button>
             <Button
-              className="bg-red-600 font-bold text-white hover:bg-red-700"
+              className="customer-statement-action customer-statement-pdf"
               onClick={() => void downloadPdf()}
               disabled={loading || pdfExporting}
             >
@@ -336,16 +338,14 @@ export default function CustomerAccountStatement() {
               )}
               تحميل PDF
             </Button>
-            {/* <Button variant="outline" onClick={() => window.print()} disabled={loading}>
-              <Printer className="ml-2 h-4 w-4" /> طباعة / حفظ PDF
-            </Button> */}
           </div>
         )}
       </div>
 
-      <Card>
-        <CardHeader>
+      <Card className="customer-statement-card">
+        <CardHeader className="customer-statement-card-header">
           <CardTitle>اختيار الصيدلية</CardTitle>
+          <p>ابحث برقم العقد لعرض كشف الحساب.</p>
         </CardHeader>
         <CardContent className="space-y-4">
           <form className="customer-statement-search flex flex-col gap-2 sm:flex-row" onSubmit={searchCustomers}>
@@ -356,13 +356,13 @@ export default function CustomerAccountStatement() {
                 onChange={(event) => setSearchValue(event.target.value)}
                 className="customer-statement-search-input"
                 inputMode="numeric"
-                placeholder="رقم العقد"
-                aria-label="البحث برقم العقد"
+                placeholder="كود العميل"
+                aria-label="كود العميل للبحث عن كشف الحساب"
               />
             </div>
             <Button
               type="submit"
-              className="bg-black font-bold text-white hover:bg-gray-800"
+              className="customer-statement-action customer-statement-search-action"
               disabled={searchLoading}
             >
               <Search className="ml-2 h-4 w-4" />
@@ -377,7 +377,7 @@ export default function CustomerAccountStatement() {
                   type="button"
                   key={customer.contract_id}
                   onClick={() => selectCustomer(customer)}
-                  className="rounded-md border p-3 text-right transition-colors hover:border-primary hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="customer-statement-result rounded-md border p-3 text-right transition-colors hover:border-primary hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary"
                 >
                   <span className="block font-semibold">{customerName(customer)}</span>
                   <span className="mt-1 block text-xs text-muted-foreground" dir="ltr">
@@ -393,11 +393,15 @@ export default function CustomerAccountStatement() {
         </CardContent>
       </Card>
 
+      {!selectedCustomer && !searchResults.length && !hasSearched && (
+        <div className="customer-statement-empty"><div className="customer-statement-icon"><Search size={22} /></div><h2>ابحث عن كشف حساب</h2><p>أدخل رقم العقد واختر العميل لعرض حركاته المالية.</p></div>
+      )}
+
       {selectedCustomer && (
         <>
-          <Card>
+          <Card className="customer-statement-card">
             <CardContent className="customer-statement-filters grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-5">
-              <div className="rounded-md bg-muted/50 p-3 xl:col-span-2">
+              <div className="customer-statement-selected rounded-md bg-muted/50 p-3 xl:col-span-2">
                 <p className="text-xs text-muted-foreground">العميل / الصيدلية</p>
                 <p className="mt-1 font-semibold">{customerName(selectedCustomer)}</p>
                 <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
@@ -441,14 +445,14 @@ export default function CustomerAccountStatement() {
               </label>
               <div className="flex flex-wrap items-end gap-2 md:col-span-2 xl:col-span-5">
                 <Button
-                  className="bg-black font-bold text-white hover:bg-gray-800"
+                  className="customer-statement-action customer-statement-apply"
                   onClick={() => void loadStatement(selectedCustomer.contract_id, filters, 1)}
                   disabled={loading}
                 >
                   <RefreshCw className={`ml-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                   تطبيق الفلاتر
                 </Button>
-                <Button variant="outline" onClick={resetFilters} disabled={loading}>
+                <Button variant="outline" className="customer-statement-action customer-statement-reset" onClick={resetFilters} disabled={loading}>
                   إعادة تعيين
                 </Button>
               </div>
@@ -456,14 +460,14 @@ export default function CustomerAccountStatement() {
           </Card>
 
           {statement && !loading && (
-            <Card className="overflow-hidden border-primary/20 bg-gradient-to-l from-primary/10 via-background to-emerald-500/10 shadow-sm">
+            <Card className="customer-statement-balance overflow-hidden border-primary/20 bg-gradient-to-l from-primary/10 via-background to-emerald-500/10 shadow-sm">
               <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div>
+                <div className="flex items-center gap-3"><div className="customer-statement-icon"><Wallet size={20} /></div><div>
                   <p className="text-sm font-medium text-muted-foreground">إجمالي الرصيد</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     صافي الرصيد بعد الفواتير والتحصيلات المعروضة
                   </p>
-                </div>
+                </div></div>
                 <div className="flex items-center gap-4 sm:text-left" dir="ltr">
                   <p
                     className={`text-2xl font-bold tracking-tight ${
@@ -496,12 +500,10 @@ export default function CustomerAccountStatement() {
             </Card>
           )}
 
-          <Card className="overflow-hidden">
-            <CardHeader>
-              <CardTitle>
-                الحركات المالية{' '}
-                {pagination ? `(${pagination.totalCount.toLocaleString('en-US')})` : ''}
-              </CardTitle>
+          <Card className="customer-statement-card overflow-hidden">
+            <CardHeader className="customer-statement-table-heading">
+              <div className="flex items-center gap-3"><div className="customer-statement-icon customer-statement-icon-small"><ListFilter size={19} /></div><div><CardTitle>الحركات المالية</CardTitle><p>تفاصيل الفواتير والتحصيلات</p></div></div>
+              {pagination && <span className="customer-statement-count">{pagination.totalCount.toLocaleString('en-US')} حركة</span>}
             </CardHeader>
             <CardContent className="overflow-x-auto p-0">
               {statementError ? (
@@ -509,7 +511,7 @@ export default function CustomerAccountStatement() {
               ) : loading ? (
                 <p className="p-6 text-muted-foreground">جارٍ تحميل كشف الحساب...</p>
               ) : statement ? (
-                <table className="w-full min-w-[1480px] text-sm">
+                <table className="customer-statement-table w-full min-w-[1480px] text-sm">
                   <thead className="bg-muted">
                     <tr>
                       {[

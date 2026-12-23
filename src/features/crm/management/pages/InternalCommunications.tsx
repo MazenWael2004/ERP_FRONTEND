@@ -1,4 +1,5 @@
 import { FormEvent, useContext, useEffect, useMemo, useState } from 'react';
+import './internal-communications.css';
 import { Bell, CalendarDays, ExternalLink, Mail, MapPin, Megaphone, Plus, Search, Send, X } from 'lucide-react';
 import { api } from 'src/shared/api/axios';
 import { AuthContext } from 'src/features/auth/context/AuthContext';
@@ -332,7 +333,7 @@ export default function InternalCommunications() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <form
             onSubmit={submit}
-            className="w-full max-w-lg rounded-xl bg-background p-6 shadow-xl"
+            className="communications-popup max-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-lg overflow-y-auto rounded-xl bg-background p-4 shadow-xl sm:p-6"
           >
             <div className="mb-5 flex justify-between">
               <h2 className="text-lg font-bold">
@@ -365,7 +366,7 @@ export default function InternalCommunications() {
                   className="w-full rounded-md border bg-background p-3"
                 />
                 </label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block space-y-1.5 text-sm font-medium">
                     <span>الأولوية</span>
                     <select
@@ -467,7 +468,7 @@ export default function InternalCommunications() {
                 <p className="text-xs leading-5 text-muted-foreground">ستُنسّق الرسالة تلقائياً بتصميم B-Connect الاحترافي، مع شعار الشركة وتوقيعك.</p>
               </div>
             )}
-            <div className="mt-6 flex justify-end gap-2">
+            <div className="communications-actions mt-6 flex flex-wrap justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setModal('')}

@@ -57,10 +57,28 @@ export type WorkflowHistory = {
 export type WorkflowDateFilters = {
   startDate?: string;
   endDate?: string;
+  page: number;
+  pageSize: number;
+  search?: string;
+  customerName?: string;
+  workflowStatus?: string;
+  zoneId?: string;
 };
 
-export const fetchContractWorkflow = async (filters: WorkflowDateFilters = {}) =>
-  (await api.get('/contract-workflow', { params: filters })).data.data as WorkflowContract[];
+export type WorkflowPage = {
+  rows: WorkflowContract[];
+  pagination: { page: number; pageSize: number; total: number };
+  statusCounts: Record<string, number>;
+  zones: Array<{ zone_id: number; zone_name_ar: string | null; zone_name_en: string | null }>;
+};
+
+export const fetchContractWorkflow = async (filters: WorkflowDateFilters) => {
+  const result = (await api.get('/contract-workflow', { params: filters })).data.data;
+  if (!result || !Array.isArray(result.rows) || !result.pagination) {
+    throw new Error('يجب تحديث خدمة متابعة العقود في الخادم لدعم البحث وتقسيم الصفحات.');
+  }
+  return result as WorkflowPage;
+};
 export const fetchContractHistory = async (contractId: number) => (await api.get(`/contract-workflow/${contractId}/history`)).data.data as WorkflowHistory[];
 export type HierarchyAssignmentOptions = {
   supervisors: Array<{ id: number; name_ar?: string; name_en?: string; username?: string }>;

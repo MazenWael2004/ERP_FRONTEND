@@ -1,0 +1,35 @@
+.contract-refunds-page .contract-refunds-row-action {
+  min-height: 38px;
+  min-width: max-content;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+.contract-refunds-dialog {
+  box-sizing: border-box;
+  width: min(100% - 2rem, 32rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+.contract-refunds-dialog > :is(input, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.contract-refunds-dialog textarea { min-height: 96px; resize: vertical; }
+.contract-refunds-dialog .contract-refunds-bank__control { min-height: 44px; width: 100%; }
+.contract-refunds-dialog .contract-refunds-bank__value-container { min-width: 0; padding: 4px 10px; }
+.contract-refunds-dialog :is(.contract-refunds-method, .contract-refunds-footer) button {
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 0;
+  padding: 9px 16px;
+  white-space: normal;
+}
+.contract-refunds-footer { flex-wrap: wrap; gap: 8px; }
+.contract-refunds-footer > button { flex: 1 1 160px; }
+@media (max-width: 380px) {
+  .contract-refunds-method { grid-template-columns: minmax(0, 1fr); }
+}

@@ -6,3 +6,17 @@
 [data-slot='badge'] {
   font-size: x-small;
 }
+
+.sidebar-application-select {
+  box-sizing: border-box;
+  min-width: 100%;
+}
+
+[dir='rtl'] .sidebar-application-select {
+  background-position: left 0.75rem center !important;
+  padding-left: 2.5rem;
+}
+
+[dir='ltr'] .sidebar-application-select {
+  padding-right: 2.5rem;
+}

@@ -10,6 +10,8 @@ type Row = {
   code: string;
   target: number | null;
   months: number[];
+  legacyMonths?: number[];
+  legacyOnly?: boolean;
   representative: string;
   supervisor: string | null;
   manager: string | null;
@@ -36,6 +38,7 @@ const headers = [
   'المندوب',
   'المشرف',
   'المدير',
+  'مصدر السجل',
 ];
 const cells = (r: Row) => [
   r.assigned?.split('-').reverse().join('/'),
@@ -47,6 +50,7 @@ const cells = (r: Row) => [
   r.representative,
   r.supervisor,
   r.manager,
+  r.legacyOnly ? 'تاريخي معاد إنشاؤه - اختبار' : r.legacyMonths?.some((amount) => amount !== 0) ? 'تشغيلي ويشمل معاد الإنشاء' : 'تشغيلي',
 ];
 const money = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const pageSize = 10;
@@ -104,9 +108,12 @@ export default function SubscriptionSchedule() {
   return (
     <section dir="rtl" className="min-w-0 space-y-4 text-sm">
       <h1 className="text-xl font-bold">تقرير جدول الاشتراكات</h1>
-      <p className="text-gray-500">
+      {rows.some((row) => row.legacyMonths?.some((amount) => amount !== 0)) && (
+        <p className="text-amber-700">تشمل المبالغ المحددة بيانات تاريخية معاد إنشاء فواتيرها للاختبار، وليست فواتير أصلية.</p>
+      )}
+      {/* <p className="text-gray-500">
         العقود المفعّلة المسندة حاليًا · المبالغ بالجنيه المصري حسب شهر الاشتراك
-      </p>
+      </p> */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
           <button className={button} disabled={year <= 1900} onClick={() => setYear(year - 1)}>
@@ -169,6 +176,9 @@ export default function SubscriptionSchedule() {
                     }
                   >
                     {typeof value === 'number' && i >= 4 ? money.format(value) : (value ?? '—')}
+                    {i >= 5 && i <= 16 && Number(r.legacyMonths?.[i - 5] || 0) > 0 && (
+                      <span className="block text-xs text-amber-700">منه معاد إنشاؤه {money.format(r.legacyMonths?.[i - 5] || 0)}</span>
+                    )}
                   </td>
                 ))}
               </tr>

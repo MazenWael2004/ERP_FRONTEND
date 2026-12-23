@@ -14,6 +14,7 @@ type Outcome = 'EXECUTED' | 'NOT_EXECUTED';
 type Request = {
   id: number;
   contractId: number;
+  customerCode: string | null;
   requester: string;
   notes: string | null;
   items: { id: number; name: string; quantity: number; price: number; total: number }[];
@@ -83,7 +84,7 @@ export default function HardwareFollowUpPage() {
   const matches = (value: string | number, query: string) =>
     String(value ?? '').toLocaleLowerCase('ar-EG').includes(query.trim().toLocaleLowerCase('ar-EG'));
   const visibleRows = rows.filter((row) =>
-    matches(row.id, requestNumber) && matches(row.contractId, customerCode) && matches(row.requester, requester),
+    matches(row.id, requestNumber) && matches(row.customerCode ?? '', customerCode) && matches(row.requester, requester),
   );
   const clearFilters = () => {
     setRequestNumber('');
@@ -157,7 +158,7 @@ export default function HardwareFollowUpPage() {
                       {index === 0 && (
                         <>
                           <td rowSpan={count}><strong><bdi>#{row.id}</bdi></strong></td>
-                          <td rowSpan={count}><bdi>{row.contractId}</bdi></td>
+                          <td rowSpan={count}><bdi>{row.customerCode || '—'}</bdi></td>
                           <td rowSpan={count} className="hardware-person">{row.requester || '—'}</td>
                         </>
                       )}

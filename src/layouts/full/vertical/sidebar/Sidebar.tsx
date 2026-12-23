@@ -332,8 +332,8 @@ const SidebarLayout = ({ onClose }: { onClose?: () => void }) => {
         h-screen
       `}
     >
-      <SimpleBar className="sidebar-scroll h-[calc(100vh-184px)]">
-        <div className="px-6" dir={isRTL ? 'rtl' : 'ltr'}>
+      <SimpleBar className="sidebar-scroll h-[calc(100vh-184px)] w-full min-w-0">
+        <div className="w-full min-w-0 px-6" dir={isRTL ? 'rtl' : 'ltr'}>
           {/* ==================================================
               Company Logo
           ================================================== */}
@@ -352,7 +352,7 @@ const SidebarLayout = ({ onClose }: { onClose?: () => void }) => {
                 const appId = Number(event.target.value);
                 if (appId) navigate(withAppContext('/announcements', appId));
               }}
-              className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none transition focus:ring-2 focus:ring-primary"
+              className="sidebar-application-select block h-10 w-full min-w-0 max-w-full rounded-sm border border-border bg-background px-3 text-sm text-foreground outline-none transition focus:ring-2 focus:ring-primary"
               aria-label={t('APPLICATION')}
             >
               {apps.map((app) => (

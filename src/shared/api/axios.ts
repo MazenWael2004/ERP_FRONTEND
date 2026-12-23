@@ -8,7 +8,13 @@ export const api = axios.create({
 
 export const fetchApps = async (): Promise<WorkspaceApp[]> => {
   const response = await api.get("/apps");
-  return response.data.data ?? [];
+  return (response.data.data ?? []).map((app: WorkspaceApp) => ({
+    ...app,
+    modules: app.modules.map((module) => ({
+      ...module,
+      pages: module.pages.filter((page) => page.url !== '/subscription-management'),
+    })),
+  }));
 };
 
 

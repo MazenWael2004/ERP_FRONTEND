@@ -67,19 +67,9 @@ const columns = [
   { title: 'وقت الطلب', value: (r: any) => time(r.requested_at) },
   { title: 'ملاحظات الطلب', value: (r: any) => text(r.notes) },
   { title: 'اسم العميل', value: (r: any) => text(r.customer_name_ar || r.customer_name_en) },
-  { title: 'كود العميل', value: (r: any) => text(r.contract_number) },
+  { title: 'كود العميل', value: (r: any) => text(r.customer_code) },
   { title: 'الفرع', value: (r: any) => text(r.zone_name_ar || r.zone_name_en) },
   { title: 'مقدم الطلب', value: (r: any) => text(r.requester_name_ar || r.requester_name_en) },
-  { title: 'صاحب القرار', value: (r: any) => text(r.decision_name_ar || r.decision_name_en) },
-  {
-    title: 'تاريخ القرار',
-    value: (r: any) => date(r.workflow_status === 'REJECTED' ? r.rejected_at : r.approved_at),
-  },
-  {
-    title: 'وقت القرار',
-    value: (r: any) => time(r.workflow_status === 'REJECTED' ? r.rejected_at : r.approved_at),
-  },
-  { title: 'ملاحظات المدير', value: (r: any) => text(r.manager_notes) },
   { title: 'سبب رفض الطلب', value: (r: any) => requestRejectionReason(r.rejection_reason) },
   { title: 'الخدمة أو الجهاز', value: (r: any) => text(r.item?.name_ar || r.item?.name_en) },
   { title: 'نوع البند', value: (r: any) => r.item?.service_type === 'HARDWARE' ? 'جهاز' : r.item?.service_type === 'ADDITIONAL_SERVICE' ? 'خدمة إضافية' : text(r.item?.service_type) },
@@ -101,6 +91,7 @@ export default function AdditionalServiceRequestsReport() {
   const [requestSearch, setRequestSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [branch, setBranch] = useState('');
+  const [itemFilter, setItemFilter] = useState('');
   const [startDate, setStartDate] = useState(() => currentMonthRange().start);
   const [endDate, setEndDate] = useState(() => currentMonthRange().end);
   const [page, setPage] = useState(1);
@@ -123,6 +114,12 @@ export default function AdditionalServiceRequestsReport() {
   const branches = useMemo(
     () =>
       Array.from(new Set(rows.map((r) => r.zone_name_ar || r.zone_name_en).filter(Boolean))).sort(),
+    [rows],
+  );
+  const items = useMemo(
+    () => Array.from(new Set<string>(rows.flatMap((row) =>
+      (row.items || []).map((item: any) => item.name_ar || item.name_en).filter(Boolean),
+    ))).sort((a, b) => a.localeCompare(b, 'ar')),
     [rows],
   );
   const filteredRows = useMemo(() => {
@@ -148,16 +145,17 @@ export default function AdditionalServiceRequestsReport() {
   }, [rows, search, requestSearch, statusFilter, branch, startDate, endDate]);
   const itemRows = useMemo(() => filteredRows.flatMap((row) =>
     row.items?.length ? row.items.map((item: any) => ({ ...row, item })) : [{ ...row, item: null }],
-  ), [filteredRows]);
+  ).filter((row) => !itemFilter || (row.item?.name_ar || row.item?.name_en) === itemFilter), [filteredRows, itemFilter]);
   const totalPages = Math.max(1, Math.ceil(itemRows.length / 10));
   const currentPage = Math.min(page, totalPages);
   const pageRows = itemRows.slice((currentPage - 1) * 10, currentPage * 10);
-  useEffect(() => { setPage(1); }, [search, requestSearch, statusFilter, branch, startDate, endDate]);
+  useEffect(() => { setPage(1); }, [search, requestSearch, statusFilter, branch, itemFilter, startDate, endDate]);
   const resetFilters = () => {
     setSearch('');
     setRequestSearch('');
     setStatusFilter('');
     setBranch('');
+    setItemFilter('');
     const range = currentMonthRange();
     setStartDate(range.start);
     setEndDate(range.end);
@@ -215,6 +213,10 @@ export default function AdditionalServiceRequestsReport() {
             <SearchableFilter label="الفرع" value={branch} onChange={setBranch} options={[{ value: '', label: 'كل الفروع' }, ...branches.map(name => ({ value: name, label: name }))]} />
           </label>
           <label className="grid gap-1 text-sm font-semibold">
+            الخدمة أو الجهاز
+            <SearchableFilter label="الخدمة أو الجهاز" value={itemFilter} onChange={setItemFilter} options={[{ value: '', label: 'كل الخدمات والأجهزة' }, ...items.map(name => ({ value: name, label: name }))]} />
+          </label>
+          <label className="grid gap-1 text-sm font-semibold">
             من تاريخ الطلب
             <Input
               type="date"
@@ -244,7 +246,7 @@ export default function AdditionalServiceRequestsReport() {
           <Button
             variant="success"
             onClick={exportExcel}
-            disabled={loading || !!error || !filteredRows.length}
+            disabled={loading || !!error || !itemRows.length}
             className="bg-emerald-600 font-bold text-white hover:bg-emerald-700"
           >
             <Download className="ml-2 h-4 w-4"  />

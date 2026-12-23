@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import {
@@ -273,7 +273,7 @@ function SearchableSelect({
   );
 }
 const columns: any[] = [
-  { header: 'كود العميل', value: (c: any) => text(c.id) },
+  { header: 'كود العميل', value: (c: any) => text(c.customer_code) },
   { header: 'تاريخ إنشاء العقد', value: (c: any) => date(c.contract_date) },
   {
     header: 'وقت إنشاء العقد',
@@ -546,9 +546,19 @@ export default function ContractFollowUp() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [customerName, setCustomerName] = useState('');
+  const [debouncedCustomerName, setDebouncedCustomerName] = useState('');
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedCustomerName(customerName.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [customerName]);
   const [workflowStatus, setWorkflowStatus] = useState('');
   const [zoneId, setZoneId] = useState('');
-  const [salesResponsibleId, setSalesResponsibleId] = useState('');
   const [dateRange, setDateRange] = useState(currentMonthDateRange);
   const [appliedDateRange, setAppliedDateRange] = useState(currentMonthDateRange);
   const [page, setPage] = useState(1);
@@ -571,13 +581,15 @@ export default function ContractFollowUp() {
   const [assignmentNote, setAssignmentNote] = useState('');
   const [assignmentError, setAssignmentError] = useState('');
   const contractsQuery = useQuery({
-    queryKey: ['contract-workflow', appliedDateRange.startDate, appliedDateRange.endDate],
-    queryFn: () => fetchContractWorkflow(appliedDateRange),
+    queryKey: ['contract-workflow', appliedDateRange.startDate, appliedDateRange.endDate, debouncedSearch, debouncedCustomerName, workflowStatus, zoneId, page],
+    queryFn: () => fetchContractWorkflow({ ...appliedDateRange, page, pageSize, search: debouncedSearch, customerName: debouncedCustomerName, workflowStatus, zoneId }),
   });
-  const contracts = contractsQuery.data || [];
+  const contracts = contractsQuery.data?.rows || [];
   const loading = contractsQuery.isPending || contractsQuery.isFetching;
   const error = contractsQuery.isError
-    ? 'تعذر تحميل متابعة العقود. تحقق من الاتصال ثم أعد المحاولة.'
+    ? contractsQuery.error instanceof Error && contractsQuery.error.message.startsWith('يجب تحديث خدمة')
+      ? contractsQuery.error.message
+      : 'تعذر تحميل متابعة العقود. تحقق من الاتصال ثم أعد المحاولة.'
     : '';
   const refreshContracts = useCallback(
     () => queryClient.invalidateQueries({ queryKey: ['contract-workflow'] }),
@@ -805,95 +817,21 @@ export default function ContractFollowUp() {
       setBusyId(null);
     }
   };
-  const statusCounts = useMemo(
-    () =>
-      contracts.reduce((counts: Record<string, number>, contract: any) => {
-        counts[contract.workflow_status] = (counts[contract.workflow_status] || 0) + 1;
-        return counts;
-      }, {}),
-    [contracts],
-  );
+  const statusCounts = contractsQuery.data?.statusCounts || {};
   const count = (state: any) => statusCounts[state] || 0;
-  const zones = useMemo(
-    () =>
-      Array.from(
-        new Map(
-          contracts
-            .filter(
-              (contract) => contract.zone_id || contract.zone_name_ar || contract.zone_name_en,
-            )
-            .map((contract) => [
-              String(contract.zone_id ?? contract.zone_name_ar ?? contract.zone_name_en),
-              contract,
-            ]),
-        ).values(),
-      ),
-    [contracts],
-  );
-  const salesResponsibles = useMemo(
-    () =>
-      Array.from(
-        new Map(
-          contracts
-            .filter(
-              (contract) =>
-                contract.sales_responsible_id ||
-                contract.created_by_name_ar ||
-                contract.created_by_name_en ||
-                contract.created_by_username,
-            )
-            .map((contract) => [
-              String(
-                contract.sales_responsible_id ??
-                  contract.created_by_username ??
-                  contract.created_by_name_ar ??
-                  contract.created_by_name_en,
-              ),
-              contract,
-            ]),
-        ).values(),
-      ),
-    [contracts],
-  );
-  const filteredContracts = useMemo(() => {
-    const normalizedSearch = search.trim().toLocaleLowerCase();
-
-    return contracts.filter((contract) => {
-      const matchesStatus = !workflowStatus || contract.workflow_status === workflowStatus;
-      const matchesZone =
-        !zoneId ||
-        String(contract.zone_id ?? contract.zone_name_ar ?? contract.zone_name_en) === zoneId;
-      const responsibleValue = String(
-        contract.sales_responsible_id ??
-          contract.created_by_username ??
-          contract.created_by_name_ar ??
-          contract.created_by_name_en ??
-          '',
-      );
-      const matchesSalesResponsible =
-        !salesResponsibleId || responsibleValue === salesResponsibleId;
-      if (!matchesStatus || !matchesZone || !matchesSalesResponsible) return false;
-      if (!normalizedSearch) return true;
-
-      return [contract.id, contract.customer_code].some((code) =>
-        String(code ?? '').toLocaleLowerCase().includes(normalizedSearch),
-      );
-    });
-  }, [contracts, search, workflowStatus, zoneId, salesResponsibleId]);
-  const totalPages = Math.max(1, Math.ceil(filteredContracts.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const paginatedContracts = useMemo(
-    () => filteredContracts.slice((currentPage - 1) * pageSize, currentPage * pageSize),
-    [currentPage, filteredContracts, pageSize],
-  );
-  const firstVisibleRow = filteredContracts.length ? (currentPage - 1) * pageSize + 1 : 0;
-  const lastVisibleRow = Math.min(currentPage * pageSize, filteredContracts.length);
+  const zones = contractsQuery.data?.zones || [];
+  const totalContracts = contractsQuery.data?.pagination.total || 0;
+  const totalPages = Math.max(1, Math.ceil(totalContracts / pageSize));
+  const currentPage = contractsQuery.data?.pagination.page || 1;
+  const paginatedContracts = contracts;
+  const firstVisibleRow = totalContracts ? (currentPage - 1) * pageSize + 1 : 0;
+  const lastVisibleRow = Math.min(currentPage * pageSize, totalContracts);
   const clearFilters = () => {
     const defaultDateRange = currentMonthDateRange();
     setSearch('');
+    setCustomerName('');
     setWorkflowStatus('');
     setZoneId('');
-    setSalesResponsibleId('');
     setDateRange(defaultDateRange);
     setPage(1);
     setAppliedDateRange(defaultDateRange);
@@ -979,6 +917,17 @@ export default function ContractFollowUp() {
             </div>
           </label>
           <label className="grid gap-1 text-sm font-semibold">
+            <span className="font-semibold">اسم العميل</span>
+            <Input
+              value={customerName}
+              onChange={(event) => {
+                setCustomerName(event.target.value);
+                setPage(1);
+              }}
+              placeholder="ابحث باسم العميل..."
+            />
+          </label>
+          <label className="grid gap-1 text-sm font-semibold">
             <span className="font-semibold">حالة العقد</span>
             <SearchableSelect
               value={workflowStatus}
@@ -1014,33 +963,6 @@ export default function ContractFollowUp() {
               ]}
               placeholder="ابحث واختر المنطقة"
               searchPlaceholder="ابحث باسم المنطقة..."
-            />
-          </label>
-          <label className="grid gap-1 text-sm font-semibold">
-            <span className="font-semibold">مسؤول البيع</span>
-            <SearchableSelect
-              value={salesResponsibleId}
-              onValueChange={(value: string) => {
-                setSalesResponsibleId(value);
-                setPage(1);
-              }}
-              options={[
-                { value: '', label: 'كل مسؤولي البيع' },
-                ...salesResponsibles.map((responsible: any) => ({
-                  value: String(
-                    responsible.sales_responsible_id ??
-                      responsible.created_by_username ??
-                      responsible.created_by_name_ar ??
-                      responsible.created_by_name_en,
-                  ),
-                  label:
-                    responsible.created_by_name_ar ||
-                    responsible.created_by_name_en ||
-                    responsible.created_by_username,
-                })),
-              ]}
-              placeholder="ابحث واختر مسؤول البيع"
-              searchPlaceholder="ابحث باسم مسؤول البيع..."
             />
           </label>
           <label className="grid gap-1 text-sm">
@@ -1094,7 +1016,7 @@ export default function ContractFollowUp() {
       <Card className="overflow-hidden">
         <CardHeader>
           <CardTitle>
-            تفاصيل متابعة العقود ({filteredContracts.length.toLocaleString('ar-EG')})
+            تفاصيل متابعة العقود 
           </CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto p-0">
@@ -1148,18 +1070,18 @@ export default function ContractFollowUp() {
                   )}
                 </tbody>
               </table>
-              {filteredContracts.length > 0 && (
+              {totalContracts > 0 && (
                 <div className="flex flex-col gap-3 border-t bg-muted/20 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                   <span className="text-muted-foreground">
                     عرض {firstVisibleRow.toLocaleString('ar-EG')}–
                     {lastVisibleRow.toLocaleString('ar-EG')} من{' '}
-                    {filteredContracts.length.toLocaleString('ar-EG')} عقد
+                    {totalContracts.toLocaleString('ar-EG')} عقد
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => setPage((current) => Math.max(1, current - 1))}
+                      onClick={() => setPage(Math.max(1, currentPage - 1))}
                       disabled={currentPage <= 1}
                     >
                       <ChevronRight aria-hidden="true" /> السابق
@@ -1171,7 +1093,7 @@ export default function ContractFollowUp() {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                      onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
                       disabled={currentPage >= totalPages}
                     >
                       التالي <ChevronLeft aria-hidden="true" />

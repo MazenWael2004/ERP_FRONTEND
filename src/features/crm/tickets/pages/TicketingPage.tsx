@@ -303,7 +303,7 @@ export default function TicketingPage() {
                     <td className="px-4 py-3">
                       {customerName(ticket)}
                       <span className="block text-xs text-muted-foreground" dir="ltr">
-                        {ticket.customer_code || `#${ticket.contract_id}`}
+                        {ticket.customer_code || '—'}
                       </span>
                     </td>
                     <td className="max-w-72 truncate px-4 py-3">{ticket.subject}</td>

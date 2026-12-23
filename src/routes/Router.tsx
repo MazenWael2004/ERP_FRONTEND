@@ -72,7 +72,6 @@ import TopManagementDashboard from 'src/features/crm/dashboard/pages/TopManageme
 import FieldVisitsReport from 'src/features/crm/reports/pages/FieldVisitsReport';
 import SubscriptionSettingsPage from 'src/features/administration/subscription-settings/pages/SubscriptionSettingsPage';
 import HardwareManagementPage from 'src/features/administration/hardware/pages/HardwareManagementPage';
-import SubscriptionManagementPage from 'src/features/administration/subscriptions/pages/SubscriptionManagementPage';
 /* ***Layouts**** */
 const FullLayout = Loadable(lazy(() => import('../layouts/full/FullLayout')));
 const BlankLayout = Loadable(lazy(() => import('../layouts/blank/BlankLayout')));
@@ -168,14 +167,6 @@ const Router = [
         element: (
           <ProtectedRoute route="/contract-types" action_code="READ">
             <ContractTypesManagementPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'subscription-management',
-        element: (
-          <ProtectedRoute route="/subscription-management" action_code="READ">
-            <SubscriptionManagementPage />
           </ProtectedRoute>
         ),
       },

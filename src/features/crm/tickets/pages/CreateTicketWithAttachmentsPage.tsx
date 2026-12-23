@@ -154,7 +154,7 @@ export default function CreateTicketWithAttachmentsPage() {
     description: '',
   });
   const selectedContract = contracts.find(
-    (contract) => String(contract.id) === contractSearch.trim(),
+    (contract) => String(contract.customer_code ?? '') === contractSearch.trim(),
   );
   useEffect(() => {
     void getTicketContracts()
@@ -166,8 +166,8 @@ export default function CreateTicketWithAttachmentsPage() {
     setContractSearch(value);
     setForm((current) => ({
       ...current,
-      contractId: contracts.some((contract) => String(contract.id) === value.trim())
-        ? value.trim()
+      contractId: contracts.find((contract) => contract.customer_code === value.trim())
+        ? String(contracts.find((contract) => contract.customer_code === value.trim())!.id)
         : '',
     }));
   };
@@ -239,7 +239,7 @@ export default function CreateTicketWithAttachmentsPage() {
         <CardContent className="space-y-7 px-5 py-6 sm:px-7">
           <div className="grid gap-2">
             <Label htmlFor="ticket-contract-search" className="font-medium">
-              كود العميل / رقم العقد <span className="text-destructive">*</span>
+              كود العميل<span className="text-destructive">*</span>
             </Label>
             <div className="relative">
               <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -249,7 +249,7 @@ export default function CreateTicketWithAttachmentsPage() {
                 inputMode="numeric"
                 value={contractSearch}
                 onChange={(e) => searchContract(e.target.value)}
-                placeholder="اكتب رقم العقد للبحث"
+                placeholder="اكتب كود العميل"
                 aria-describedby="ticket-contract-help"
               />
             </div>
@@ -276,7 +276,7 @@ export default function CreateTicketWithAttachmentsPage() {
                   dir="ltr"
                   className="rounded bg-background px-2 py-1 text-xs font-medium text-muted-foreground"
                 >
-                  #{selectedContract.id}
+                  {selectedContract.customer_code || '—'}
                 </span>
               </div>
             ) : contractSearch.trim() ? (
